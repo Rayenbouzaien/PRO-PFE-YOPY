@@ -1,0 +1,222 @@
+/* ===== GLOBAL SAFETY ===== */
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+/* Prevent horizontal scroll */
+html, body {
+    overflow-x: hidden;
+}
+
+/* ===== MOBILE RESPONSIVE ===== */
+@media (max-width: 768px) {
+
+    /* Header becomes tighter */
+    .main-header {
+        padding: 12px 16px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+
+    /* Left / right shrink */
+    .header-left,
+    .header-right {
+        flex: 1 1 auto;
+    }
+
+    /* Center takes full row */
+    .header-center {
+        order: 3;
+        flex: 1 1 100%;
+        margin-top: 10px;
+    }
+
+    /* Glass navbar adapts */
+    .navbar-glass {
+        width: 100%;
+        max-width: 100%;
+        padding: 10px 16px;
+        border-radius: 20px;
+    }
+
+    /* Nav list wraps nicely */
+    .navbar-glass ul {
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+
+    /* Nav links smaller */
+    .navbar-glass ul li a {
+        font-size: 14px;
+    }
+
+    /* Right side buttons tighter */
+    .header-right {
+        gap: 12px;
+    }
+
+    .signup-btn {
+        padding: 8px 16px;
+        font-size: 14px;
+    }
+
+    .login-link {
+        font-size: 14px;
+    }
+}
+
+/* ===== SMALL PHONES ===== */
+@media (max-width: 480px) {
+
+    .navbar-glass ul {
+        gap: 14px;
+    }
+
+    .navbar-glass ul li a {
+        font-size: 13px;
+    }
+
+    .signup-btn {
+        padding: 7px 14px;
+        font-size: 13px;
+    }
+}
+/* ===== BASE ===== */
+body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: Arial, sans-serif;
+
+    background: url("https://images.unsplash.com/photo-1677029907981-e9a44fb7409a?q=80&w=764&auto=format&fit=crop")
+        center / cover fixed no-repeat;
+}
+
+/* ===== HEADER LAYOUT ===== */
+.main-header {
+    position: fixed;
+    top: 0;
+    width: 100%;
+    z-index: 1000;
+    box-sizing: border-box;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 4%;
+}
+
+/* Header sections */
+.header-left,
+.header-right {
+    flex: 1;
+    display: flex;
+}
+
+.header-right {
+    justify-content: flex-end;
+    align-items: center;
+    gap: 20px;
+}
+
+.header-center {
+    flex: 2;
+    display: flex;
+    justify-content: center;
+}
+
+/* ===== GLASS NAVBAR ===== */
+.navbar-glass {
+    width: clamp(420px, 55vw, 900px);
+    margin: 0 auto;
+    padding: 14px 40px;
+
+    background: rgba(255, 255, 255, 0.12);
+    border-radius: 50px;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    backdrop-filter: blur(15px);
+    -webkit-backdrop-filter: blur(15px);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+}
+
+.navbar-glass ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 60px;
+}
+
+/* ===== NAV LINKS ===== */
+.navbar-glass ul li a {
+    position: relative;
+    color: white;
+    text-decoration: none;
+    font-size: 16px;
+    font-weight: 500;
+
+    transition: transform 0.25s ease, color 0.25s ease;
+}
+
+/* underline animation */
+.navbar-glass ul li a::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: -6px;
+    width: 0;
+    height: 2px;
+    background: white;
+    transform: translateX(-50%);
+    transition: width 0.3s ease;
+}
+
+.navbar-glass ul li a:hover {
+    transform: translateY(-2px);
+}
+
+.navbar-glass ul li a:hover::after {
+    width: 100%;
+}
+
+/* ===== LOGIN LINK ===== */
+.login-link {
+    color: white;
+    text-decoration: none;
+    transition: transform 0.25s ease, text-shadow 0.25s ease;
+}
+
+.login-link:hover {
+    transform: translateY(-2px);
+    text-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
+}
+
+/* ===== SIGNUP BUTTON ===== */
+.signup-btn {
+    display: inline-block;
+    padding: 10px 24px;
+    border-radius: 50px;
+
+    background: #000;
+    color: white;
+    text-decoration: none;
+    font-weight: bold;
+
+    transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+}
+
+.signup-btn:hover {
+    transform: translateY(-3px) scale(1.03);
+    background: #111;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+}
+
+.signup-btn:active {
+    transform: translateY(0) scale(0.98);
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+}
