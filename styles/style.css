@@ -15,22 +15,31 @@ body {
     min-height: 100vh;
     font-family: Arial, sans-serif;
     color: #ffffff;
-
     background: url("https://images.unsplash.com/photo-1677029907981-e9a44fb7409a?q=80&w=764&auto=format&fit=crop")
         center / cover fixed no-repeat;
 }
 
-/* ===== HEADER ===== */
+/* =========================================================
+   HEADER
+========================================================= */
 .main-header {
     position: fixed;
     top: 0;
     width: 100%;
     z-index: 1000;
 
+    height: 70px; /* ✅ fixed predictable height */
+
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 20px 4%;
+    padding: 0 4%;
+
+    background: rgba(20, 10, 40, 0.35);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .header-left,
@@ -51,11 +60,33 @@ body {
     justify-content: center;
 }
 
-/* ===== GLASS NAVBAR ===== */
+/* ===== LOGO (FIXED PROPERLY) ===== */
+.header-left {
+    display: flex;
+    align-items: center;
+}
+
+.header-left .logo {
+    display: inline-flex;
+    align-items: center;
+}
+
+/* 🔥 IMPORTANT: use px not % */
+.header-left .logo img {
+    height: 48px;          /* ← desktop size */
+    width: auto;
+    max-width: none;       /* remove the cap */
+    object-fit: contain;
+    display: block;
+}
+
+/* =========================================================
+   NAVBAR GLASS
+========================================================= */
 .navbar-glass {
     width: clamp(420px, 55vw, 900px);
     margin: 0 auto;
-    padding: 14px 40px;
+    padding: 12px 36px;
 
     background: rgba(255, 255, 255, 0.12);
     border-radius: 50px;
@@ -83,7 +114,7 @@ body {
     text-decoration: none;
     font-size: 16px;
     font-weight: 500;
-    transition: transform 0.25s ease, color 0.25s ease;
+    transition: transform 0.25s ease;
 }
 
 .navbar-glass ul li a::after {
@@ -106,28 +137,22 @@ body {
     width: 100%;
 }
 
-/* ===== AUTH LINKS ===== */
+/* =========================================================
+   AUTH
+========================================================= */
 .login-link {
     color: white;
     text-decoration: none;
-    transition: transform 0.25s ease, text-shadow 0.25s ease;
-}
-
-.login-link:hover {
-    transform: translateY(-2px);
-    text-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
 }
 
 .signup-btn {
     display: inline-block;
     padding: 10px 24px;
     border-radius: 50px;
-
     background: #000;
     color: white;
     text-decoration: none;
     font-weight: bold;
-
     transition: transform 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
 }
 
@@ -137,14 +162,11 @@ body {
     box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
 }
 
-.signup-btn:active {
-    transform: translateY(0) scale(0.98);
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
-}
-
-/* ===== MAIN SECTION ===== */
+/* =========================================================
+   MAIN SECTION
+========================================================= */
 .main-section {
-    padding-top: 120px;
+    padding-top: 120px; /* ✅ gap under header */
     padding-bottom: 80px;
     position: relative;
 }
@@ -162,55 +184,28 @@ body {
     z-index: 1;
 }
 
-/* ===== CONTENT GRID ===== */
+/* =========================================================
+   GRID LAYOUT
+========================================================= */
 .content-grid {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    grid-template-areas:
+        "text image"
+        "video video";
     gap: 60px;
     align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
 }
 
 /* LEFT */
 .left-text {
-    flex: 1 1 520px;
-    color: #ffffff;
+    grid-area: text;
+    max-width: 600px;
 }
 
 .left-text p {
     color: #e0e0e0;
     line-height: 1.6;
-}
-
-/* RIGHT */
-.right-video {
-    flex: 0 1 560px;
-    margin-left: auto;
-}
-
-/* VIDEO */
-.video-wrapper {
-    position: relative;
-    width: 100%;
-    padding-bottom: 56.25%;
-    height: 0;
-}
-
-.video-wrapper iframe {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border-radius: 16px;
-    border: none;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
-}
-
-/* TRANSCRIPT */
-.transcript {
-    margin-top: 18px;
-    font-size: 0.95rem;
-    color: #d0d0d0;
 }
 
 /* BUTTON */
@@ -231,38 +226,106 @@ body {
     box-shadow: 0 8px 25px rgba(106, 92, 255, 0.5);
 }
 
-/* ===== MOBILE ===== */
+/* RIGHT IMAGE */
+.right-logo {
+    grid-area: image;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.right-logo img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 20px;
+}
+
+/* =========================================================
+   VIDEO (FIXED HEIGHT CONTROL)
+========================================================= */
+.awarness-video {
+    grid-area: video;
+}
+
+.video-wrapper {
+    width: 100%;
+    max-width: 900px;
+    margin: 0 auto;
+}
+
+.video-wrapper video {
+    width: 100%;
+    height: auto;
+    max-height: 340px;
+
+    object-fit: contain; /* ✅ show full poster */
+    background: black;   /* prevents empty transparent areas */
+
+    border-radius: 16px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+}
+/* =========================================================
+   FEATURES
+========================================================= */
+.feature-card {
+    background: rgba(255,255,255,0.08);
+    border-radius: 16px;
+    backdrop-filter: blur(10px);
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.feature-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.35);
+}
+
+/* =========================================================
+   TEAM
+========================================================= */
+.team-img {
+    width: 90px;
+    height: 90px;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.team-card {
+    background: rgba(255,255,255,0.06);
+    border-radius: 16px;
+}
+
+/* =========================================================
+   FOOTER
+========================================================= */
+.footer-section {
+    background: rgba(0,0,0,0.6);
+    color: #ccc;
+    backdrop-filter: blur(6px);
+}
+
+/* =========================================================
+   MOBILE
+========================================================= */
 @media (max-width: 768px) {
 
     .content-grid {
-        flex-direction: column;
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "text"
+            "image"
+            "video";
         gap: 35px;
     }
 
-    .right-video {
-        margin: 0 auto;
-        max-width: 100%;
-    }
-
-    .left-text h1 {
-        font-size: 2rem;
+    .header-left .logo img {
+        height: 42px;
     }
 
     .main-header {
-        padding: 12px 16px;
+        height: 64px;
+        padding: 0 16px;
         flex-wrap: wrap;
         gap: 10px;
-    }
-
-    .header-left,
-    .header-right {
-        flex: 1 1 auto;
-    }
-
-    .header-center {
-        order: 3;
-        flex: 1 1 100%;
-        margin-top: 10px;
     }
 
     .navbar-glass {
@@ -276,27 +339,46 @@ body {
         gap: 20px;
         flex-wrap: wrap;
     }
+    .navbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 1rem 2rem;
+  background: #0f0524; /* Matching your dark theme */
+  color: white;
+}
 
-    .navbar-glass ul li a {
-        font-size: 14px;
-    }
+.nav-links {
+  display: flex;
+  gap: 30px; /* This spreads Home, Features, and Team horizontally */
+}
 
-    .header-right {
-        gap: 12px;
-    }
+.nav-links a {
+  text-decoration: none;
+  color: white;
+  font-weight: 500;
+}
 
-    .signup-btn {
-        padding: 8px 16px;
-        font-size: 14px;
-    }
+.auth-buttons {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
 
-    .login-link {
-        font-size: 14px;
-    }
+.signup {
+  background: white; /* Or black, per your image */
+  color: black;
+  padding: 10px 24px;
+  border-radius: 50px; /* Pill shape is safer for text than a perfect circle */
+  text-decoration: none;
+  font-weight: bold;
+  white-space: nowrap; /* Prevents "Sign Up" from snapping to two lines */
+}
 }
 
 /* ===== SMALL PHONES ===== */
 @media (max-width: 480px) {
+
     .navbar-glass ul {
         gap: 14px;
     }
@@ -309,48 +391,8 @@ body {
         padding: 7px 14px;
         font-size: 13px;
     }
-}
-/* ===== SOFT PURPLE GLOW AROUND VIDEO ===== */
-.video-wrapper {
-    position: relative;
-    width: 100%;
-    padding-bottom: 56.25%;
-    height: 0;
-}
 
-/* glow layer */
-.video-wrapper::before {
-    content: "";
-    position: absolute;
-    inset: -12px;
-    border-radius: 24px;
-    background: radial-gradient(
-        circle at center,
-        rgba(140, 120, 255, 0.45),
-        rgba(140, 120, 255, 0.18) 40%,
-        rgba(140, 120, 255, 0.05) 65%,
-        transparent 80%
-    );
-    filter: blur(18px);
-    z-index: 0;
-    opacity: 0.9;
-    transition: opacity 0.3s ease, transform 0.3s ease;
-}
-
-/* keep video above glow */
-.video-wrapper iframe {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    border-radius: 16px;
-    border: none;
-    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
-    z-index: 1;
-}
-
-/* subtle hover enhancement */
-.video-wrapper:hover::before {
-    opacity: 1;
-    transform: scale(1.03);
+     .header-left .logo img {
+        height: 36px;
+    }
 }
