@@ -1,71 +1,86 @@
 #!/bin/bash
 
-echo "🚀 Bootstrapping Professional DDD Architecture for YOPY..."
+echo "Creating Yopy Architecture..."
 
-# 1. Create Public & Config directories
-mkdir -p public/assets/{css,images,js}
-mkdir -p config
-mkdir -p qa-docs
+# Root
+mkdir -p yopy
+cd yopy || exit
 
-# 2. Create the Domain Layer (The Core Business Logic)
-# Domain: Child
-mkdir -p src/Domain/Child/{Entity,Repository,Exception,Service}
-# Domain: Parent
-mkdir -p src/Domain/Parent/{Entity,Repository,Exception,Service}
-# Domain: Game
-mkdir -p src/Domain/Game/{Entity,Repository,Exception,Service}
-# Domain: Admin
-mkdir -p src/Domain/Admin/{Entity,Repository,Exception}
-# Domain: AI
-mkdir -p src/Domain/AI/{Service,Exception}
-# Domain: Shared (for common value objects or interfaces)
-mkdir -p src/Domain/Shared
+# ===============================
+# APP STRUCTURE
+# ===============================
 
-# 3. Create Application Layer (Use Cases)
-mkdir -p src/Application/{Child,Parent,Game,Admin,AI}
+mkdir -p app/Presentation/{Controller,View/{landing,auth,parent,child,character,game,report},Middleware}
+mkdir -p app/Application/{Auth,Game,Emotion,Recommendation}
+mkdir -p app/Domain/{User,Game,Interaction,Emotion/{Evidence,DecisionTree,DempsterShafer},Recommendation}
+mkdir -p app/Infrastructure/{Persistence,Database,Session,Logging}
 
-# 4. Create Infrastructure Layer (Database, Auth, external APIs)
-mkdir -p src/Infrastructure/{Persistence,Auth,Database}
+# ===============================
+# CONTROLLERS
+# ===============================
 
-# 5. Create Tests directories
-mkdir -p tests/{Unit,Integration}
+touch app/Presentation/Controller/LandingController.php
+touch app/Presentation/Controller/AuthController.php
+touch app/Presentation/Controller/ParentDashboardController.php
+touch app/Presentation/Controller/ChildMenuController.php
+touch app/Presentation/Controller/CharacterController.php
+touch app/Presentation/Controller/GameController.php
+touch app/Presentation/Controller/EmotionReportController.php
 
-# --- Create Placeholder Files ---
+# ===============================
+# MIDDLEWARE
+# ===============================
 
-# Public entry point and styles
+touch app/Presentation/Middleware/AuthMiddleware.php
+touch app/Presentation/Middleware/RoleMiddleware.php
+
+# ===============================
+# VIEWS (with index placeholders)
+# ===============================
+
+for folder in landing auth parent child character game report
+do
+    touch app/Presentation/View/$folder/index.php
+    touch app/Presentation/View/$folder/layout.php
+done
+
+# ===============================
+# PUBLIC ENTRY
+# ===============================
+
+mkdir -p public
 touch public/index.php
-touch public/assets/css/style.css
+touch public/router.php
 
-# Config
-touch config/database.php
+# ===============================
+# TESTING STRUCTURE
+# ===============================
 
-# Create .gitkeep files so Git tracks the empty folders
-find src tests public config qa-docs -type d -empty -exec touch {}/.gitkeep \;
+mkdir -p tests/Unit/Domain/{Emotion,Interaction,Game}
+mkdir -p tests/Unit/Application
+mkdir -p tests/Integration/{Persistence,UseCases}
+mkdir -p tests/Functional/Routing
 
-# Generate a basic composer.json for PSR-4 Autoloading
-cat <<EOT > composer.json
-{
-    "name": "yopy/pro-pfe",
-    "description": "Professional DDD Architecture for YOPY",
-    "autoload": {
-        "psr-4": {
-            "App\\\\": "src/"
-        }
-    },
-    "autoload-dev": {
-        "psr-4": {
-            "Tests\\\\": "tests/"
-        }
-    },
-    "require": {}
-}
-EOT
+# ===============================
+# DOCUMENTATION
+# ===============================
 
-# Generate QA Docs placeholders
-touch qa-docs/validation-analysis.md
-touch qa-docs/validation-scope.md
+mkdir -p docs
 
+touch docs/architecture.md
+touch docs/domain-model.md
+touch docs/emotion-model.md
+touch docs/dempster-shafer.md
+touch docs/decision-tree.md
+touch docs/testing-strategy.md
+touch docs/security.md
+
+# ===============================
+# ROOT CONFIG FILES
+# ===============================
+
+touch composer.json
+touch phpunit.xml
 touch README.md
 
-echo "✅ Architecture successfully generated!"
-echo "Run 'composer dump-autoload' to initialize your namespace mapping."
+echo "Yopy architecture created successfully."
