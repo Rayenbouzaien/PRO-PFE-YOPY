@@ -1,4 +1,15 @@
 
+<?php
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+$scriptDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
+$basePath = $basePath ?? preg_replace('#/views/auth$#', '', $scriptDir);
+if ($basePath === '/') {
+    $basePath = '';
+}
+$username = $username ?? ($_SESSION['username'] ?? 'User');
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -428,7 +439,7 @@
 <div class="g-bar">
     <span class="g-logo">YOPY</span>
     <span class="g-welcome">Welcome back, <strong><?= $username ?></strong></span>
-    <a href="views/auth/logout.php" class="g-logout">↩ Logout</a>
+    <a href="<?= $basePath ?>/auth/logout" class="g-logout">↩ Logout</a>
 </div>
 
 <!-- ── SPLIT WRAPPER ─────────────────────────── -->
