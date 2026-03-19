@@ -109,6 +109,7 @@ mkdir -p $PROJECT/views/auth
 
 touch $PROJECT/views/auth/login.php
 touch $PROJECT/views/auth/register.php
+touch $PROJECT/views/auth/modeChose.php
 
 #######################################
 # LAYOUTS
