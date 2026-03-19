@@ -1,3 +1,31 @@
+<?php
+// Simple front controller for auth routes.
+$basePath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
+if ($basePath === '/') {
+    $basePath = '';
+}
+$requestPath = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+if ($basePath !== '' && strpos($requestPath, $basePath) === 0) {
+    $requestPath = substr($requestPath, strlen($basePath));
+}
+if ($requestPath === '') {
+    $requestPath = '/';
+}
+
+if (in_array($requestPath, ['/auth/login', '/auth/register', '/auth/logout'], true)) {
+    require_once __DIR__ . '/controllers/AuthController.php';
+    require_once __DIR__ . '/models/UserModel.php';
+    $controller = new Controllers\AuthController();
+    if ($requestPath === '/auth/login') {
+        $controller->login();
+    } elseif ($requestPath === '/auth/register') {
+        $controller->register();
+    } else {
+        $controller->logout();
+    }
+    exit;
+}
+?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -57,8 +85,8 @@ content="child safety, parental control, AI parenting, educational games">
                 </nav>
 
                 <div class="d-flex align-items-center gap-3">
-                    <a href="/PRO-PFE-YOPY/yopy-platform/views/auth/login.php" class="btn-login d-none d-sm-block">Login</a>
-                    <a href="/PRO-PFE-YOPY/yopy-platform/views/auth/register.php" class="btn-signup d-none d-sm-flex">Sign Up ✦</a>
+                    <a href="<?= $basePath ?>/auth/login" class="btn-login d-none d-sm-block">Login</a>
+                    <a href="<?= $basePath ?>/auth/register" class="btn-signup d-none d-sm-flex">Sign Up ✦</a>
 
                     <button class="mobile-menu-btn d-md-none" id="mobileMenuBtn" aria-label="Toggle menu" aria-expanded="false">
                         <span class="bar top"></span>
@@ -78,8 +106,8 @@ content="child safety, parental control, AI parenting, educational games">
                     <li><a href="#awareness" class="mobile-link">About</a></li>
                     <li><a href="#team" class="mobile-link">Team</a></li>
                     <li><hr class="border-secondary opacity-25 w-50 mx-auto my-2"></li>
-                    <li><a href="/PRO-PFE-YOPY/yopy-platform/views/auth/login.php" class="mobile-link" style="color: var(--lavender); font-size: 22px;">Login</a></li>
-                    <li><a href="/PRO-PFE-YOPY/yopy-platform/views/auth/register.php" class="mobile-link" style="color: var(--magenta); font-size: 22px;">Sign Up ✦</a></li>
+                    <li><a href="<?= $basePath ?>/auth/login" class="mobile-link" style="color: var(--lavender); font-size: 22px;">Login</a></li>
+                    <li><a href="<?= $basePath ?>/auth/register" class="mobile-link" style="color: var(--magenta); font-size: 22px;">Sign Up ✦</a></li>
                 </ul>
             </nav>
         </div>
@@ -105,7 +133,7 @@ content="child safety, parental control, AI parenting, educational games">
                         </p>
 
                         <div class="d-flex gap-3 justify-content-center justify-content-lg-start flex-wrap mb-5">
-                            <a href="/PRO-PFE-YOPY/yopy-platform/views/auth/register.php" class="cta-primary">Get Started ✦</a>
+                            <a href="<?= $basePath ?>/auth/register" class="cta-primary">Get Started ✦</a>
                             <a href="#awareness" class="cta-secondary">
                                 <div class="play-icon text-white d-flex align-items-center justify-content-center" style="font-size:10px;">▶</div>
                                 Watch Video
@@ -242,7 +270,7 @@ content="child safety, parental control, AI parenting, educational games">
                         <p class="text-white-50 mt-3 mb-4 mx-auto mx-lg-0" style="max-width: 480px; font-size: 18px;">
                             Children spend more time in digital spaces than ever. YOPY helps parents stay ahead of risks while nurturing healthy, balanced development.
                         </p>
-                        <a href="PRO-PFE-YOPY/yopy-platform/views/auth/register.php" class="cta-primary d-inline-flex mb-5">Start Protecting Your Child ✦</a>
+                        <a href="<?= $basePath ?>/auth/register" class="cta-primary d-inline-flex mb-5">Start Protecting Your Child ✦</a>
 
                         <div class="row g-3 reveal delay-2 text-start">
                             <div class="col-6">
@@ -338,7 +366,7 @@ content="child safety, parental control, AI parenting, educational games">
                 <h2 class="text-white fw-bold mb-3" style="font-family: var(--font-display); font-size: clamp(28px, 4vw, 48px);">Start your family's journey today ✨</h2>
                 <p class="text-white-50 mx-auto mb-4" style="max-width: 460px; font-size: 18px;">Join thousands of families already using YOPY to build brighter, safer digital futures for their children.</p>
                 <div class="d-flex gap-3 justify-content-center flex-wrap position-relative z-2">
-                    <a href="/PRO-PFE-YOPY/yopy-platform/views/auth/register.php" class="cta-primary">Get Started Free ✦</a>
+                    <a href="<?= $basePath ?>/auth/register" class="cta-primary">Get Started Free ✦</a>
                     <a href="#features" class="cta-secondary bg-dark">See All Features</a>
                 </div>
             </div>

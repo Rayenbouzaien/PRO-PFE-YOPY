@@ -1,5 +1,12 @@
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+  session_start();
+}
+$scriptDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
+$basePath = $basePath ?? preg_replace('#/views/auth$#', '', $scriptDir);
+if ($basePath === '/') {
+  $basePath = '';
+}
 if (!isset($_SESSION['csrf_token'])) {
     $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
@@ -435,7 +442,7 @@ body{cursor:none}
       <div class="error-box"><?= htmlspecialchars($error) ?></div>
       <?php endif; ?>
 
-      <form method="POST" action="auth/login_handler.php" id="loginForm" novalidate>
+      <form method="POST" action="<?= $basePath ?>/auth/login" id="loginForm" novalidate>
         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
 
         <div class="fields">
@@ -485,7 +492,7 @@ body{cursor:none}
         <div class="div-line"></div>
       </div>
       <div class="ffoot">
-        <a href="register.php" class="signup-link">Create your account ✦</a>
+        <a href="<?= $basePath ?>/auth/register" class="signup-link">Create your account ✦</a>
       </div>
 
     </div>
