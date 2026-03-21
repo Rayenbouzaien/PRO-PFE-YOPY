@@ -28,6 +28,7 @@ content="child safety, parental control, AI parenting, educational games">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
 
 <!-- FIX 1: Added rel="stylesheet" so the CSS file actually loads -->
+<<<<<<< Updated upstream
 <style>
    /* ═══════════════════════════════════════════════
    TOKENS — BRIGHTER PALETTE
@@ -433,6 +434,10 @@ body {
 
 </style>
 
+=======
+<link rel="stylesheet" href="./public/css/style.css">
+<script src="./public/js/ui/main.js" defer></script>
+>>>>>>> Stashed changes
 </head>
 
 <body>

@@ -587,8 +587,8 @@
 
         /* 4 ── redirect */
         const dest = isChild
-            ? 'views/child/character-selection/choose-character.php'
-            : 'views/parent/dashboard/index.php';
+            ? '../child/character-selection/choose-character.php'
+            : '../parent/dashboard/index.php';
 
         setTimeout(() => { window.location.href = dest; }, 1260);
     }
