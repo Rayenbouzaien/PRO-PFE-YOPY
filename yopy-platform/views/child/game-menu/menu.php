@@ -231,24 +231,49 @@ body{
 /* ═══════════════════════════════════════════
    GAME CARDS GRID
 ═══════════════════════════════════════════ */
-#cardsGrid{
-  flex:1;
-  display:grid;
-  grid-template-columns:repeat(3,1fr);
-  gap:22px;
-  overflow:hidden;
+/* ═══════════════════════════════════════════
+   GAME CARDS GRID
+═══════════════════════════════════════════ */
+#cardsGrid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: max-content; /* Let the cards be as tall as they need to be */
+  gap: 22px;
+  overflow-y: auto;
+  min-height: 0; /* THE FIX: Forces the scrollbar to appear inside the container */
+  padding-bottom: 40px; 
+  padding-right: 10px; 
+}
+
+/* Custom Scrollbar Styling */
+#cardsGrid::-webkit-scrollbar {
+  width: 8px;
+}
+#cardsGrid::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 100px;
+}
+#cardsGrid::-webkit-scrollbar-thumb {
+  background: linear-gradient(to bottom, #EBB6CB, #E0C8FF);
+  border-radius: 100px;
 }
 
 /* ── GAME CARD ── */
-.game-card{
-  border-radius:28px;position:relative;
-  overflow:hidden;cursor:pointer;
-  border:2px solid rgba(255,255,255,.08);
-  display:flex;flex-direction:column;
-  opacity:0;transform:translateY(36px) scale(.97);
-  animation:gcIn .6s cubic-bezier(.34,1.4,.64,1) forwards;
-  transition:transform .38s cubic-bezier(.34,1.56,.64,1),
-             box-shadow .38s ease,border-color .3s ease;
+.game-card {
+  min-height: 320px; /* Prevents the button from being clipped */
+  border-radius: 28px;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  transform: translateY(36px) scale(0.97);
+  animation: gcIn 0.6s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+  transition: transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1),
+              box-shadow 0.38s ease, border-color 0.3s ease;
 }
 .game-card:nth-child(1){animation-delay:.08s}
 .game-card:nth-child(2){animation-delay:.18s}
@@ -524,6 +549,7 @@ body{
       </div>
 
       
+
       
 
       <!-- ══ SIMON SAYS ══ -->
@@ -579,6 +605,124 @@ body{
           <p class="card-game-name">Simon Says</p>
           <p class="card-game-desc">Watch the colour pattern and repeat it back&nbsp;&#127752;</p>
           <button class="play-btn" onclick="launchGame('../games/simon_says.php','#166534')">
+            &#9654;&nbsp; Play Now
+          </button>
+        </div>
+      </div>
+
+      <!-- ══ SUDOKU ══ -->
+      <div class="game-card"
+           style="--gc:#38BDF8;--gc-dark:#0c4a6e;--card-bg:linear-gradient(145deg,#040f1e 0%,#0c2a4a 60%,#040f1e 100%)"
+           data-href="../games/sudoku_pro.php"
+           data-color-rgb="56,189,248">
+
+        <div class="card-bg-solid"></div>
+
+        <!-- animated grid pattern -->
+        <svg class="card-pattern" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><pattern id="gridP" x="0" y="0" width="33" height="33" patternUnits="userSpaceOnUse">
+            <rect x="0" y="0" width="33" height="33" fill="none" stroke="#38BDF8" stroke-width=".7"/>
+          </pattern></defs>
+          <rect width="200" height="200" fill="url(#gridP)"/>
+          <!-- thicker 3×3 box lines -->
+          <line x1="66"  y1="0"   x2="66"  y2="200" stroke="#38BDF8" stroke-width="2" opacity=".6"/>
+          <line x1="133" y1="0"   x2="133" y2="200" stroke="#38BDF8" stroke-width="2" opacity=".6"/>
+          <line x1="0"   y1="66"  x2="200" y2="66"  stroke="#38BDF8" stroke-width="2" opacity=".6"/>
+          <line x1="0"   y1="133" x2="200" y2="133" stroke="#38BDF8" stroke-width="2" opacity=".6"/>
+        </svg>
+
+        <div class="card-shine"></div>
+        <div class="card-badge"><div class="badge-dot"></div>Logic</div>
+        <div class="card-stars">&#11088;&#11088;&#11088;</div>
+
+        <div class="card-icon-area">
+          <!-- Sudoku Icon — mini 4×4 grid with numbers -->
+          <svg class="card-icon-svg" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+            <!-- board background -->
+            <rect x="18" y="18" width="124" height="124" rx="10" fill="#0c2a4a" stroke="#38BDF8" stroke-width="2.5"/>
+            <!-- inner grid lines thin -->
+            <line x1="59"  y1="18"  x2="59"  y2="142" stroke="#38BDF8" stroke-width=".9" opacity=".4"/>
+            <line x1="101" y1="18"  x2="101" y2="142" stroke="#38BDF8" stroke-width=".9" opacity=".4"/>
+            <line x1="18"  y1="59"  x2="142" y2="59"  stroke="#38BDF8" stroke-width=".9" opacity=".4"/>
+            <line x1="18"  y1="101" x2="142" y2="101" stroke="#38BDF8" stroke-width=".9" opacity=".4"/>
+            <!-- sample numbers -->
+            <text x="31"  y="50"  font-family="Arial" font-weight="800" font-size="18" fill="#38BDF8">5</text>
+            <text x="72"  y="50"  font-family="Arial" font-weight="800" font-size="18" fill="#fff" opacity=".4">3</text>
+            <text x="113" y="50"  font-family="Arial" font-weight="800" font-size="18" fill="#38BDF8">8</text>
+            <text x="31"  y="91"  font-family="Arial" font-weight="800" font-size="18" fill="#fff" opacity=".4">1</text>
+            <text x="72"  y="91"  font-family="Arial" font-weight="800" font-size="18" fill="#38BDF8">7</text>
+            <text x="113" y="91"  font-family="Arial" font-weight="800" font-size="18" fill="#fff" opacity=".4">2</text>
+            <text x="31"  y="133" font-family="Arial" font-weight="800" font-size="18" fill="#38BDF8">4</text>
+            <text x="72"  y="133" font-family="Arial" font-weight="800" font-size="18" fill="#fff" opacity=".4">9</text>
+            <text x="113" y="133" font-family="Arial" font-weight="800" font-size="18" fill="#38BDF8">6</text>
+            <!-- sparkles -->
+            <text x="10"  y="18" font-size="13" opacity=".7">&#10024;</text>
+            <text x="130" y="155" font-size="12" opacity=".6">&#9889;</text>
+          </svg>
+        </div>
+
+        <div class="card-foot">
+          <div class="mini-prog"><div class="mini-prog-fill" data-fill="40"></div></div>
+          <div class="skill-pills">
+            <span class="spill">&#129504; Logic</span>
+            <span class="spill">&#9889; Deduction</span>
+            <span class="spill">&#128064; Focus</span>
+          </div>
+          <p class="card-game-name">Sudoku</p>
+          <p class="card-game-desc">Fill the grid — every row, column and box 1–9&nbsp;&#129513;</p>
+          <button class="play-btn" onclick="launchGame('../games/sudoku_pro.php','#0c4a6e')">
+            &#9654;&nbsp; Play Now
+          </button>
+        </div>
+      </div>
+
+      <!-- ══ TIC-TAC-TOE ══ -->
+      <div class="game-card"
+           style="--gc:#F472B6;--gc-dark:#831843;--card-bg:linear-gradient(145deg,#1a0514 0%,#3b0a28 60%,#1a0514 100%)"
+           data-href="../games/tic_tac_toe.php"
+           data-color-rgb="244,114,182">
+
+        <div class="card-bg-solid"></div>
+
+        <!-- 3x3 grid pattern -->
+        <svg class="card-pattern" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <line x1="67"  y1="10"  x2="67"  y2="190" stroke="#F472B6" stroke-width="1.2" opacity=".4"/>
+          <line x1="133" y1="10"  x2="133" y2="190" stroke="#F472B6" stroke-width="1.2" opacity=".4"/>
+          <line x1="10"  y1="67"  x2="190" y2="67"  stroke="#F472B6" stroke-width="1.2" opacity=".4"/>
+          <line x1="10"  y1="133" x2="190" y2="133" stroke="#F472B6" stroke-width="1.2" opacity=".4"/>
+        </svg>
+
+        <div class="card-shine"></div>
+        <div class="card-badge"><div class="badge-dot"></div>Strategy</div>
+        <div class="card-stars">&#11088;&#11088;&#11088;</div>
+
+        <div class="card-icon-area">
+          <svg class="card-icon-svg" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+            <line x1="53"  y1="20"  x2="53"  y2="140" stroke="#F472B6" stroke-width="5" stroke-linecap="round"/>
+            <line x1="107" y1="20"  x2="107" y2="140" stroke="#F472B6" stroke-width="5" stroke-linecap="round"/>
+            <line x1="20"  y1="53"  x2="140" y2="53"  stroke="#F472B6" stroke-width="5" stroke-linecap="round"/>
+            <line x1="20"  y1="107" x2="140" y2="107" stroke="#F472B6" stroke-width="5" stroke-linecap="round"/>
+            <line x1="28" y1="28" x2="46" y2="46" stroke="#9D3FFF" stroke-width="5" stroke-linecap="round"/>
+            <line x1="46" y1="28" x2="28" y2="46" stroke="#9D3FFF" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="80" cy="37" r="12" fill="none" stroke="#F472B6" stroke-width="5"/>
+            <line x1="64" y1="64" x2="96" y2="96" stroke="#9D3FFF" stroke-width="5" stroke-linecap="round"/>
+            <line x1="96" y1="64" x2="64" y2="96" stroke="#9D3FFF" stroke-width="5" stroke-linecap="round"/>
+            <circle cx="124" cy="80" r="12" fill="none" stroke="#F472B6" stroke-width="5"/>
+            <circle cx="37" cy="124" r="12" fill="none" stroke="#F472B6" stroke-width="5"/>
+            <text x="118" y="28" font-size="14" opacity=".7">&#10024;</text>
+          </svg>
+        </div>
+
+        <div class="card-foot">
+          <div class="mini-prog"><div class="mini-prog-fill" data-fill="55"></div></div>
+          <div class="skill-pills">
+            <span class="spill">&#9889; Strategy</span>
+            <span class="spill">&#129504; Planning</span>
+            <span class="spill">&#128064; Focus</span>
+          </div>
+          <p class="card-game-name">Tic-Tac-Toe</p>
+          <p class="card-game-desc">Beat the bot — 3 in a row wins!&nbsp;&#10060;&#11093;</p>
+          <button class="play-btn" onclick="launchGame('../games/tic_tac_toe.php','#831843')">
             &#9654;&nbsp; Play Now
           </button>
         </div>
