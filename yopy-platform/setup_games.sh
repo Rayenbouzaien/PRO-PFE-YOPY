@@ -9,11 +9,24 @@ mkdir -p "$ROOT/views/child/games"
 mkdir -p "$ROOT/public/js/games"
 
 GAMES=(
-  memory_matrix pattern_builder mini_sudoku logic_gates
-  tap_the_light color_switch avoid_obstacles
-  quick_math word_builder science_quiz shape_geometry
-  block_fit maze_escape jigsaw_puzzle bridge_builder
-  mini_quest treasure_hunt emotion_island
+  "memory_game" 
+  "simon_says" 
+  "sudoku_pro" 
+  "tic_tac_toe" 
+  "whack_a_mole" 
+  "snake_retro" 
+  "math_sprint" 
+  "word_scramble" 
+  "spelling_bee" 
+  "tetris_block" 
+  "maze_runner" 
+  "tile_puzzle" 
+  "hangman_quest" 
+  "tower_blocks" 
+  "canon_defender" 
+  "cut_the_rope" 
+  "synonym_challenge" 
+
 )
 
 for game in "${GAMES[@]}"; do
