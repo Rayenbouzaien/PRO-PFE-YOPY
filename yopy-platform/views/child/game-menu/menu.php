@@ -727,7 +727,449 @@ body{
           </button>
         </div>
       </div>
-
+  <!-- ══ WHACK-A-MOLE ══ -->
+      <div class="game-card"
+           style="--gc:#4ade80;--gc-dark:#14532d;--card-bg:linear-gradient(145deg,#052e16 0%,#166534 60%,#052e16 100%)"
+           data-href="../games/whack_a_mole.php"
+           data-color-rgb="74,222,128">
+ 
+        <div class="card-bg-solid"></div>
+ 
+        <svg class="card-pattern" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><pattern id="dotP" x="0" y="0" width="24" height="24" patternUnits="userSpaceOnUse">
+            <circle cx="12" cy="12" r="3" fill="#4ade80" opacity=".3"/>
+          </pattern></defs>
+          <rect width="200" height="200" fill="url(#dotP)"/>
+        </svg>
+ 
+        <div class="card-shine"></div>
+        <div class="card-badge"><div class="badge-dot"></div>Reaction</div>
+        <div class="card-stars">&#11088;&#11088;&#11088;</div>
+ 
+        <div class="card-icon-area">
+          <svg class="card-icon-svg" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+            <!-- grass ground -->
+            <rect x="10" y="105" width="140" height="45" rx="8" fill="#15803d"/>
+            <!-- 3 holes -->
+            <ellipse cx="40"  cy="108" rx="20" ry="8" fill="#1c0a00"/>
+            <ellipse cx="80"  cy="108" rx="20" ry="8" fill="#1c0a00"/>
+            <ellipse cx="120" cy="108" rx="20" ry="8" fill="#1c0a00"/>
+            <!-- mole popping from middle hole -->
+            <ellipse cx="80" cy="100" rx="16" ry="18" fill="#a16207"/>
+            <ellipse cx="80" cy="93"  rx="12" ry="13" fill="#c2843a"/>
+            <!-- eyes -->
+            <circle cx="75" cy="90" r="3" fill="white"/>
+            <circle cx="85" cy="90" r="3" fill="white"/>
+            <circle cx="76" cy="90" r="1.5" fill="#1c0a00"/>
+            <circle cx="86" cy="90" r="1.5" fill="#1c0a00"/>
+            <!-- nose -->
+            <ellipse cx="80" cy="95" rx="4" ry="2.5" fill="#7c2d12"/>
+            <!-- hammer -->
+            <rect x="108" y="55" width="8" height="30" rx="3" fill="#92400e" transform="rotate(30 112 70)"/>
+            <rect x="100" y="48" width="22" height="16" rx="5" fill="#4ade80" transform="rotate(30 111 56)"/>
+            <!-- stars -->
+            <text x="12"  y="30" font-size="16" opacity=".8">&#10024;</text>
+            <text x="128" y="52" font-size="14" opacity=".7">&#11088;</text>
+          </svg>
+        </div>
+ 
+        <div class="card-foot">
+          <div class="mini-prog"><div class="mini-prog-fill" data-fill="70"></div></div>
+          <div class="skill-pills">
+            <span class="spill">&#9889; Reaction</span>
+            <span class="spill">&#128064; Focus</span>
+            <span class="spill">&#127919; Precision</span>
+          </div>
+          <p class="card-game-name">Whack-a-Mole</p>
+          <p class="card-game-desc">Whack the moles, dodge the bombs!&nbsp;&#128062;</p>
+          <button class="play-btn" onclick="launchGame('../games/whack_a_mole.php','#166534')">
+            &#9654;&nbsp; Play Now
+          </button>
+        </div>
+      </div>
+       <!-- ══ SNAKE RETRO ══ -->
+      <div class="game-card"
+           style="--gc:#c1121f;--gc-dark:#780000;--card-bg:linear-gradient(145deg,#000814 0%,#001d3d 60%,#000814 100%)"
+           data-href="../games/snake_retro.php"
+           data-color-rgb="193,18,31">
+ 
+        <div class="card-bg-solid"></div>
+ 
+        <svg class="card-pattern" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><pattern id="snakeGrid" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
+            <rect x="0" y="0" width="20" height="20" fill="none" stroke="#001d3d" stroke-width="1"/>
+          </pattern></defs>
+          <rect width="200" height="200" fill="url(#snakeGrid)"/>
+        </svg>
+ 
+        <div class="card-shine"></div>
+        <div class="card-badge"><div class="badge-dot"></div>Retro</div>
+        <div class="card-stars">&#11088;&#11088;&#11088;</div>
+ 
+        <div class="card-icon-area">
+          <svg class="card-icon-svg" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+            <!-- grid bg -->
+            <rect x="15" y="15" width="130" height="130" rx="8" fill="#000814" stroke="#001d3d" stroke-width="1.5"/>
+            <!-- snake body segments -->
+            <rect x="30"  y="75" width="18" height="18" rx="5" fill="#c1121f" opacity=".7"/>
+            <rect x="52"  y="75" width="18" height="18" rx="5" fill="#c1121f" opacity=".8"/>
+            <rect x="74"  y="75" width="18" height="18" rx="5" fill="#c1121f" opacity=".9"/>
+            <rect x="74"  y="53" width="18" height="18" rx="5" fill="#c1121f" opacity=".9"/>
+            <rect x="74"  y="31" width="18" height="18" rx="5" fill="#780000"/>
+            <!-- head gradient -->
+            <defs>
+              <linearGradient id="headG" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#780000"/>
+                <stop offset="100%" stop-color="#c1121f"/>
+              </linearGradient>
+            </defs>
+            <rect x="74" y="31" width="18" height="18" rx="5" fill="url(#headG)"/>
+            <!-- eyes -->
+            <circle cx="79" cy="36" r="2" fill="#ffc300"/>
+            <circle cx="87" cy="36" r="2" fill="#ffc300"/>
+            <!-- food -->
+            <rect x="108" y="53" width="18" height="18" rx="5" fill="#ee9b00" stroke="#e76f51" stroke-width="1.5"/>
+            <!-- sparkle -->
+            <text x="120" y="30" font-size="14" opacity=".8">&#10024;</text>
+            <text x="22"  y="140" font-size="13" opacity=".6">&#11088;</text>
+          </svg>
+        </div>
+ 
+        <div class="card-foot">
+          <div class="mini-prog"><div class="mini-prog-fill" data-fill="60"></div></div>
+          <div class="skill-pills">
+            <span class="spill">&#9889; Reaction</span>
+            <span class="spill">&#129504; Planning</span>
+            <span class="spill">&#127919; Precision</span>
+          </div>
+          <p class="card-game-name">Snake Retro</p>
+          <p class="card-game-desc">Eat, grow, survive — classic arcade fun!&nbsp;&#128013;</p>
+          <button class="play-btn" onclick="launchGame('../games/snake_retro.php','#780000')">
+            &#9654;&nbsp; Play Now
+          </button>
+        </div>
+      </div>
+  <!-- ══ MATH SPRINT ══ -->
+      <div class="game-card"
+           style="--gc:#4AACFF;--gc-dark:#1e40af;--card-bg:linear-gradient(145deg,#030e1f 0%,#0c2461 60%,#030e1f 100%)"
+           data-href="../games/math_sprint.php"
+           data-color-rgb="74,172,255">
+ 
+        <div class="card-bg-solid"></div>
+ 
+        <svg class="card-pattern" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><pattern id="mathP" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+            <text x="8"  y="22" font-family="monospace" font-size="16" fill="#4AACFF" opacity=".18">+</text>
+            <text x="24" y="38" font-family="monospace" font-size="14" fill="#4AACFF" opacity=".13">×</text>
+          </pattern></defs>
+          <rect width="200" height="200" fill="url(#mathP)"/>
+        </svg>
+ 
+        <div class="card-shine"></div>
+        <div class="card-badge"><div class="badge-dot"></div>Math</div>
+        <div class="card-stars">&#11088;&#11088;&#11088;</div>
+ 
+        <div class="card-icon-area">
+          <svg class="card-icon-svg" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+            <!-- equations scrolling -->
+            <rect x="18" y="18" width="124" height="124" rx="10" fill="#030e1f" stroke="#4AACFF" stroke-width="2"/>
+            <!-- highlight band -->
+            <rect x="18" y="68" width="124" height="24" fill="#4AACFF" opacity=".2" rx="2"/>
+            <!-- equations text -->
+            <text x="30" y="44" font-family="monospace" font-size="12" fill="#4AACFF" opacity=".4">3 × 7 = 21</text>
+            <text x="30" y="62" font-family="monospace" font-size="12" fill="#4AACFF" opacity=".6">5 × 6 = 30</text>
+            <text x="30" y="84" font-family="monospace" font-size="13" fill="#4AACFF" font-weight="bold">4 × 8 = 32</text>
+            <text x="30" y="104" font-family="monospace" font-size="12" fill="#4AACFF" opacity=".5">9 × 3 = 28</text>
+            <text x="30" y="122" font-family="monospace" font-size="12" fill="#4AACFF" opacity=".3">2 × 7 = 14</text>
+            <!-- wrong/right buttons hint -->
+            <rect x="18" y="132" width="58" height="10" rx="3" fill="#d61717" opacity=".7"/>
+            <rect x="84" y="132" width="58" height="10" rx="3" fill="#0f9e02" opacity=".7"/>
+            <!-- sparkle -->
+            <text x="128" y="28" font-size="14" opacity=".8">&#9889;</text>
+          </svg>
+        </div>
+ 
+        <div class="card-foot">
+          <div class="mini-prog"><div class="mini-prog-fill" data-fill="65"></div></div>
+          <div class="skill-pills">
+            <span class="spill">&#129504; Math</span>
+            <span class="spill">&#9889; Speed</span>
+            <span class="spill">&#128064; Focus</span>
+          </div>
+          <p class="card-game-name">Math Sprint</p>
+          <p class="card-game-desc">True or False? Race the clock on multiplication!&nbsp;&#128161;</p>
+          <button class="play-btn" onclick="launchGame('../games/math_sprint.php','#1e40af')">
+            &#9654;&nbsp; Play Now
+          </button>
+        </div>
+      </div>
+      
+      <!-- ══ WORD SCRAMBLE ══ -->
+      <div class="game-card"
+           style="--gc:#f59e0b;--gc-dark:#78350f;--card-bg:linear-gradient(145deg,#1c0f03 0%,#451a03 60%,#1c0f03 100%)"
+           data-href="../games/word_scramble.php"
+           data-color-rgb="245,158,11">
+        <div class="card-bg-solid"></div>
+        <svg class="card-pattern" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><pattern id="alphaP" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+            <text x="8" y="24" font-family="monospace" font-size="18" fill="#f59e0b" opacity=".15">A</text>
+            <text x="24" y="40" font-family="monospace" font-size="16" fill="#f59e0b" opacity=".10">Z</text>
+          </pattern></defs>
+          <rect width="200" height="200" fill="url(#alphaP)"/>
+        </svg>
+        <div class="card-shine"></div>
+        <div class="card-badge"><div class="badge-dot"></div>Language</div>
+        <div class="card-stars">&#11088;&#11088;&#11088;</div>
+        <div class="card-icon-area">
+          <svg class="card-icon-svg" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+            <!-- scramble tiles -->
+            <rect x="12" y="40" width="38" height="44" rx="10" fill="#f59e0b" opacity=".9"/>
+            <text x="31" y="70" font-family="monospace" font-size="28" font-weight="bold" fill="white" text-anchor="middle">S</text>
+            <rect x="58" y="40" width="38" height="44" rx="10" fill="#f59e0b" opacity=".7"/>
+            <text x="77" y="70" font-family="monospace" font-size="28" font-weight="bold" fill="white" text-anchor="middle">R</text>
+            <rect x="104" y="40" width="38" height="44" rx="10" fill="#f59e0b" opacity=".85"/>
+            <text x="123" y="70" font-family="monospace" font-size="28" font-weight="bold" fill="white" text-anchor="middle">A</text>
+            <!-- answer boxes -->
+            <rect x="12" y="96" width="38" height="44" rx="10" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6 4"/>
+            <text x="31" y="126" font-family="monospace" font-size="28" font-weight="bold" fill="#f59e0b" text-anchor="middle" opacity=".8">A</text>
+            <rect x="58" y="96" width="38" height="44" rx="10" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6 4"/>
+            <text x="77" y="126" font-family="monospace" font-size="28" font-weight="bold" fill="#f59e0b" text-anchor="middle" opacity=".6">R</text>
+            <rect x="104" y="96" width="38" height="44" rx="10" fill="none" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="6 4"/>
+            <text x="123" y="126" font-family="monospace" font-size="28" font-weight="bold" fill="#f59e0b" text-anchor="middle" opacity=".7">S</text>
+            <text x="145" y="30" font-size="14" opacity=".8">&#10024;</text>
+          </svg>
+        </div>
+        <div class="card-foot">
+          <div class="mini-prog"><div class="mini-prog-fill" data-fill="60"></div></div>
+          <div class="skill-pills">
+            <span class="spill">&#128218; Language</span>
+            <span class="spill">&#129504; Memory</span>
+            <span class="spill">&#9889; Speed</span>
+          </div>
+          <p class="card-game-name">Word Scramble</p>
+          <p class="card-game-desc">Unscramble the letters before time runs out!&nbsp;&#128224;</p>
+          <button class="play-btn" onclick="launchGame('../games/word_scramble.php','#78350f')">
+            &#9654;&nbsp; Play Now
+          </button>
+        </div>
+      </div> 
+      <!-- ══ SPELLING BEE ══ -->
+      <div class="game-card"
+           style="--gc:#f59e0b;--gc-dark:#78350f;--card-bg:linear-gradient(145deg,#1c1003 0%,#451a03 60%,#1c1003 100%)"
+           data-href="../games/spelling_bee.php"
+           data-color-rgb="245,158,11">
+        <div class="card-bg-solid"></div>
+        <svg class="card-pattern" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><pattern id="beeP" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+            <text x="6" y="24" font-size="20" opacity=".12">🐝</text>
+          </pattern></defs>
+          <rect width="200" height="200" fill="url(#beeP)"/>
+        </svg>
+        <div class="card-shine"></div>
+        <div class="card-badge"><div class="badge-dot"></div>Language</div>
+        <div class="card-stars">&#11088;&#11088;&#11088;</div>
+        <div class="card-icon-area">
+          <svg class="card-icon-svg" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+            <!-- honeycomb bg -->
+            <rect x="15" y="15" width="130" height="130" rx="10" fill="#1c1003"/>
+            <!-- bee body -->
+            <ellipse cx="80" cy="72" rx="28" ry="20" fill="#f59e0b"/>
+            <rect x="60" y="65" width="12" height="14" rx="3" fill="#1c1003" opacity=".7"/>
+            <rect x="76" y="65" width="12" height="14" rx="3" fill="#1c1003" opacity=".7"/>
+            <!-- head -->
+            <circle cx="80" cy="52" r="14" fill="#f59e0b"/>
+            <circle cx="75" cy="49" r="3" fill="#1c1003"/>
+            <circle cx="85" cy="49" r="3" fill="#1c1003"/>
+            <!-- antennae -->
+            <line x1="75" y1="39" x2="68" y2="30" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="67" cy="29" r="3" fill="#f59e0b"/>
+            <line x1="85" y1="39" x2="92" y2="30" stroke="#f59e0b" stroke-width="2" stroke-linecap="round"/>
+            <circle cx="93" cy="29" r="3" fill="#f59e0b"/>
+            <!-- wings -->
+            <ellipse cx="58" cy="58" rx="16" ry="9" fill="white" opacity=".5" transform="rotate(-20 58 58)"/>
+            <ellipse cx="102" cy="58" rx="16" ry="9" fill="white" opacity=".5" transform="rotate(20 102 58)"/>
+            <!-- input line hint -->
+            <rect x="30" y="108" width="100" height="18" rx="6" fill="none" stroke="#f59e0b" stroke-width="2"/>
+            <text x="43" y="122" font-family="monospace" font-size="12" fill="#f59e0b" opacity=".7">b-e-e-h-i-v-e</text>
+            <text x="130" y="30" font-size="13" opacity=".8">&#10024;</text>
+          </svg>
+        </div>
+        <div class="card-foot">
+          <div class="mini-prog"><div class="mini-prog-fill" data-fill="55"></div></div>
+          <div class="skill-pills">
+            <span class="spill">&#128218; Spelling</span>
+            <span class="spill">&#128250; Listening</span>
+            <span class="spill">&#129504; Memory</span>
+          </div>
+          <p class="card-game-name">Spelling Bee</p>
+          <p class="card-game-desc">Hear the word, spell it right!&nbsp;&#128226;</p>
+          <button class="play-btn" onclick="launchGame('../games/spelling_bee.php','#78350f')">
+            &#9654;&nbsp; Play Now
+          </button>
+        </div>
+      </div>      <!-- ══ TETRIS ══ -->
+      <div class="game-card"
+           style="--gc:#a855f7;--gc-dark:#3b0764;--card-bg:linear-gradient(145deg,#0d0d1a 0%,#1e0a3c 60%,#0d0d1a 100%)"
+           data-href="../games/tetris_block.php"
+           data-color-rgb="168,85,247">
+        <div class="card-bg-solid"></div>
+        <svg class="card-pattern" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><pattern id="tetP" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
+            <rect x="1" y="1" width="18" height="18" rx="2" fill="none" stroke="#a855f7" stroke-width=".5" opacity=".15"/>
+          </pattern></defs>
+          <rect width="200" height="200" fill="url(#tetP)"/>
+        </svg>
+        <div class="card-shine"></div>
+        <div class="card-badge"><div class="badge-dot"></div>Classic</div>
+        <div class="card-stars">&#11088;&#11088;&#11088;</div>
+        <div class="card-icon-area">
+          <svg class="card-icon-svg" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+            <!-- board outline -->
+            <rect x="35" y="12" width="90" height="136" rx="4" fill="#0d0d1a" stroke="#a855f7" stroke-width="2"/>
+            <!-- I piece - cyan -->
+            <rect x="40" y="18" width="16" height="16" rx="2" fill="#22d3ee"/>
+            <rect x="58" y="18" width="16" height="16" rx="2" fill="#22d3ee"/>
+            <rect x="76" y="18" width="16" height="16" rx="2" fill="#22d3ee"/>
+            <rect x="94" y="18" width="16" height="16" rx="2" fill="#22d3ee"/>
+            <!-- T piece - purple -->
+            <rect x="58" y="36" width="16" height="16" rx="2" fill="#a855f7"/>
+            <rect x="40" y="54" width="16" height="16" rx="2" fill="#a855f7"/>
+            <rect x="58" y="54" width="16" height="16" rx="2" fill="#a855f7"/>
+            <rect x="76" y="54" width="16" height="16" rx="2" fill="#a855f7"/>
+            <!-- L piece - orange -->
+            <rect x="94" y="36" width="16" height="16" rx="2" fill="#fb923c"/>
+            <rect x="94" y="54" width="16" height="16" rx="2" fill="#fb923c"/>
+            <rect x="94" y="72" width="16" height="16" rx="2" fill="#fb923c"/>
+            <rect x="76" y="72" width="16" height="16" rx="2" fill="#fb923c"/>
+            <!-- bottom filled rows -->
+            <rect x="40" y="108" width="80" height="16" rx="2" fill="#facc15" opacity=".5"/>
+            <rect x="40" y="126" width="80" height="16" rx="2" fill="#4ade80" opacity=".6"/>
+            <!-- line clear flash -->
+            <rect x="35" y="106" width="90" height="20" rx="3" fill="white" opacity=".08"/>
+            <text x="128" y="28" font-size="14" opacity=".8">&#10024;</text>
+          </svg>
+        </div>
+        <div class="card-foot">
+          <div class="mini-prog"><div class="mini-prog-fill" data-fill="70"></div></div>
+          <div class="skill-pills">
+            <span class="spill">&#129504; Strategy</span>
+            <span class="spill">&#9889; Reaction</span>
+            <span class="spill">&#128064; Focus</span>
+          </div>
+          <p class="card-game-name">Tetris</p>
+          <p class="card-game-desc">Stack blocks, clear lines, level up!&nbsp;&#129148;</p>
+          <button class="play-btn" onclick="launchGame('../games/tetris_block.php','#3b0764')">
+            &#9654;&nbsp; Play Now
+          </button>
+        </div>
+      </div>      <!-- ══ MAZE RUNNER ══ -->
+      <div class="game-card"
+           style="--gc:#4ECDC4;--gc-dark:#0e4d49;--card-bg:linear-gradient(145deg,#021a18 0%,#0a3330 60%,#021a18 100%)"
+           data-href="../games/maze_runner.php"
+           data-color-rgb="78,205,196">
+        <div class="card-bg-solid"></div>
+        <svg class="card-pattern" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><pattern id="mazeP" x="0" y="0" width="20" height="20" patternUnits="userSpaceOnUse">
+            <line x1="0" y1="10" x2="20" y2="10" stroke="#4ECDC4" stroke-width=".5" opacity=".2"/>
+            <line x1="10" y1="0" x2="10" y2="20" stroke="#4ECDC4" stroke-width=".5" opacity=".2"/>
+          </pattern></defs>
+          <rect width="200" height="200" fill="url(#mazeP)"/>
+        </svg>
+        <div class="card-shine"></div>
+        <div class="card-badge"><div class="badge-dot"></div>Strategy</div>
+        <div class="card-stars">&#11088;&#11088;&#11088;</div>
+        <div class="card-icon-area">
+          <svg class="card-icon-svg" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+            <!-- maze walls -->
+            <rect x="15" y="15" width="130" height="130" rx="6" fill="#021a18" stroke="#4ECDC4" stroke-width="2"/>
+            <!-- inner maze lines (simplified) -->
+            <line x1="45" y1="15"  x2="45" y2="75"  stroke="#4ECDC4" stroke-width="3" stroke-linecap="round"/>
+            <line x1="75" y1="55"  x2="75" y2="145" stroke="#4ECDC4" stroke-width="3" stroke-linecap="round"/>
+            <line x1="105" y1="15" x2="105" y2="85" stroke="#4ECDC4" stroke-width="3" stroke-linecap="round"/>
+            <line x1="15"  y1="55" x2="75"  y2="55" stroke="#4ECDC4" stroke-width="3" stroke-linecap="round"/>
+            <line x1="45"  y1="85" x2="105" y2="85" stroke="#4ECDC4" stroke-width="3" stroke-linecap="round"/>
+            <line x1="75"  y1="115" x2="145" y2="115" stroke="#4ECDC4" stroke-width="3" stroke-linecap="round"/>
+            <!-- start key -->
+            <text x="22" y="40" font-size="20">🔑</text>
+            <!-- end house -->
+            <text x="118" y="140" font-size="20">🏠</text>
+            <!-- path dots -->
+            <circle cx="30" cy="68" r="3" fill="#4ECDC4" opacity=".7"/>
+            <circle cx="30" cy="100" r="3" fill="#4ECDC4" opacity=".7"/>
+            <circle cx="58" cy="100" r="3" fill="#4ECDC4" opacity=".7"/>
+            <circle cx="88" cy="100" r="3" fill="#4ECDC4" opacity=".7"/>
+            <circle cx="88" cy="128" r="3" fill="#4ECDC4" opacity=".7"/>
+            <circle cx="118" cy="128" r="3" fill="#4ECDC4" opacity=".7"/>
+            <text x="128" y="28" font-size="13" opacity=".8">&#10024;</text>
+          </svg>
+        </div>
+        <div class="card-foot">
+          <div class="mini-prog"><div class="mini-prog-fill" data-fill="65"></div></div>
+          <div class="skill-pills">
+            <span class="spill">&#129504; Strategy</span>
+            <span class="spill">&#9889; Speed</span>
+            <span class="spill">&#128064; Focus</span>
+          </div>
+          <p class="card-game-name">Maze Runner</p>
+          <p class="card-game-desc">Navigate the maze from 🔑 to 🏠 — fastest wins!&nbsp;&#128518;</p>
+          <button class="play-btn" onclick="launchGame('../games/maze_runner.php','#0e4d49')">
+            &#9654;&nbsp; Play Now
+          </button>
+        </div>
+      </div>   <!-- ══ TILE PUZZLE ══ -->
+      <div class="game-card"
+           style="--gc:#9D3FFF;--gc-dark:#3b0764;--card-bg:linear-gradient(145deg,#0d0320 0%,#1e0a3c 60%,#0d0320 100%)"
+           data-href="../games/tile_puzzle.php"
+           data-color-rgb="157,63,255">
+        <div class="card-bg-solid"></div>
+        <svg class="card-pattern" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><pattern id="tileP" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+            <rect x="2" y="2" width="36" height="36" rx="6" fill="none" stroke="#9D3FFF" stroke-width=".6" opacity=".18"/>
+          </pattern></defs>
+          <rect width="200" height="200" fill="url(#tileP)"/>
+        </svg>
+        <div class="card-shine"></div>
+        <div class="card-badge"><div class="badge-dot"></div>Cognitive</div>
+        <div class="card-stars">&#11088;&#11088;&#11088;</div>
+        <div class="card-icon-area">
+          <svg class="card-icon-svg" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+            <!-- 3x3 grid of tiles with one missing -->
+            <rect x="15" y="15" width="38" height="38" rx="8" fill="#9D3FFF"/>
+            <text x="34" y="40" font-family="Arial" font-weight="800" font-size="20" fill="white" text-anchor="middle">1</text>
+            <rect x="61" y="15" width="38" height="38" rx="8" fill="#7c3aed"/>
+            <text x="80" y="40" font-family="Arial" font-weight="800" font-size="20" fill="white" text-anchor="middle">2</text>
+            <rect x="107" y="15" width="38" height="38" rx="8" fill="#6d28d9"/>
+            <text x="126" y="40" font-family="Arial" font-weight="800" font-size="20" fill="white" text-anchor="middle">3</text>
+            <rect x="15" y="61" width="38" height="38" rx="8" fill="#4AACFF"/>
+            <text x="34" y="86" font-family="Arial" font-weight="800" font-size="20" fill="white" text-anchor="middle">4</text>
+            <rect x="61" y="61" width="38" height="38" rx="8" fill="#4ECDC4"/>
+            <text x="80" y="86" font-family="Arial" font-weight="800" font-size="20" fill="white" text-anchor="middle">5</text>
+            <rect x="107" y="61" width="38" height="38" rx="8" fill="#FFD700"/>
+            <text x="126" y="86" font-family="Arial" font-weight="800" font-size="20" fill="#333" text-anchor="middle">6</text>
+            <rect x="15" y="107" width="38" height="38" rx="8" fill="#f97316"/>
+            <text x="34" y="132" font-family="Arial" font-weight="800" font-size="20" fill="white" text-anchor="middle">7</text>
+            <rect x="61" y="107" width="38" height="38" rx="8" fill="#f59e0b"/>
+            <text x="80" y="132" font-family="Arial" font-weight="800" font-size="20" fill="white" text-anchor="middle">8</text>
+            <!-- empty slot with arrow hint -->
+            <rect x="107" y="107" width="38" height="38" rx="8" fill="rgba(157,63,255,.1)" stroke="#9D3FFF" stroke-width="2" stroke-dasharray="5 3"/>
+            <text x="126" y="132" font-family="Arial" font-size="20" fill="#9D3FFF" text-anchor="middle" opacity=".6">→</text>
+            <text x="148" y="28" font-size="13" opacity=".8">&#10024;</text>
+          </svg>
+        </div>
+        <div class="card-foot">
+          <div class="mini-prog"><div class="mini-prog-fill" data-fill="60"></div></div>
+          <div class="skill-pills">
+            <span class="spill">&#129504; Cognitive</span>
+            <span class="spill">&#9889; Strategy</span>
+            <span class="spill">&#127919; Planning</span>
+          </div>
+          <p class="card-game-name">Tile Puzzle</p>
+          <p class="card-game-desc">Slide tiles to solve — A* hints when stuck!&nbsp;&#129513;</p>
+          <button class="play-btn" onclick="launchGame('../games/tile_puzzle.php','#3b0764')">
+            &#9654;&nbsp; Play Now
+          </button>
+        </div>
+      </div>
     </div><!-- /cardsGrid -->
   </div><!-- /gamesArea -->
 
