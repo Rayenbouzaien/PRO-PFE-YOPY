@@ -1,14 +1,31 @@
-
 <?php
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+session_start();
+if (!isset($_SESSION['user_id'])) {
+    header('Location: ../../auth/login.php'); exit;
 }
-$scriptDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
-$basePath = $basePath ?? preg_replace('#/views/auth$#', '', $scriptDir);
-if ($basePath === '/') {
-    $basePath = '';
+
+// Mode-setter: JS redirects here with ?set_mode=child|parent
+// This sets the session flag then bounces to the right destination.
+if (isset($_GET['set_mode'])) {
+    $mode = $_GET['set_mode'] === 'child' ? 'child' : 'parent';
+    $_SESSION['chosen_mode'] = $mode;
+    if ($mode === 'child') {
+        header('Location: ../child/character-selection/choose-character.php');
+    } else {
+        header('Location: ../parent/dashboard/index.php');
+    }
+    exit;
 }
-$username = $username ?? ($_SESSION['username'] ?? 'User');
+
+// Compute base path so the logout link works regardless of deployment sub-folder
+$basePath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
+$basePath = ($basePath === '/' ? '' : $basePath);
+// Walk up two levels: views/auth → views → root
+$basePath = dirname(dirname($basePath));
+
+$nickname  = htmlspecialchars($_SESSION['username'] ?? 'Explorer');
+$buddyId   = htmlspecialchars($_SESSION['chosen_character']['id'] ?? 'joy');
+$sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -438,7 +455,7 @@ $username = $username ?? ($_SESSION['username'] ?? 'User');
 <!-- ── GREETING BAR ───────────────────────────── -->
 <div class="g-bar">
     <span class="g-logo">YOPY</span>
-    <span class="g-welcome">Welcome back, <strong><?= $username ?></strong></span>
+    <span class="g-welcome">Welcome back, <strong><?= $nickname ?></strong></span>
     <a href="<?= $basePath ?>/auth/logout" class="g-logout">↩ Logout</a>
 </div>
 
@@ -596,10 +613,8 @@ $username = $username ?? ($_SESSION['username'] ?? 'User');
             portal.style.clipPath   = `circle(150% at ${ox} 50%)`;
         }, 420);
 
-        /* 4 ── redirect */
-        const dest = isChild
-            ? 'views/child/character-selection/choose-character.php'
-            : 'views/parent/dashboard/index.php';
+        /* 4 ── redirect through PHP mode-setter so $_SESSION['chosen_mode'] is set */
+        const dest = isChild ? '?set_mode=child' : '?set_mode=parent';
 
         setTimeout(() => { window.location.href = dest; }, 1260);
     }

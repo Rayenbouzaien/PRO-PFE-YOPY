@@ -1,4 +1,13 @@
-
+<?php
+session_start();
+// Guard: must be logged in AND have entered child mode via modeChose.php
+if (!isset($_SESSION['user_id']) || ($_SESSION['chosen_mode'] ?? '') !== 'child') {
+    header('Location: ../../auth/login.php'); exit;
+}
+$nickname  = htmlspecialchars($_SESSION['username'] ?? 'Explorer');
+$buddyId   = htmlspecialchars($_SESSION['chosen_character']['id'] ?? 'joy');
+$sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

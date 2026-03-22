@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -469,7 +468,7 @@ body{
       <!-- ══ MEMORY GAME ══ -->
       <div class="game-card"
            style="--gc:#818CF8;--gc-dark:#3730A3;--card-bg:linear-gradient(145deg,#1e1b4b 0%,#312e81 60%,#1e1b4b 100%)"
-           data-href="../../games/memory-game.php"
+           data-href="../games/memory_game.php"
            data-color-rgb="129,140,248">
 
         <div class="card-bg-solid"></div>
@@ -518,144 +517,68 @@ body{
           </div>
           <p class="card-game-name">Memory Match</p>
           <p class="card-game-desc">Flip cards and find matching pairs. Train your brain&nbsp;&#129504;</p>
-          <button class="play-btn" onclick="launchGame('../../games/memory-game.php','#4338CA')">
+          <button class="play-btn" onclick="launchGame('../games/memory_game.php','#4338CA')">
             &#9654;&nbsp; Play Now
           </button>
         </div>
       </div>
 
-      <!-- ══ MATH GAME ══ -->
+      
+      
+
+      <!-- ══ SIMON SAYS ══ -->
       <div class="game-card"
-           style="--gc:#FB923C;--gc-dark:#92400E;--card-bg:linear-gradient(145deg,#1c1007 0%,#431407 60%,#1c1007 100%)"
-           data-href="../../games/math-game.php"
-           data-color-rgb="251,146,60">
+           style="--gc:#4ADE80;--gc-dark:#166534;--card-bg:linear-gradient(145deg,#052e16 0%,#14532d 60%,#052e16 100%)"
+           data-href="../games/simon_says.php"
+           data-color-rgb="74,222,128">
 
         <div class="card-bg-solid"></div>
 
-        <!-- number rain pattern -->
+        <!-- animated circle pattern -->
         <svg class="card-pattern" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-          <text x="8"   y="28"  font-size="20" fill="#FB923C" opacity=".9" font-family="monospace">3</text>
-          <text x="44"  y="18"  font-size="16" fill="#FBBF24" opacity=".7" font-family="monospace">+</text>
-          <text x="72"  y="30"  font-size="22" fill="#FB923C" opacity=".8" font-family="monospace">7</text>
-          <text x="110" y="20"  font-size="18" fill="#FBBF24" opacity=".6" font-family="monospace">=</text>
-          <text x="148" y="28"  font-size="20" fill="#FB923C" opacity=".9" font-family="monospace">2</text>
-          <text x="20"  y="68"  font-size="18" fill="#FBBF24" opacity=".5" font-family="monospace">x</text>
-          <text x="55"  y="60"  font-size="24" fill="#FB923C" opacity=".7" font-family="monospace">5</text>
-          <text x="90"  y="72"  font-size="16" fill="#FBBF24" opacity=".6" font-family="monospace">-</text>
-          <text x="130" y="64"  font-size="20" fill="#FB923C" opacity=".8" font-family="monospace">9</text>
-          <text x="165" y="70"  font-size="18" fill="#FBBF24" opacity=".5" font-family="monospace">1</text>
-          <text x="10"  y="110" font-size="22" fill="#FB923C" opacity=".4" font-family="monospace">4</text>
-          <text x="50"  y="118" font-size="16" fill="#FBBF24" opacity=".5" font-family="monospace">+</text>
-          <text x="80"  y="108" font-size="20" fill="#FB923C" opacity=".6" font-family="monospace">8</text>
-          <text x="120" y="116" font-size="18" fill="#FBBF24" opacity=".45" font-family="monospace">6</text>
-          <text x="160" y="106" font-size="22" fill="#FB923C" opacity=".5" font-family="monospace">0</text>
-          <text x="25"  y="158" font-size="20" fill="#FBBF24" opacity=".4" font-family="monospace">2</text>
-          <text x="65"  y="166" font-size="16" fill="#FB923C" opacity=".5" font-family="monospace">=</text>
-          <text x="100" y="154" font-size="22" fill="#FBBF24" opacity=".45" font-family="monospace">7</text>
-          <text x="144" y="162" font-size="18" fill="#FB923C" opacity=".4" font-family="monospace">3</text>
-        </svg>
-
-        <div class="card-shine"></div>
-        <div class="card-badge"><div class="badge-dot"></div>Math</div>
-        <div class="card-stars">&#11088;&#11088;&#11088;&#11088;</div>
-
-        <div class="card-icon-area">
-          <!-- Math Game Icon — rocket + numbers -->
-          <svg class="card-icon-svg" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
-            <!-- rocket body -->
-            <path d="M80 10 Q100 30 104 70 L80 90 L56 70 Q60 30 80 10Z" fill="#FB923C"/>
-            <path d="M80 10 Q90 30 92 70 L80 90 L80 10Z" fill="#FBBF24" opacity=".6"/>
-            <!-- window -->
-            <circle cx="80" cy="52" r="12" fill="#1c1007" stroke="#FBBF24" stroke-width="2.5"/>
-            <circle cx="80" cy="52" r="7" fill="#FDE68A" opacity=".8"/>
-            <circle cx="77" cy="49" r="2.5" fill="white" opacity=".8"/>
-            <!-- fins -->
-            <path d="M56 70 L36 100 L60 88Z" fill="#92400E"/>
-            <path d="M104 70 L124 100 L100 88Z" fill="#92400E"/>
-            <!-- exhaust -->
-            <ellipse cx="80" cy="94" rx="10" ry="6" fill="#FBBF24" opacity=".7"/>
-            <path d="M70 94 Q80 115 74 130" stroke="#FB923C" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>
-            <path d="M80 94 Q82 120 80 136" stroke="#FBBF24" stroke-width="4" fill="none" stroke-linecap="round" opacity=".7"/>
-            <path d="M90 94 Q80 115 86 130" stroke="#FB923C" stroke-width="5" fill="none" stroke-linecap="round" opacity=".8"/>
-            <!-- floating symbols -->
-            <text x="10"  y="44" font-size="22" fill="#FBBF24" opacity=".85">+</text>
-            <text x="126" y="40" font-size="22" fill="#FB923C" opacity=".8">=</text>
-            <text x="16"  y="90" font-size="18" fill="#FBBF24" opacity=".65">7</text>
-            <text x="130" y="86" font-size="18" fill="#FB923C" opacity=".65">3</text>
-          </svg>
-        </div>
-
-        <div class="card-foot">
-          <div class="mini-prog"><div class="mini-prog-fill" data-fill="42"></div></div>
-          <div class="skill-pills">
-            <span class="spill">&#10133; Addition</span>
-            <span class="spill">&#129517; Logic</span>
-            <span class="spill">&#128640; Speed</span>
-          </div>
-          <p class="card-game-name">Math Rocket</p>
-          <p class="card-game-desc">Solve equations and launch your rocket to the stars&nbsp;&#128640;</p>
-          <button class="play-btn" onclick="launchGame('../../games/math-game.php','#92400E')">
-            &#9654;&nbsp; Play Now
-          </button>
-        </div>
-      </div>
-
-      <!-- ══ PUZZLE GAME ══ -->
-      <div class="game-card"
-           style="--gc:#34D399;--gc-dark:#065F46;--card-bg:linear-gradient(145deg,#022c22 0%,#064e3b 60%,#022c22 100%)"
-           data-href="../../games/puzzle-game.php"
-           data-color-rgb="52,211,153">
-
-        <div class="card-bg-solid"></div>
-
-        <!-- puzzle dots pattern -->
-        <svg class="card-pattern" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-          <defs><pattern id="dotGrid" x="0" y="0" width="24" height="24" patternUnits="userSpaceOnUse">
-            <circle cx="12" cy="12" r="2" fill="#34D399"/>
+          <defs><pattern id="circP" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+            <circle cx="20" cy="20" r="14" fill="none" stroke="#4ADE80" stroke-width="1"/>
+            <circle cx="20" cy="20" r="7"  fill="none" stroke="#4ADE80" stroke-width=".6" opacity=".5"/>
           </pattern></defs>
-          <rect width="200" height="200" fill="url(#dotGrid)"/>
-          <!-- diagonal lines -->
-          <line x1="0" y1="0"   x2="200" y2="200" stroke="#34D399" stroke-width="1" opacity=".25"/>
-          <line x1="0" y1="50"  x2="150" y2="200" stroke="#34D399" stroke-width=".8" opacity=".18"/>
-          <line x1="50" y1="0"  x2="200" y2="150" stroke="#34D399" stroke-width=".8" opacity=".18"/>
+          <rect width="200" height="200" fill="url(#circP)"/>
         </svg>
 
         <div class="card-shine"></div>
-        <div class="card-badge"><div class="badge-dot"></div>Puzzle</div>
-        <div class="card-stars">&#11088;&#11088;</div>
+        <div class="card-badge"><div class="badge-dot"></div>Sequence</div>
+        <div class="card-stars">&#11088;&#11088;&#11088;</div>
 
         <div class="card-icon-area">
-          <!-- Puzzle Game Icon — jigsaw pieces -->
+          <!-- Simon Says Icon — 4-colour pad -->
           <svg class="card-icon-svg" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
-            <!-- piece TL -->
-            <path d="M20 20 L70 20 L70 38 Q78 38 78 46 Q78 54 70 54 L70 70 L52 70 Q52 78 44 78 Q36 78 36 70 L20 70 Z" fill="#059669" stroke="#34D399" stroke-width="2.5" stroke-linejoin="round"/>
-            <circle cx="45" cy="45" r="10" fill="#34D399" opacity=".4"/>
-            <text x="36" y="52" font-size="20">&#127381;</text>
-            <!-- piece TR -->
-            <path d="M82 20 L130 20 L130 70 L114 70 Q114 78 106 78 Q98 78 98 70 L82 70 L82 54 Q74 54 74 46 Q74 38 82 38 Z" fill="#10B981" stroke="#34D399" stroke-width="2.5" stroke-linejoin="round"/>
-            <text x="94" y="52" font-size="20">&#11088;</text>
-            <!-- piece BL -->
-            <path d="M20 82 L36 82 Q36 74 44 74 Q52 74 52 82 L70 82 L70 130 L20 130 Z" fill="#10B981" stroke="#34D399" stroke-width="2.5" stroke-linejoin="round"/>
-            <text x="30" y="116" font-size="20">&#128171;</text>
-            <!-- piece BR (floating) -->
-            <path d="M82 82 L130 82 L130 130 L82 130 L82 98 Q74 98 74 90 Q74 82 82 82 Z" fill="#059669" stroke="#34D399" stroke-width="2.5" stroke-linejoin="round" transform="translate(8,-8)"/>
-            <text x="96" y="120" font-size="20">&#127751;</text>
-            <!-- glow connector hint -->
-            <circle cx="76" cy="76" r="5" fill="#34D399" opacity=".6"/>
-            <circle cx="76" cy="76" r="9" fill="none" stroke="#34D399" stroke-width="1.5" opacity=".3" stroke-dasharray="3 3"/>
+            <!-- outer ring -->
+            <circle cx="80" cy="80" r="68" fill="#052e16" stroke="#4ADE80" stroke-width="2"/>
+            <!-- 4 coloured quadrants -->
+            <path d="M80 80 L80 14  A66 66 0 0 1 146 80 Z" fill="#e74c3c" opacity=".9"/>
+            <path d="M80 80 L146 80 A66 66 0 0 1 80 146 Z" fill="#f1c40f" opacity=".9"/>
+            <path d="M80 80 L80 146 A66 66 0 0 1 14 80  Z" fill="#2ecc71" opacity=".9"/>
+            <path d="M80 80 L14 80  A66 66 0 0 1 80 14  Z" fill="#3498db" opacity=".9"/>
+            <!-- centre button -->
+            <circle cx="80" cy="80" r="22" fill="#052e16" stroke="#4ADE80" stroke-width="2.5"/>
+            <circle cx="80" cy="80" r="14" fill="#166534"/>
+            <!-- divider lines -->
+            <line x1="80" y1="14" x2="80" y2="146" stroke="#052e16" stroke-width="4"/>
+            <line x1="14" y1="80" x2="146" y2="80" stroke="#052e16" stroke-width="4"/>
+            <!-- sparkles -->
+            <text x="10"  y="28" font-size="14" opacity=".7">&#10024;</text>
+            <text x="128" y="140" font-size="13" opacity=".6">&#9889;</text>
           </svg>
         </div>
 
         <div class="card-foot">
-          <div class="mini-prog"><div class="mini-prog-fill" data-fill="28"></div></div>
+          <div class="mini-prog"><div class="mini-prog-fill" data-fill="50"></div></div>
           <div class="skill-pills">
-            <span class="spill">&#129504; Spatial</span>
-            <span class="spill">&#127381; Creative</span>
-            <span class="spill">&#9881; Problem Solve</span>
+            <span class="spill">&#127922; Sequence</span>
+            <span class="spill">&#9889; Reaction</span>
+            <span class="spill">&#128064; Focus</span>
           </div>
-          <p class="card-game-name">Puzzle World</p>
-          <p class="card-game-desc">Fit the pieces together and complete the picture&nbsp;&#127381;</p>
-          <button class="play-btn" onclick="launchGame('../../games/puzzle-game.php','#064e3b')">
+          <p class="card-game-name">Simon Says</p>
+          <p class="card-game-desc">Watch the colour pattern and repeat it back&nbsp;&#127752;</p>
+          <button class="play-btn" onclick="launchGame('../games/simon_says.php','#166534')">
             &#9654;&nbsp; Play Now
           </button>
         </div>
