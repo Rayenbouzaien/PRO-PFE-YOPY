@@ -13,7 +13,7 @@ $dbConfig = [
     'username' => 'root',
     'password' => '',
     'database' => 'yopy_platform',
-    'port'     => 3307,
+    'port'     => 3306,
 ];
 
 // Allows UserModel to do: $config = include 'database.php';
