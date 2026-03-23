@@ -125,9 +125,25 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
         .tile:not(.empty):hover { transform: scale(1.06); box-shadow: 0 6px 20px rgba(157,63,255,.3); }
         .tile:not(.empty):active { transform: scale(.95); }
         .tile.empty { background: rgba(157,63,255,.06); cursor: default; box-shadow: none; }
-        .tile.hint-tile {
-            box-shadow: 0 0 0 3px var(--amber), 0 6px 20px rgba(245,158,11,.4) !important;
+        .tile.hint-tile-1 {
+            box-shadow: 0 0 0 3px var(--amber), 0 6px 20px rgba(245,158,11,.5) !important;
             animation: hint-pulse .7s ease infinite alternate;
+        }
+        .tile.hint-tile-2 {
+            box-shadow: 0 0 0 3px var(--sky), 0 6px 16px rgba(74,172,255,.4) !important;
+        }
+        .tile.hint-tile-3 {
+            box-shadow: 0 0 0 3px var(--mint), 0 6px 12px rgba(78,205,196,.3) !important;
+            opacity: .85;
+        }
+        .hint-step-badge {
+            position: absolute; top: 4px; right: 5px;
+            width: 17px; height: 17px; border-radius: 50%;
+            background: rgba(255,255,255,.92);
+            font-family: 'Fredoka One', cursive; font-size: 11px;
+            display: flex; align-items: center; justify-content: center;
+            color: #333; box-shadow: 0 1px 4px rgba(0,0,0,.25); z-index: 2;
+            pointer-events: none;
         }
         @keyframes hint-pulse { from{transform:scale(1)} to{transform:scale(1.08)} }
         .tile.solved-flash {
@@ -160,6 +176,8 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
         .ctrl-btn.hint { background: linear-gradient(135deg, var(--amber), #d97706); color: white; box-shadow: 0 4px 14px rgba(245,158,11,.35); }
         .ctrl-btn.hint:hover { transform: translateY(-2px); }
         .ctrl-btn.hint:disabled { opacity: .4; pointer-events: none; }
+        .ctrl-btn.undo { background: linear-gradient(135deg, var(--mint), #0d9488); color: white; box-shadow: 0 4px 14px rgba(78,205,196,.35); }
+        .ctrl-btn.undo:hover { transform: translateY(-2px); }
         .ctrl-btn.secondary { background: white; color: var(--violet); border: 2px solid var(--violet); }
         .ctrl-btn.secondary:hover { background: #fdf5ff; }
 
@@ -264,6 +282,7 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
     <div id="astar-status"></div>
     <div class="ctrl-btns">
         <button class="ctrl-btn hint"      id="hint-btn" onclick="requestHint()">💡 A* Hint</button>
+        <button class="ctrl-btn undo"      id="undo-btn" onclick="undoMove()">↩ Undo</button>
         <button class="ctrl-btn primary"   onclick="newPuzzle()">🔀 New Puzzle</button>
         <button class="ctrl-btn secondary" onclick="resetToMenu()">Change Size</button>
     </div>
@@ -299,9 +318,9 @@ let gameState = STATE.INIT;
 
 // ── Difficulty config ──
 const DIFF_CONFIG = {
-    easy:   { n:3, mult:10, shuffleMoves:30,  label:'Easy'  },
-    medium: { n:4, mult:20, shuffleMoves:80,  label:'Medium'},
-    hard:   { n:5, mult:40, shuffleMoves:150, label:'Hard'  },
+    easy:   { n:3, mult:10, shuffleMoves:15,  label:'Easy'  },
+    medium: { n:4, mult:20, shuffleMoves:45,  label:'Medium'},
+    hard:   { n:5, mult:40, shuffleMoves:90,  label:'Hard'  },
 };
 
 // Tile colours by position (rainbow gradient feel)
@@ -327,9 +346,10 @@ let elapsed         = 0;
 let timerInterval   = null;
 let startTimestamp  = null;
 let hintsUsed       = 0;
-let hintTileIdx     = -1;     // which tile is currently highlighted by hint
+let hintSequence    = [];     // [{tileVal}, ...] from A* multi-step
 let hintClearTimer  = null;
 let astarWorking    = false;
+let moveHistory     = [];     // stack of {tiles, blankIdx} for undo
 let serverSessionId = SESSION_ID;
 let collector       = null;
 let tileSize        = 80;     // px
@@ -414,71 +434,59 @@ function manhattanDistance(arr, size) {
     return dist;
 }
 
-function astarNextMove(startArr, size) {
+// Returns array of up to maxSteps optimal moves: [{tileVal}, ...]
+// tileVal is the NUMBER on the tile to move at each step.
+function astarNextMoves(startArr, size, maxSteps = 3) {
     const goal = Array.from({length: size*size}, (_,i) => i === size*size-1 ? 0 : i+1).join(',');
 
     const startKey = startArr.join(',');
     if (startKey === goal) return null; // already solved
 
-    // Min-heap (priority queue) via simple array sorted on (g+h)
-    // Node: { arr, blank, g, h, parent, move }
     const startBlank = startArr.indexOf(0);
     const startH     = manhattanDistance(startArr, size);
-    const open       = [{ arr: startArr, blank: startBlank, g: 0, h: startH, parent: null, move: null }];
+    const open       = [{ arr: startArr, blank: startBlank, g: 0, h: startH, parent: null, movedTileVal: null }];
     const closed     = new Set([startKey]);
     let   explored   = 0;
 
-    const dirs = [
-        { d: -size, name: 'up'    },
-        { d:  size, name: 'down'  },
-        { d:    -1, name: 'left'  },
-        { d:     1, name: 'right' },
-    ];
+    const dirs = [ -size, size, -1, 1 ];
 
     while (open.length > 0 && explored < ASTAR_MAX_NODES) {
-        // Pop lowest f = g + h
         open.sort((a,b) => (a.g+a.h) - (b.g+b.h));
         const cur = open.shift();
         explored++;
 
         if (cur.arr.join(',') === goal) {
-            // Trace back to first move from start
+            // Trace back full path as array of tile values
+            const path = [];
             let node = cur;
-            while (node.parent && node.parent.parent !== null) node = node.parent;
-            // node.move is the first tile to move (the tile that swaps with blank)
-            return node.move; // { tileIdx, blankIdx }
+            while (node.parent !== null) {
+                path.unshift({ tileVal: node.movedTileVal });
+                node = node.parent;
+            }
+            return path.slice(0, maxSteps);
         }
 
-        for (const { d, name } of dirs) {
+        for (const d of dirs) {
             const nb = cur.blank + d;
             if (nb < 0 || nb >= size*size) continue;
-            // Prevent wrapping
             if (d === -1 && cur.blank % size === 0)      continue;
             if (d ===  1 && cur.blank % size === size-1) continue;
 
             const newArr = [...cur.arr];
+            const movedTileVal = cur.arr[nb]; // tile at nb slides into blank
             [newArr[cur.blank], newArr[nb]] = [newArr[nb], newArr[cur.blank]];
             const key = newArr.join(',');
             if (closed.has(key)) continue;
             closed.add(key);
 
-            const g = cur.g + 1;
-            const h = manhattanDistance(newArr, size);
-            open.push({
-                arr: newArr, blank: nb, g, h,
-                parent: cur,
-                move: cur.parent === null
-                    ? { tileIdx: nb, blankIdx: cur.blank } // tile at nb moves into blank
-                    : cur.move
-            });
+            open.push({ arr: newArr, blank: nb, g: cur.g+1, h: manhattanDistance(newArr, size), parent: cur, movedTileVal });
         }
     }
 
-    // A* hit node limit (complex state) — fall back to greedy:
-    // find the tile with largest Manhattan distance reduction if moved
+    // Fallback greedy — 1 step
     let bestTile = -1, bestGain = -Infinity;
     const curBlank = startArr.indexOf(0);
-    for (const { d } of dirs) {
+    for (const d of dirs) {
         const nb = curBlank + d;
         if (nb < 0 || nb >= size*size) continue;
         if (d === -1 && curBlank % size === 0)      continue;
@@ -488,7 +496,7 @@ function astarNextMove(startArr, size) {
         const gain = startH - manhattanDistance(newArr, size);
         if (gain > bestGain) { bestGain = gain; bestTile = nb; }
     }
-    return bestTile >= 0 ? { tileIdx: bestTile, blankIdx: curBlank } : null;
+    return bestTile >= 0 ? [{ tileVal: startArr[bestTile] }] : null;
 }
 
 // ════════════════════════════════════════════════════
@@ -534,13 +542,14 @@ function initPuzzle() {
     tiles       = generatePuzzle(n, cfg.shuffleMoves);
     blankIdx    = tiles.indexOf(0);
     moves       = 0; hintsUsed = 0;
-    hintTileIdx = -1;
+    hintSequence = [];
+    moveHistory = [];
     clearTimeout(hintClearTimer);
     document.getElementById('hint-msg').textContent    = '';
     document.getElementById('astar-status').textContent= '';
     document.getElementById('hint-btn').disabled       = false;
     updateHUD();
-    buildBoard();
+    renderBoard();
     startTimer();
 }
 
@@ -550,12 +559,10 @@ function newPuzzle() {
     if (gameState !== STATE.PLAYING) gameState = STATE.PLAYING;
     initPuzzle();
 }
-
-function buildBoard() {
+function renderBoard() {
     const board = document.getElementById('puzzle-board');
     board.innerHTML = '';
 
-    // Tile size: fit in viewport
     const maxBoard = Math.min(360, window.innerWidth - 32);
     tileSize = Math.floor((maxBoard - (n-1)*6 - 20) / n);
 
@@ -564,93 +571,84 @@ function buildBoard() {
     tiles.forEach((val, idx) => {
         const tile = document.createElement('div');
         tile.className = 'tile' + (val === 0 ? ' empty' : '');
-        tile.id        = `tile-${idx}`;
         tile.style.width  = tileSize + 'px';
         tile.style.height = tileSize + 'px';
         tile.style.fontSize = Math.floor(tileSize * 0.38) + 'px';
 
         if (val !== 0) {
             tile.style.background = TILE_COLORS[(val-1) % TILE_COLORS.length];
-            tile.style.boxShadow  = `0 4px 12px rgba(0,0,0,.18)`;
+            tile.style.boxShadow  = '0 4px 12px rgba(0,0,0,.18)';
+
             const num = document.createElement('div');
             num.className = 'tile-num';
             num.textContent = val;
             tile.appendChild(num);
+
+            // Multi-step hint badges
+            const hintStep = hintSequence.findIndex(s => s.tileVal === val);
+            if (hintStep >= 0) {
+                tile.classList.add(`hint-tile-${hintStep+1}`);
+                const badge = document.createElement('div');
+                badge.className = 'hint-step-badge';
+                badge.textContent = hintStep + 1;
+                tile.appendChild(badge);
+            }
+
+            // ✅ ALWAYS correct index
             tile.addEventListener('click', () => clickTile(idx));
         }
-        board.appendChild(tile);
-    });
-}
 
-function redrawBoard() {
-    tiles.forEach((val, idx) => {
-        const tile = document.getElementById(`tile-${idx}`);
-        if (!tile) return;
-        tile.className = 'tile' + (val === 0 ? ' empty' : '');
-        tile.innerHTML = '';
-        if (val !== 0) {
-            tile.style.background = TILE_COLORS[(val-1) % TILE_COLORS.length];
-            tile.style.boxShadow  = '0 4px 12px rgba(0,0,0,.18)';
-            const num = document.createElement('div');
-            num.className = 'tile-num';
-            num.textContent = val;
-            tile.appendChild(num);
-        } else {
-            tile.style.background = '';
-            tile.style.boxShadow  = 'none';
-        }
-        // Re-apply hint highlight
-        if (idx === hintTileIdx) tile.classList.add('hint-tile');
+        board.appendChild(tile);
     });
 }
 
 // ════════════════════════════════════════════════════
 // TILE MOVEMENT
 // ════════════════════════════════════════════════════
-
 function clickTile(idx) {
     if (gameState !== STATE.PLAYING) return;
 
-    const row    = Math.floor(idx / n);
-    const col    = idx % n;
-    const bRow   = Math.floor(blankIdx / n);
-    const bCol   = blankIdx % n;
+    const row  = Math.floor(idx / n);
+    const col  = idx % n;
+    const bRow = Math.floor(blankIdx / n);
+    const bCol = blankIdx % n;
 
-    // Only tiles in same row or column as blank can move
-    if (row !== bRow && col !== bCol) return;
+    // ✅ Only allow direct neighbors (fixes ALL bugs)
+    const isAdjacent =
+        (row === bRow && Math.abs(col - bCol) === 1) ||
+        (col === bCol && Math.abs(row - bRow) === 1);
 
-    // Slide all tiles between clicked and blank
-    const tilesToSlide = [];
-    if (row === bRow) {
-        const step = col > bCol ? 1 : -1;
-        for (let c = bCol + step; c !== col + step; c += step)
-            tilesToSlide.push(row * n + c);
-    } else {
-        const step = row > bRow ? 1 : -1;
-        for (let r = bRow + step; r !== row + step; r += step)
-            tilesToSlide.push(r * n + col);
-    }
+    if (!isAdjacent) return;
 
-    // Perform the slides
-    for (let i = 0; i < tilesToSlide.length; i++) {
-        const from = tilesToSlide[i];
-        const to   = i === 0 ? blankIdx : tilesToSlide[i-1];
-        tiles[to]  = tiles[from];
-        tiles[from] = (i === tilesToSlide.length - 1) ? 0 : tiles[from];
-    }
-    tiles[tilesToSlide[tilesToSlide.length-1]] = 0;
-    blankIdx = tilesToSlide[tilesToSlide.length-1];
+    // Save state for undo
+    moveHistory.push({ tiles: [...tiles], blankIdx });
+
+    // ✅ Simple swap
+    [tiles[idx], tiles[blankIdx]] = [tiles[blankIdx], tiles[idx]];
+    blankIdx = idx;
 
     moves++;
     if (collector) collector.record('matches', 1);
 
-    // Clear hint after any move
     clearHintHighlight();
     hintTileIdx = -1;
 
-    redrawBoard();
+    renderBoard();
     updateHUD();
     checkWin();
+}
+
+// ── Undo ──
+function undoMove() {
+    if (gameState !== STATE.PLAYING || moveHistory.length === 0) return;
+    const prev = moveHistory.pop();
+    tiles    = prev.tiles;
+    blankIdx = prev.blankIdx;
+    moves    = Math.max(0, moves - 1);
+    clearHintHighlight();
+    hintTileIdx = -1;
+    renderBoard();
+    updateHUD();
 }
 
 // ── Keyboard support ──
@@ -678,45 +676,45 @@ async function requestHint() {
     clearHintHighlight();
     astarWorking = true;
     document.getElementById('hint-btn').disabled  = true;
-    document.getElementById('astar-status').textContent = '🔍 A* searching for optimal move…';
+    document.getElementById('astar-status').textContent = '🔍 A* searching for optimal moves…';
     document.getElementById('hint-msg').textContent = '';
 
-    // Yield to browser so UI updates before heavy computation
     await new Promise(r => setTimeout(r, 30));
 
-    const result = astarNextMove(tiles, n);
+    const result = astarNextMoves(tiles, n, 3);
 
     astarWorking = false;
     document.getElementById('hint-btn').disabled  = false;
     document.getElementById('astar-status').textContent = '';
 
-    if (!result) {
+    if (!result || result.length === 0) {
         document.getElementById('hint-msg').textContent = '✅ Puzzle already solved!';
         return;
     }
 
     hintsUsed++;
-    hintTileIdx = result.tileIdx;
+    hintSequence = result;
 
-    // Highlight the tile to move
-    const tile = document.getElementById(`tile-${hintTileIdx}`);
-    if (tile) tile.classList.add('hint-tile');
+    renderBoard(); // apply badges
 
-    const tileVal = tiles[hintTileIdx];
-    document.getElementById('hint-msg').textContent =
-        `💡 Move tile ${tileVal} (highlighted) — score ×0.5 per hint`;
+    const steps = result.map((s,i) => `<b>${i+1}→${s.tileVal}</b>`).join(' · ');
+    document.getElementById('hint-msg').innerHTML =
+        `💡 Next ${result.length} moves: ${steps} — score ×0.85 per hint`;
 
-    // Auto-clear hint after 4s
     clearTimeout(hintClearTimer);
     hintClearTimer = setTimeout(() => {
         clearHintHighlight();
         document.getElementById('hint-msg').textContent = '';
-    }, 4000);
+    }, 6000);
 }
 
 function clearHintHighlight() {
     clearTimeout(hintClearTimer);
-    document.querySelectorAll('.hint-tile').forEach(t => t.classList.remove('hint-tile'));
+    hintSequence = [];
+    document.querySelectorAll('.hint-tile-1,.hint-tile-2,.hint-tile-3').forEach(t => {
+        t.classList.remove('hint-tile-1','hint-tile-2','hint-tile-3');
+        t.querySelectorAll('.hint-step-badge').forEach(b => b.remove());
+    });
 }
 
 // ════════════════════════════════════════════════════
@@ -761,11 +759,11 @@ async function endGame() {
 
 function calcScore() {
     const cfg         = DIFF_CONFIG[difficulty];
-    const timeBonus   = Math.max(0, 1000 - elapsed * 4);
+    const timeBonus   = Math.max(0, 1000 - elapsed * 2);
     const movePenalty = Math.max(0, (moves - n*n*2) * 3);
     const raw         = Math.max(0, Math.round((timeBonus - movePenalty) * cfg.mult / 10));
     // Each hint halves the remaining score
-    return Math.round(raw * Math.pow(0.5, hintsUsed));
+    return Math.round(raw * Math.pow(0.85, hintsUsed));
 }
 
 // ── HUD ──
@@ -782,7 +780,7 @@ function startTimer() {
         elapsed = Math.floor((Date.now()-startTimestamp)/1000);
         document.getElementById('hud-timer').textContent = elapsed+'s';
         const pill = document.getElementById('timer-pill');
-        if (elapsed >= 90) pill.classList.add('urgent');
+        if (elapsed >= 120) pill.classList.add('urgent');
         else pill.classList.remove('urgent');
         updateHUD();
     }, 500);
