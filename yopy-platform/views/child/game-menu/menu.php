@@ -1267,7 +1267,39 @@ body{font-family:'Nunito',sans-serif;background:#09051E;color:#fff;cursor:defaul
             &#9654;&nbsp; Play Now
           </button>
         </div>
-      </div>
+      </div><div class="game-card" 
+     style="--gc:#4AACFF;--gc-dark:#1e3a8a;--card-bg:linear-gradient(145deg,#08131f 0%,#0e2d4a 60%,#08131f 100%)"
+     data-href="../games/synonym_challenge.php"
+     data-color-rgb="74,172,255">
+  <div class="card-bg-solid"></div>
+  <svg class="card-pattern" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+    <defs><pattern id="synP" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+      <circle cx="20" cy="20" r="1.5" fill="#4AACFF" opacity=".2"/>
+    </pattern></defs>
+    <rect width="200" height="200" fill="url(#synP)"/>
+  </svg>
+  <div class="card-shine"></div>
+  <div class="card-badge"><div class="badge-dot"></div>English</div>
+  <div class="card-stars">&#11088;&#11088;</div>
+  <div class="card-icon-area">
+    <svg class="card-icon-svg" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+      <path d="M40 50 L120 50 L120 110 L40 110 Z" fill="none" stroke="#4AACFF" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M55 70 H105 M55 90 H85" stroke="#4AACFF" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="125" cy="115" r="12" fill="#9D3FFF" />
+      <text x="120" y="120" font-size="14" fill="white" font-weight="bold">?</text>
+    </svg>
+  </div>
+  <div class="card-foot">
+    <div class="mini-prog"><div class="mini-prog-fill" data-fill="65"></div></div>
+    <div class="skill-pills">
+      <span class="spill">✍️ Writing</span>
+      <span class="spill">📖 Words</span>
+    </div>
+    <p class="card-game-name">Synonym Challenge</p>
+    <p class="card-game-desc">Match the meanings to win! High-speed vocabulary training.</p>
+    <button class="play-btn" onclick="launchGame('../games/synonym_challenge.php','#1e3a8a')">▶ Play Now</button>
+  </div>
+</div>
     </div><!-- /cardsGrid -->
   </div><!-- /gamesArea -->
 
