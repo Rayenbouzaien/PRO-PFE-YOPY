@@ -18,30 +18,31 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&family=Quicksand:wght@500;600;700&family=Baloo+2:wght@700;800&display=swap" rel="stylesheet">
 <style>
+  
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden}
-body{font-family:'Quicksand',sans-serif;background:#0D0820;color:#fff;cursor:default}
+body{font-family:'Quicksand',sans-serif;background:#EBB6CB;color:#2D1B4E;cursor:default}
 
 .cosmos{position:fixed;inset:0;z-index:0;pointer-events:none;
   background:
-    radial-gradient(ellipse 80% 55% at 18% 0%,rgba(120,60,220,.28) 0%,transparent 55%),
-    radial-gradient(ellipse 55% 45% at 88% 12%,rgba(60,150,255,.18) 0%,transparent 50%),
-    radial-gradient(ellipse 65% 60% at 55% 100%,rgba(200,80,160,.15) 0%,transparent 55%),
-    linear-gradient(160deg,#0D0820 0%,#110B2E 50%,#0A1528 100%)}
+    radial-gradient(ellipse 80% 55% at 18% 0%,rgba(255,255,255,.6) 0%,transparent 55%),
+    radial-gradient(ellipse 55% 45% at 88% 12%,rgba(224,200,255,.7) 0%,transparent 50%),
+    radial-gradient(ellipse 65% 60% at 55% 100%,rgba(255,180,210,.5) 0%,transparent 55%),
+    linear-gradient(160deg,#EBB6CB 0%,#D8B4E2 50%,#E0C8FF 100%)}
 .stars{position:fixed;inset:0;z-index:0;pointer-events:none;
-  background-image:radial-gradient(rgba(255,255,255,.7) 1px,transparent 1px),radial-gradient(rgba(255,255,255,.4) 1px,transparent 1px);
-  background-size:64px 64px,32px 32px;background-position:0 0,16px 16px;opacity:.35}
+  background-image:radial-gradient(rgba(255,255,255,.8) 1px,transparent 1px),radial-gradient(rgba(255,255,255,.5) 1px,transparent 1px);
+  background-size:64px 64px,32px 32px;background-position:0 0,16px 16px;opacity:.5}
 
 .topbar{position:fixed;top:0;left:0;right:0;z-index:200;height:58px;
   display:flex;align-items:center;justify-content:space-between;padding:0 28px;
-  background:rgba(13,8,32,.7);backdrop-filter:blur(22px);
-  border-bottom:1px solid rgba(180,120,255,.14)}
+  background:rgba(255,255,255,.35);backdrop-filter:blur(22px);
+  border-bottom:1px solid rgba(255,255,255,.6)}
 .tb-logo{font-family:'Bubblegum Sans',cursive;font-size:22px;letter-spacing:1px;
-  background:linear-gradient(130deg,#C084FC,#F472B6,#FB923C);
+  background:linear-gradient(130deg,#8A4FFF,#D946EF,#F97316);
   -webkit-background-clip:text;-webkit-text-fill-color:transparent}
-.tb-center{font-family:'Baloo 2',cursive;font-size:16px;font-weight:800;color:rgba(255,255,255,.7)}
+.tb-center{font-family:'Baloo 2',cursive;font-size:16px;font-weight:800;color:#4A3569}
 .tb-pill{font-size:12px;font-weight:700;padding:7px 18px;border-radius:100px;
-  background:rgba(200,140,255,.12);border:1.5px solid rgba(200,140,255,.25);color:rgba(200,160,255,.85)}
+  background:rgba(255,255,255,.5);border:1.5px solid rgba(255,255,255,.8);color:#6B538C}
 
 #main{position:fixed;top:58px;left:0;right:0;bottom:0;display:flex;z-index:1}
 
@@ -49,34 +50,35 @@ body{font-family:'Quicksand',sans-serif;background:#0D0820;color:#fff;cursor:def
 #stage{width:78%;display:flex;flex-direction:column;padding:22px 0 0;overflow:hidden;position:relative}
 .stage-header{padding:0 32px 18px;display:flex;align-items:baseline;gap:14px;flex-shrink:0}
 .stage-title{font-family:'Bubblegum Sans',cursive;font-size:clamp(24px,2.8vw,36px);
-  background:linear-gradient(120deg,#C084FC,#F472B6,#FB923C,#FBBF24);background-size:220% auto;
+  background:linear-gradient(120deg,#8A4FFF,#D946EF,#F97316,#FBBF24);background-size:220% auto;
   -webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:tShift 6s linear infinite}
 @keyframes tShift{to{background-position:220% center}}
-.stage-sub{font-size:14px;font-weight:600;color:rgba(200,180,255,.6)}
+.stage-sub{font-size:14px;font-weight:600;color:#6B538C}
 
 #carousel{flex:1;display:flex;align-items:center;gap:20px;padding:0 32px 24px;
   overflow-x:auto;overflow-y:visible;scroll-behavior:smooth;scrollbar-width:none}
 #carousel::-webkit-scrollbar{display:none}
 
-/* CARD */
+/* CARD (Soft-morphism) */
 .c-card{flex:0 0 180px;height:calc(100% - 20px);max-height:400px;min-height:280px;
   border-radius:28px;position:relative;cursor:pointer;
-  border:2.5px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);
-  backdrop-filter:blur(10px);display:flex;flex-direction:column;align-items:center;
+  border:2.5px solid rgba(255,255,255,.8);background:rgba(255,255,255,.35);
+  backdrop-filter:blur(16px);display:flex;flex-direction:column;align-items:center;
   justify-content:flex-end;padding-bottom:22px;overflow:hidden;
   transition:transform .4s cubic-bezier(.34,1.56,.64,1),border-color .3s ease,box-shadow .35s ease,flex-basis .35s ease;
-  opacity:0;transform:translateY(40px);animation:cardIn .55s cubic-bezier(.34,1.4,.64,1) forwards}
+  opacity:0;transform:translateY(40px);animation:cardIn .55s cubic-bezier(.34,1.4,.64,1) forwards;
+  box-shadow:0 8px 32px rgba(180,130,160,.15)}
 .c-card:nth-child(1){animation-delay:.05s}.c-card:nth-child(2){animation-delay:.12s}
 .c-card:nth-child(3){animation-delay:.19s}.c-card:nth-child(4){animation-delay:.26s}
 .c-card:nth-child(5){animation-delay:.33s}.c-card:nth-child(6){animation-delay:.40s}
 @keyframes cardIn{to{opacity:1;transform:translateY(0)}}
-.c-card:hover{transform:translateY(-12px) scale(1.03);box-shadow:0 24px 48px rgba(0,0,0,.45)}
+.c-card:hover{transform:translateY(-12px) scale(1.03);box-shadow:0 24px 48px rgba(180,130,160,.25)}
 .c-card.active{flex-basis:220px;border-color:var(--ec);transform:translateY(-16px) scale(1.05);
-  box-shadow:0 0 0 1px var(--ec),0 28px 56px rgba(0,0,0,.5),0 0 60px rgba(var(--er),var(--eg),var(--eb),.22)}
+  box-shadow:0 0 0 2px var(--ec),0 28px 56px rgba(180,130,160,.3),0 0 60px rgba(var(--er),var(--eg),var(--eb),.25)}
 
-.card-bg{position:absolute;inset:0;z-index:0;border-radius:inherit;opacity:.55;transition:opacity .4s ease;
-  background:radial-gradient(ellipse 80% 60% at 50% 85%,rgba(var(--er),var(--eg),var(--eb),.3),transparent 70%)}
-.c-card:hover .card-bg,.c-card.active .card-bg{opacity:1}
+.card-bg{position:absolute;inset:0;z-index:0;border-radius:inherit;opacity:.4;transition:opacity .4s ease;
+  background:radial-gradient(ellipse 80% 60% at 50% 85%,rgba(var(--er),var(--eg),var(--eb),.5),transparent 70%)}
+.c-card:hover .card-bg,.c-card.active .card-bg{opacity:.8}
 
 .face-wrap{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:center;
   padding-top:14px;z-index:2}
@@ -90,19 +92,19 @@ body{font-family:'Quicksand',sans-serif;background:#0D0820;color:#fff;cursor:def
 @keyframes faceActive{0%{transform:scale(1)}50%{transform:scale(1.18) rotate(-4deg)}100%{transform:scale(1.08)}}
 
 .card-foot{position:relative;z-index:2;text-align:center}
-.c-name{font-family:'Bubblegum Sans',cursive;font-size:20px;color:#fff;letter-spacing:.5px;margin-bottom:6px}
+.c-name{font-family:'Bubblegum Sans',cursive;font-size:20px;color:#2D1B4E;letter-spacing:.5px;margin-bottom:6px}
 .c-tag{display:inline-block;padding:4px 14px;border-radius:100px;font-size:11px;font-weight:700;
   letter-spacing:1.8px;text-transform:uppercase;
-  background:rgba(var(--er),var(--eg),var(--eb),.2);border:1px solid rgba(var(--er),var(--eg),var(--eb),.4);
+  background:rgba(255,255,255,.6);border:1px solid var(--ec);
   color:var(--ec)}
 
 .tick{position:absolute;top:12px;right:12px;z-index:10;width:26px;height:26px;border-radius:50%;
-  background:var(--ec);display:flex;align-items:center;justify-content:center;font-size:13px;
+  background:var(--ec);display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;
   transform:scale(0);opacity:0;transition:transform .35s cubic-bezier(.34,1.56,.64,1),opacity .25s ease;
   box-shadow:0 4px 14px rgba(var(--er),var(--eg),var(--eb),.5)}
 .c-card.active .tick{transform:scale(1);opacity:1}
 
-.vline{width:2px;flex-shrink:0;background:linear-gradient(to bottom,transparent,rgba(200,140,255,.25) 20%,rgba(255,160,100,.3) 50%,rgba(100,200,255,.25) 80%,transparent)}
+.vline{width:2px;flex-shrink:0;background:linear-gradient(to bottom,transparent,rgba(255,255,255,.8) 20%,rgba(255,255,255,.8) 80%,transparent)}
 
 /* PREVIEW */
 #preview{width:22%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
@@ -111,21 +113,21 @@ body{font-family:'Quicksand',sans-serif;background:#0D0820;color:#fff;cursor:def
 #prevOrb{position:absolute;width:220px;height:220px;border-radius:50%;top:50%;left:50%;
   transform:translate(-50%,-50%);filter:blur(60px);opacity:0;transition:background .7s ease,opacity .6s ease;
   pointer-events:none;z-index:0}
-.prev-lbl{position:relative;z-index:2;font-family:'Bubblegum Sans',cursive;font-size:14px;color:rgba(200,160,255,.7);letter-spacing:.5px}
+.prev-lbl{position:relative;z-index:2;font-family:'Bubblegum Sans',cursive;font-size:14px;color:#6B538C;letter-spacing:.5px}
 #bigFaceWrap{position:relative;z-index:2;width:100%;max-width:200px;flex-shrink:0;display:flex;align-items:center;justify-content:center}
 #bigFaceWrap svg{width:100%;height:auto;overflow:visible}
 .prev-ring{position:absolute;border-radius:50%;animation:ringPulse 2.8s ease-in-out infinite}
-.pr1{width:160px;height:160px;border:2px solid rgba(var(--pr),var(--pg),var(--pb),.25)}
-.pr2{width:210px;height:210px;border:1px solid rgba(var(--pr),var(--pg),var(--pb),.12);animation-delay:-.8s}
+.pr1{width:160px;height:160px;border:2px solid rgba(var(--pr),var(--pg),var(--pb),.4)}
+.pr2{width:210px;height:210px;border:1px solid rgba(var(--pr),var(--pg),var(--pb),.2);animation-delay:-.8s}
 @keyframes ringPulse{0%,100%{transform:scale(.92);opacity:.6}50%{transform:scale(1.04);opacity:1}}
 .prev-emoji{position:absolute;z-index:3;pointer-events:none;font-size:var(--sz,18px);
   animation:emojiDrift var(--d,4s) var(--dl,0s) ease-in-out infinite alternate}
 @keyframes emojiDrift{0%{transform:translate(0,0) rotate(-8deg) scale(1)}100%{transform:translate(var(--tx,6px),var(--ty,-16px)) rotate(8deg) scale(1.1)}}
-.prev-name{position:relative;z-index:2;font-family:'Bubblegum Sans',cursive;font-size:clamp(22px,2vw,28px);color:#fff;text-align:center}
+.prev-name{position:relative;z-index:2;font-family:'Bubblegum Sans',cursive;font-size:clamp(22px,2vw,28px);color:#2D1B4E;text-align:center}
 .prev-mood{position:relative;z-index:2;font-size:12px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
   color:var(--ec);padding:5px 16px;border-radius:100px;
-  background:rgba(var(--er),var(--eg),var(--eb),.15);border:1px solid rgba(var(--er),var(--eg),var(--eb),.3)}
-.prev-desc{position:relative;z-index:2;font-size:11.5px;font-weight:600;color:rgba(255,255,255,.55);text-align:center;line-height:1.6;padding:0 6px}
+  background:rgba(255,255,255,.7);border:1px solid var(--ec)}
+.prev-desc{position:relative;z-index:2;font-size:11.5px;font-weight:600;color:#4A3569;text-align:center;line-height:1.6;padding:0 6px}
 #goBtn{position:relative;z-index:2;width:100%;font-family:'Bubblegum Sans',cursive;font-size:17px;
   letter-spacing:.5px;color:#fff;border:none;cursor:pointer;border-radius:100px;padding:15px 20px;
   background:linear-gradient(135deg,#A855F7,#EC4899);box-shadow:0 8px 28px rgba(168,85,247,.35);
@@ -136,7 +138,7 @@ body{font-family:'Quicksand',sans-serif;background:#0D0820;color:#fff;cursor:def
 #emptyMsg{position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
 .empty-anim{font-size:52px;animation:emptyPop 2.2s ease-in-out infinite}
 @keyframes emptyPop{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-14px) rotate(5deg)}}
-.empty-txt{font-size:13px;font-weight:600;color:rgba(180,150,255,.55);text-align:center;line-height:1.6}
+.empty-txt{font-size:13px;font-weight:600;color:#6B538C;text-align:center;line-height:1.6}
 #selInfo{display:none;flex-direction:column;align-items:center;gap:12px;width:100%}
 #particles{position:fixed;inset:0;z-index:0;pointer-events:none}
 #portal{position:fixed;inset:0;z-index:999;pointer-events:none;clip-path:circle(0% at 89% 50%)}
@@ -148,6 +150,58 @@ body{font-family:'Quicksand',sans-serif;background:#0D0820;color:#fff;cursor:def
 .breathe{transform-origin:50% 80%;animation:breathe 3s ease-in-out infinite}
 @keyframes headShake{0%,100%{transform:rotate(0)}20%{transform:rotate(-3deg)}40%{transform:rotate(3deg)}60%{transform:rotate(-2deg)}80%{transform:rotate(2deg)}}
 @keyframes tremor{0%,100%{transform:translate(-3px,-2px) rotate(-1deg)}50%{transform:translate(3px,2px) rotate(1deg)}}
+/* ====================== ORIGINAL + EDITED STYLES ====================== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden}
+body{font-family:'Quicksand',sans-serif;background:#0D0820;color:#fff;cursor:default}
+
+/* COSMIC BACKGROUND (brighter & more dynamic) */
+.cosmos{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse 85% 60% at 18% 0%,rgba(120,60,220,.35) 0%,transparent 55%),
+    radial-gradient(ellipse 60% 50% at 88% 12%,rgba(60,150,255,.22) 0%,transparent 50%),
+    radial-gradient(ellipse 70% 65% at 55% 100%,rgba(200,80,160,.18) 0%,transparent 55%),
+    linear-gradient(160deg,#0D0820 0%,#110B2E 50%,#0A1528 100%)}
+.stars{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:radial-gradient(rgba(255,255,255,.8) 1px,transparent 1px),radial-gradient(rgba(255,255,255,.45) 1px,transparent 1px);
+  background-size:64px 64px,32px 32px;background-position:0 0,16px 16px;opacity:.4}
+
+/* TOPBAR */
+.topbar{position:fixed;top:0;left:0;right:0;z-index:200;height:58px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;background:rgba(13,8,32,.75);backdrop-filter:blur(22px);border-bottom:1px solid rgba(180,120,255,.18)}
+.tb-logo{font-family:'Bubblegum Sans',cursive;font-size:22px;letter-spacing:1px;background:linear-gradient(130deg,#C084FC,#F472B6,#FB923C);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+.tb-center{font-family:'Baloo 2',cursive;font-size:16px;font-weight:800;color:rgba(255,255,255,.75)}
+.tb-pill{font-size:12px;font-weight:700;padding:7px 18px;border-radius:100px;background:rgba(200,140,255,.15);border:1.5px solid rgba(200,140,255,.3);color:rgba(200,160,255,.9)}
+
+/* MAIN LAYOUT */
+#main{position:fixed;top:58px;left:0;right:0;bottom:0;display:flex;z-index:1}
+
+/* STAGE */
+#stage{width:78%;display:flex;flex-direction:column;padding:22px 0 0;overflow:hidden;position:relative}
+.stage-header{padding:0 32px 18px;display:flex;align-items:baseline;gap:14px;flex-shrink:0}
+.stage-title{font-family:'Bubblegum Sans',cursive;font-size:clamp(24px,3vw,38px);background:linear-gradient(120deg,#C084FC,#F472B6,#FB923C,#FBBF24);background-size:220% auto;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:tShift 5s linear infinite}
+@keyframes tShift{to{background-position:220% center}}
+.stage-sub{font-size:14.5px;font-weight:600;color:rgba(200,180,255,.7)}
+
+/* CAROUSEL - EDITED (scroll snap + better mobile) */
+#carousel{flex:1;display:flex;align-items:center;gap:20px;padding:0 32px 24px;overflow-x:auto;scroll-behavior:smooth;scroll-snap-type:x mandatory;scroll-padding:32px;scrollbar-width:none}
+#carousel::-webkit-scrollbar{display:none}
+.c-card{flex:0 0 180px;height:calc(100% - 20px);max-height:400px;min-height:280px;border-radius:28px;position:relative;cursor:pointer;border:2.5px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);backdrop-filter:blur(10px);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:22px;overflow:hidden;transition:transform .4s cubic-bezier(.34,1.56,.64,1),border-color .3s ease,box-shadow .35s ease;scroll-snap-align:center;opacity:0;transform:translateY(40px);animation:cardIn .55s cubic-bezier(.34,1.4,.64,1) forwards}
+.c-card:hover{transform:translateY(-14px) scale(1.05);box-shadow:0 28px 56px rgba(0,0,0,.5)}
+.c-card.active{flex-basis:230px;border-color:var(--ec);transform:translateY(-18px) scale(1.07);box-shadow:0 0 0 2px var(--ec),0 32px 64px rgba(0,0,0,.6),0 0 70px rgba(var(--er),var(--eg),var(--eb),.3)}
+
+/* PREVIEW & BUTTON - enhanced glow */
+#goBtn{background:linear-gradient(135deg,#A855F7,#EC4899);box-shadow:0 8px 28px rgba(168,85,247,.4);transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+#goBtn.on{animation:goPop 2s ease-in-out infinite}
+#goBtn:hover{transform:scale(1.08) translateY(-4px);box-shadow:0 14px 40px rgba(168,85,247,.6)}
+
+/* RESPONSIVE EDITS */
+@media (max-width:768px){
+  #stage{width:100%}
+  #preview{width:100%;position:relative;height:220px}
+  .c-card{flex:0 0 155px;min-height:250px}
+  #carousel{gap:12px;padding:0 16px}
+  .stage-title{font-size:clamp(21px,5.5vw,32px)}
+}
 </style>
 </head>
 <body>

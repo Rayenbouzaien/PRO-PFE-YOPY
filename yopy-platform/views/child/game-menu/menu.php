@@ -8,6 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@600;700;800;900&family=Baloo+2:wght@700;800&display=swap" rel="stylesheet">
 <style>
+  
 /* ═══════════════════════════════════════════
    RESET + BASE
 ═══════════════════════════════════════════ */
@@ -419,6 +420,48 @@ body{
 .breathe{transform-origin:50% 80%;animation:breathe 3s ease-in-out infinite}
 @keyframes headShake{0%,100%{transform:rotate(0)}20%{transform:rotate(-3deg)}40%{transform:rotate(3deg)}60%{transform:rotate(-2deg)}80%{transform:rotate(2deg)}}
 @keyframes tremor{0%,100%{transform:translate(-3px,-2px) rotate(-1deg)}50%{transform:translate(3px,2px) rotate(1deg)}}
+/* ====================== ORIGINAL + EDITED STYLES ====================== */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden}
+body{font-family:'Nunito',sans-serif;background:#09051E;color:#fff;cursor:default}
+
+/* BACKGROUND (more vibrant with buddy tint) */
+#bgLayer{position:fixed;inset:0;z-index:0;pointer-events:none;transition:background 1s ease}
+
+/* GAME CARDS - enhanced shine + hover */
+.game-card{min-height:320px;border-radius:28px;overflow:hidden;cursor:pointer;border:2px solid rgba(255,255,255,.08);transition:transform .38s cubic-bezier(.34,1.56,.64,1),box-shadow .38s ease}
+.game-card:hover{transform:translateY(-12px) scale(1.04) rotate(-0.5deg);box-shadow:0 32px 70px rgba(0,0,0,.6),0 0 0 2px var(--gc)}
+.game-card:hover .card-shine{opacity:1;animation:shine 1.2s linear infinite}
+@keyframes shine{0%{transform:translateX(-120%)} 100%{transform:translateX(200%)}}
+
+/* RESPONSIVE GRID + MOBILE */
+#cardsGrid{
+  flex:1;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:22px;
+  overflow-y:auto;
+  padding-bottom:40px;
+}
+@media (max-width:1100px){
+  #cardsGrid{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:768px){
+  #cardsGrid{grid-template-columns:1fr}
+  #main{flex-direction:column}
+  #buddyPanel{width:100%;border-right:none;border-bottom:1px solid rgba(255,255,255,.05)}
+  .game-card{min-height:280px}
+}
+
+/* BUDDY PANEL - better mobile */
+.buddy-name{font-size:clamp(20px,4vw,26px)}
+.change-btn{font-size:14px}
+
+/* FOCUS ACCESSIBILITY */
+.game-card:focus-within,.c-card:focus{
+  outline:none;
+  box-shadow:0 0 0 4px rgba(255,255,255,.4);
+}
 </style>
 </head>
 <body>
@@ -1166,6 +1209,61 @@ body{
           <p class="card-game-name">Tile Puzzle</p>
           <p class="card-game-desc">Slide tiles to solve — A* hints when stuck!&nbsp;&#129513;</p>
           <button class="play-btn" onclick="launchGame('../games/tile_puzzle.php','#3b0764')">
+            &#9654;&nbsp; Play Now
+          </button>
+        </div>
+      </div><div class="game-card"
+           style="--gc:#FF8FBC;--gc-dark:#831843;--card-bg:linear-gradient(145deg,#1f0813 0%,#4a0e2d 60%,#1f0813 100%)"
+           data-href="../games/hangman_quest.php"
+           data-color-rgb="255,143,188">
+
+        <div class="card-bg-solid"></div>
+
+        <svg class="card-pattern" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+          <defs><pattern id="hangP" x="0" y="0" width="40" height="40" patternUnits="userSpaceOnUse">
+            <text x="5" y="20" font-family="monospace" font-weight="bold" font-size="14" fill="#FF8FBC" opacity=".15">A</text>
+            <text x="25" y="35" font-family="monospace" font-weight="bold" font-size="12" fill="#FF8FBC" opacity=".10">?</text>
+          </pattern></defs>
+          <rect width="200" height="200" fill="url(#hangP)"/>
+        </svg>
+
+        <div class="card-shine"></div>
+        <div class="card-badge"><div class="badge-dot"></div>Word</div>
+        <div class="card-stars">&#11088;&#11088;&#11088;</div>
+
+        <div class="card-icon-area">
+          <svg class="card-icon-svg" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
+            <line x1="30" y1="135" x2="100" y2="135" stroke="#4a0e2d" stroke-width="8" stroke-linecap="round"/>
+            <line x1="65" y1="135" x2="65" y2="30" stroke="#4a0e2d" stroke-width="8" stroke-linecap="round"/>
+            <line x1="61" y1="30" x2="115" y2="30" stroke="#4a0e2d" stroke-width="8" stroke-linecap="round"/>
+            <line x1="110" y1="30" x2="110" y2="45" stroke="#4a0e2d" stroke-width="4" stroke-linecap="round"/>
+            
+            <circle cx="110" cy="58" r="11" fill="none" stroke="#FF8FBC" stroke-width="4.5"/>
+            <line x1="110" y1="69" x2="110" y2="95" stroke="#FF8FBC" stroke-width="4.5" stroke-linecap="round"/>
+            <line x1="110" y1="76" x2="95" y2="86" stroke="#FF8FBC" stroke-width="4.5" stroke-linecap="round"/>
+            <line x1="110" y1="76" x2="125" y2="86" stroke="#FF8FBC" stroke-width="4.5" stroke-linecap="round"/>
+            <line x1="110" y1="95" x2="98" y2="112" stroke="#FF8FBC" stroke-width="4.5" stroke-linecap="round"/>
+            <line x1="110" y1="95" x2="122" y2="112" stroke="#FF8FBC" stroke-width="4.5" stroke-linecap="round"/>
+            
+            <line x1="25" y1="100" x2="45" y2="100" stroke="#FF8FBC" stroke-width="4" stroke-linecap="round"/>
+            <text x="27" y="93" font-family="monospace" font-size="24" font-weight="bold" fill="#FF8FBC">Y</text>
+            <line x1="53" y1="100" x2="73" y2="100" stroke="#FF8FBC" stroke-width="4" stroke-linecap="round" opacity=".3"/>
+            
+            <text x="18" y="45" font-size="16" opacity=".7">&#10024;</text>
+            <text x="135" y="130" font-size="14" opacity=".6">&#9889;</text>
+          </svg>
+        </div>
+
+        <div class="card-foot">
+          <div class="mini-prog"><div class="mini-prog-fill" data-fill="45"></div></div>
+          <div class="skill-pills">
+            <span class="spill">&#128218; Vocabulary</span>
+            <span class="spill">&#129504; Spelling</span>
+            <span class="spill">&#9889; Logic</span>
+          </div>
+          <p class="card-game-name">Hangman Quest</p>
+          <p class="card-game-desc">Guess the word letter by letter — use hints when stuck!&nbsp;&#128140;</p>
+          <button class="play-btn" onclick="launchGame('../games/hangman_quest.php','#831843')">
             &#9654;&nbsp; Play Now
           </button>
         </div>
