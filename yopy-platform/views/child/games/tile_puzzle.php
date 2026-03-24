@@ -136,6 +136,12 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
             box-shadow: 0 0 0 3px var(--mint), 0 6px 12px rgba(78,205,196,.3) !important;
             opacity: .85;
         }
+        /* Highlight for movable tiles (adjacent to blank) */
+        .tile.movable {
+            outline: 3px solid #22c55e;
+            box-shadow: 0 0 0 2px #22c55e80, 0 4px 12px rgba(34,197,94,.3);
+            transform: scale(1.02);
+        }
         .hint-step-badge {
             position: absolute; top: 4px; right: 5px;
             width: 17px; height: 17px; border-radius: 50%;
@@ -318,9 +324,9 @@ let gameState = STATE.INIT;
 
 // ── Difficulty config ──
 const DIFF_CONFIG = {
-    easy:   { n:3, mult:10, shuffleMoves:15,  label:'Easy'  },
-    medium: { n:4, mult:20, shuffleMoves:45,  label:'Medium'},
-    hard:   { n:5, mult:40, shuffleMoves:90,  label:'Hard'  },
+    easy:   { n:3, mult:10, shuffleMoves:10,  label:'Easy'  },
+    medium: { n:4, mult:20, shuffleMoves:30,  label:'Medium'},
+    hard:   { n:5, mult:40, shuffleMoves:60,  label:'Hard'  },
 };
 
 // Tile colours by position (rainbow gradient feel)
@@ -391,21 +397,18 @@ function generatePuzzle(size, shuffleMoves) {
 
     // Shuffle by making random valid moves (always solvable by construction)
     const dirs = [-1, 1, -size, size];
-    let lastDir = null;
     for (let s = 0; s < shuffleMoves; s++) {
         const valid = dirs.filter(d => {
             const nb = blank + d;
             if (nb < 0 || nb >= size*size) return false;
             if (d ===  1 && blank % size === size-1) return false;
             if (d === -1 && blank % size === 0)      return false;
-            if (d === -d) return false; // don't undo last move
-            return d !== -lastDir;
+            return true;
         });
-        const d = valid[Math.floor(Math.random() * valid.length)] ?? dirs[0];
+        const d = valid[Math.floor(Math.random() * valid.length)];
         const nb = blank + d;
         [arr[blank], arr[nb]] = [arr[nb], arr[blank]];
-        lastDir = d;
-        blank   = nb;
+        blank = nb;
     }
     return arr;
 }
@@ -594,7 +597,18 @@ function renderBoard() {
                 tile.appendChild(badge);
             }
 
-            // ✅ ALWAYS correct index
+            // ✅ Highlight movable tiles (adjacent to blank)
+            const row  = Math.floor(idx / n);
+            const col  = idx % n;
+            const bRow = Math.floor(blankIdx / n);
+            const bCol = blankIdx % n;
+            const isAdjacent =
+                (row === bRow && Math.abs(col - bCol) === 1) ||
+                (col === bCol && Math.abs(row - bRow) === 1);
+            if (isAdjacent) {
+                tile.classList.add('movable');
+            }
+
             tile.addEventListener('click', () => clickTile(idx));
         }
 
@@ -838,131 +852,4 @@ function goMenu() { window.location.href = '../game-menu/menu.php'; }
 })();
 </script>
 </body>
-</html><!--
-Yeah — that’s expected 😄
-Right now your game behaves like a **pure 15-puzzle**, which is actually **very hard**, especially for kids.
-
-Let’s fix that properly (not just “make it easier”, but make it **fun + fair**).
-
----
-
-# 🎯 Best Fix: Make Difficulty Truly Easier
-
-## ✅ 1. Restrict moves + reduce complexity
-
-You already fixed movement → good.
-Now reduce difficulty by **controlling the shuffle**.
-
----
-
-## 🔥 Replace your `generatePuzzle` with this easier version:
-
-```js
-function generatePuzzle(size, shuffleMoves) {
-    let arr = Array.from({length: size*size}, (_,i) => i === size*size-1 ? 0 : i+1);
-    let blank = size*size - 1;
-
-    const dirs = [-1, 1, -size, size];
-
-    for (let s = 0; s < shuffleMoves; s++) {
-        const valid = dirs.filter(d => {
-            const nb = blank + d;
-            if (nb < 0 || nb >= size*size) return false;
-            if (d ===  1 && blank % size === size-1) return false;
-            if (d === -1 && blank % size === 0)      return false;
-            return true;
-        });
-
-        const d = valid[Math.floor(Math.random() * valid.length)];
-        const nb = blank + d;
-
-        [arr[blank], arr[nb]] = [arr[nb], arr[blank]];
-        blank = nb;
-    }
-
-    return arr;
-}
-```
-
----
-
-## ✅ 2. Reduce shuffle moves (BIG impact)
-
-Change your difficulty config:
-
-```js
-const DIFF_CONFIG = {
-    easy:   { n:3, mult:10, shuffleMoves:10,  label:'Easy'  }, // was 30 ❌
-    medium: { n:4, mult:20, shuffleMoves:30,  label:'Medium'}, // was 80 ❌
-    hard:   { n:5, mult:40, shuffleMoves:60,  label:'Hard'  }, // was 150 ❌
-};
-```
-
-👉 This alone makes the game **MUCH easier and more enjoyable**
-
----
-
-## ✅ 3. Add “smart help” (VERY IMPORTANT for kids)
-
-### Auto-highlight movable tiles
-
-Add this inside `renderBoard()`:
-
-```js
-const row  = Math.floor(idx / n);
-const col  = idx % n;
-const bRow = Math.floor(blankIdx / n);
-const bCol = blankIdx % n;
-
-const isAdjacent =
-    (row === bRow && Math.abs(col - bCol) === 1) ||
-    (col === bCol && Math.abs(row - bRow) === 1);
-
-if (isAdjacent && val !== 0) {
-    tile.style.outline = '3px solid #22c55e'; // green hint
-}
-```
-
-👉 Now players instantly see what they can move
-
----
-
-## ✅ 4. Optional (BEST UX): Allow “easy mode cheats”
-
-If difficulty = easy:
-
-👉 Allow clicking ANY tile in same row/column (your old idea, but correctly)
-
-I can implement a **bug-free version** if you want.
-
----
-
-## 🧠 Why your game felt too hard
-
-* Shuffle too deep → near-random states
-* No visual guidance
-* Strict movement rules
-* No progressive learning curve
-
----
-
-# 🚀 Final Result
-
-After these fixes:
-
-* Easy mode becomes **actually easy**
-* Players don’t get stuck
-* Game feels responsive and fair
-* Kids can enjoy it instead of quitting
-
----
-
-If you want next upgrade, I can add:
-
-* 🧲 “Auto-snap” toward correct position
-* 🎯 Show ghost of final image
-* 🤖 Auto-solve animation
-* 📱 Swipe gestures (feels MUCH better on mobile)
-
-Just tell me 👍
--->
+</html>
