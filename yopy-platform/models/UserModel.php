@@ -41,6 +41,17 @@ class UserModel
         $conn->close();
         return $success;
     }
+
+    public static function updatePasswordByEmail($email, $passwordHash)
+    {
+        $conn = self::getDbConnection();
+        $stmt = $conn->prepare('UPDATE users SET password_hash = ? WHERE email = ?');
+        $stmt->bind_param('ss', $passwordHash, $email);
+        $success = $stmt->execute();
+        $stmt->close();
+        $conn->close();
+        return $success;
+    }
 }
 
 ?>
