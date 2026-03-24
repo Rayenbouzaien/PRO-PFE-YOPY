@@ -12,14 +12,19 @@ if ($requestPath === '') {
     $requestPath = '/';
 }
 
-if (in_array($requestPath, ['/auth/login', '/auth/register', '/auth/logout'], true)) {
+if (in_array($requestPath, ['/auth/login', '/auth/register', '/auth/logout', '/auth/forgot', '/auth/reset'], true)) {
     require_once __DIR__ . '/controllers/AuthController.php';
     require_once __DIR__ . '/models/UserModel.php';
+    require_once __DIR__ . '/models/PasswordResetModel.php';
     $controller = new Controllers\AuthController();
     if ($requestPath === '/auth/login') {
         $controller->login();
     } elseif ($requestPath === '/auth/register') {
         $controller->register();
+    } elseif ($requestPath === '/auth/forgot') {
+        $controller->forgotPassword();
+    } elseif ($requestPath === '/auth/reset') {
+        $controller->resetPassword();
     } else {
         $controller->logout();
     }

@@ -12,7 +12,8 @@ if (!isset($_SESSION['csrf_token'])) {
 }
 $email = $_SESSION['old_email'] ?? '';
 $error = $_SESSION['login_error'] ?? '';
-unset($_SESSION['old_email'], $_SESSION['login_error']);
+$success = $_SESSION['login_success'] ?? '';
+unset($_SESSION['old_email'], $_SESSION['login_error'], $_SESSION['login_success']);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -215,6 +216,13 @@ body{cursor:none}
   margin-bottom:22px;display:flex;align-items:center;gap:8px;
 }
 .error-box::before{content:'⚠'}
+
+.success-box{
+  background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.35);
+  border-radius:12px;padding:12px 16px;font-size:13px;color:#6ee7b7;
+  margin-bottom:22px;display:flex;align-items:center;gap:8px;
+}
+.success-box::before{content:'✔'}
 
 /* ── Fields — underline style matching register ── */
 .fields{display:flex;flex-direction:column}
@@ -441,6 +449,9 @@ body{cursor:none}
       <?php if($error): ?>
       <div class="error-box"><?= htmlspecialchars($error) ?></div>
       <?php endif; ?>
+      <?php if($success): ?>
+      <div class="success-box"><?= htmlspecialchars($success) ?></div>
+      <?php endif; ?>
 
       <form method="POST" action="<?= $basePath ?>/auth/login" id="loginForm" novalidate>
         <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
@@ -477,7 +488,7 @@ body{cursor:none}
         </div><!-- /fields -->
 
         <div class="forgot-row">
-          <a href="forgot_password.php" class="forgot-link">Forgot password?</a>
+          <a href="<?= $basePath ?>/auth/forgot" class="forgot-link">Forgot password?</a>
         </div>
 
         <div class="sbtn-wrap">
