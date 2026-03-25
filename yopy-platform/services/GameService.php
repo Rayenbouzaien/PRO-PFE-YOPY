@@ -1,5 +1,8 @@
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 =======
+=======
+>>>>>>> Stashed changes
 <?php
 /**
  * services/GameService.php
@@ -16,6 +19,7 @@ class GameService
      */
     public static function getIdBySlug(PDO $pdo, string $slug): ?int
     {
+<<<<<<< Updated upstream
         // Try schema with is_active
         try {
             $sql = "SELECT game_id FROM games WHERE slug = :slug AND is_active = 1 LIMIT 1";
@@ -39,6 +43,14 @@ class GameService
         $id = $stmt->fetchColumn();
 
         return $id !== false ? (int)$id : null;
+=======
+        $stmt = $pdo->prepare(
+            'SELECT game_id FROM games WHERE name = :slug AND is_active = 1 LIMIT 1'
+        );
+        $stmt->execute([':slug' => $slug]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ? (int) $row['game_id'] : null;
+>>>>>>> Stashed changes
     }
 
     /**
@@ -112,6 +124,7 @@ class GameService
         $stmt->execute([':sid' => $sessionId]);
         return $stmt->fetchColumn() ?: 'easy';
     }
+<<<<<<< Updated upstream
 
     public static function childExists(PDO $pdo, int $childId): bool
     {
@@ -150,5 +163,8 @@ class GameService
         $id = $stmt->fetchColumn();
         return $id !== false ? (int)$id : null;
     }
+}
+>>>>>>> Stashed changes
+=======
 }
 >>>>>>> Stashed changes

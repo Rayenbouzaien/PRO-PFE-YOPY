@@ -1,14 +1,24 @@
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 =======
+=======
+>>>>>>> Stashed changes
 <?php
 // views/child/games/memory_game.php
 // YOPY Memory Game — Sprint 1 | Category: Cognitive
 // SRS: REQ-13, REQ-14, REQ-15, REQ-18 | BR-05, BR-06, BR-07, BR-08
 session_start();
+<<<<<<< Updated upstream
 if (!isset($_SESSION['user_id']) || ($_SESSION['chosen_mode'] ?? '') !== 'child') {
     header('Location: ../../../views/auth/login.php'); exit;
 }
 $nickname  = htmlspecialchars($_SESSION['username']  ?? 'Explorer');
+=======
+if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'child') {
+    header('Location: ../../auth/login.php'); exit;
+}
+$nickname  = htmlspecialchars($_SESSION['nickname']  ?? 'Explorer');
+>>>>>>> Stashed changes
 $buddyId   = htmlspecialchars($_SESSION['chosen_character']['id'] ?? 'joy');
 $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
 ?>
@@ -280,7 +290,11 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
         <div class="diff-card" data-diff="hard" onclick="selectDiff(this,'hard')">
             <div class="diff-icon">💎</div>
             <div class="diff-name">Difficile</div>
+<<<<<<< Updated upstream
             <div class="diff-info">Grille 6 × 4<br>12 paires</div>
+=======
+            <div class="diff-info">Grille 6 × 6<br>18 paires</div>
+>>>>>>> Stashed changes
             <div class="diff-mult">×20 pts/paire</div>
         </div>
     </div>
@@ -323,15 +337,19 @@ const GAME_ID    = 'memory_game';
 const SESSION_ID = '<?= $sessionId ?>';
 const BUDDY_ID   = '<?= $buddyId ?>';
 
+<<<<<<< Updated upstream
 // keep a mutable session id for this run
 let activeSessionId = '<?= $sessionId ?>' || '';
 
+=======
+>>>>>>> Stashed changes
 // ── Buddy emoji map ──
 const BUDDY_EMOJIS = {
     joy:'😊', sadness:'😢', anger:'😠', disgust:'🤢', fear:'😨', anxiety:'😰'
 };
 document.getElementById('buddy-avatar').textContent = BUDDY_EMOJIS[BUDDY_ID] || '😊';
 
+<<<<<<< Updated upstream
 // ── Animal cards — 14 unique images (one per physical file) ──
 const ALL_CARDS = [
     { name:'bee',        img:'bee.png'        },
@@ -353,6 +371,35 @@ const DIFF_CONFIG = {
     easy:   { cols: 4, rows: 4, pairs: 8,  mult: 10, label: 'Facile'    },
     medium: { cols: 4, rows: 6, pairs: 12, mult: 15, label: 'Moyen'     },
     hard:   { cols: 6, rows: 4, pairs: 12, mult: 20, label: 'Difficile' },
+=======
+// ── Animal cards (kept from original, paths relative to public/img/games/) ──
+const ALL_CARDS = [
+    { name:'bee',        img:'bee.png'       },
+    { name:'crocodile',  img:'crocodile.png' },
+    { name:'macaw',      img:'macaw.png'     },
+    { name:'gorilla',    img:'gorilla.png'   },
+    { name:'tiger',      img:'tiger.png'     },
+    { name:'monkey',     img:'monkey.png'    },
+    { name:'chameleon',  img:'chameleon.png' },
+    { name:'piranha',    img:'piranha.png'   },
+    { name:'anaconda',   img:'anaconda.png'  },
+    { name:'sloth',      img:'sloth.png'     },
+    { name:'cockatoo',   img:'cockatoo.png'  },
+    { name:'toucan',     img:'toucan.png'    },
+    { name:'parrot',     img:'macaw.png'     },
+    { name:'snake',      img:'anaconda.png'  },
+    { name:'bear',       img:'gorilla.png'   },
+    { name:'bird',       img:'toucan.png'    },
+    { name:'lizard',     img:'chameleon.png' },
+    { name:'cat',        img:'tiger.png'     },
+];
+
+// ── Difficulty config (REQ-15) ──
+const DIFF_CONFIG = {
+    easy:   { cols: 4, rows: 4, pairs: 8,  mult: 10, label: 'Facile'   },
+    medium: { cols: 4, rows: 6, pairs: 12, mult: 15, label: 'Moyen'    },
+    hard:   { cols: 6, rows: 6, pairs: 18, mult: 20, label: 'Difficile' },
+>>>>>>> Stashed changes
 };
 
 // ── Game state machine (REQ-14, BR-07) ──
@@ -369,6 +416,7 @@ let startTimestamp = null;
 // ── BehaviorCollector instance ──
 let collector = null;
 
+<<<<<<< Updated upstream
 // Add this helper near your globals
 function createCollector(gameId) {
     if (typeof BehaviorCollector !== 'undefined') {
@@ -388,6 +436,8 @@ function createCollector(gameId) {
     };
 }
 
+=======
+>>>>>>> Stashed changes
 // ─────────────────────────────────────────────
 // Difficulty selection
 // ─────────────────────────────────────────────
@@ -403,13 +453,21 @@ function selectDiff(el, diff) {
 async function startGame() {
     if (gameState !== STATE.INIT) return;
 
+<<<<<<< Updated upstream
     try {
         const url = '../../../games/memory_game/memory_game_backend.php?action=start&debug=1';
         const res = await fetch(url, {
+=======
+    // Request a session_id from backend
+    let serverSessionId = SESSION_ID;
+    try {
+        const res = await fetch(`../../../games/memory_game/memory_game_backend.php?action=start`, {
+>>>>>>> Stashed changes
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ difficulty })
         });
+<<<<<<< Updated upstream
 
         const raw = await res.text();
         console.log('[start] status:', res.status);
@@ -437,6 +495,20 @@ async function startGame() {
     gameState = STATE.STARTED;
     collector = createCollector(GAME_ID);
 
+=======
+        const data = await res.json();
+        if (data.status === 'success') serverSessionId = data.session_id;
+    } catch (e) { /* offline dev — continue anyway */ }
+
+    gameState = STATE.STARTED;
+
+    // Init BehaviorCollector (REQ-01 — signals in session only)
+    collector = (typeof BehaviorCollector !== 'undefined')
+        ? new BehaviorCollector(GAME_ID)
+        : { record: () => {}, flush: async () => {} };
+
+    // Switch screen with wufff
+>>>>>>> Stashed changes
     const diff = document.getElementById('screen-difficulty');
     const game = document.getElementById('screen-game');
     diff.style.display = 'none';
@@ -474,7 +546,11 @@ function buildGrid() {
             <div class="card-inner">
                 <div class="card-back">?</div>
                 <div class="card-front">
+<<<<<<< Updated upstream
                     <img src="../../../public/images/GAMES/memory/${item.img}"
+=======
+                    <img src="../../../public/img/games/memory/${item.img}"
+>>>>>>> Stashed changes
                          alt="${item.name}"
                          onerror="this.parentElement.innerHTML='<span style=font-size:2em>${item.name[0].toUpperCase()}</span>'">
                 </div>
@@ -516,10 +592,16 @@ function flipCard(card) {
     }
     if (gameState !== STATE.PLAYING) return;
 
+<<<<<<< Updated upstream
     // Record action latency signal (reaction time)
     if (collector && startTimestamp) {
         const reactionTime = Date.now() - startTimestamp;
         collector.recordReactionTime?.(reactionTime);
+=======
+    // Record action latency signal
+    if (collector && startTimestamp) {
+        collector.record('action_times', Date.now() - startTimestamp);
+>>>>>>> Stashed changes
     }
     startTimestamp = Date.now();
 
@@ -530,16 +612,23 @@ function flipCard(card) {
         return;
     }
 
+<<<<<<< Updated upstream
     lockBoard = true;
 
     // record every pair attempt (2nd card)
     collector?.recordAttempt?.();
 
+=======
+    // Second card — check match
+    lockBoard = true;
+
+>>>>>>> Stashed changes
     if (firstCard.dataset.name === card.dataset.name) {
         // Match!
         firstCard.classList.add('matched');
         card.classList.add('matched');
         pairs++;
+<<<<<<< Updated upstream
         if (collector) {
             collector?.record?.({
                 type: 'match',
@@ -547,6 +636,9 @@ function flipCard(card) {
                 timestamp: Date.now()
             });
         }
+=======
+        if (collector) collector.record('matches', 1);
+>>>>>>> Stashed changes
         updateScore();
         firstCard = null;
         lockBoard  = false;
@@ -557,7 +649,16 @@ function flipCard(card) {
     } else {
         // No match
         errors++;
+<<<<<<< Updated upstream
         collector?.recordError?.();
+=======
+        if (collector) {
+            collector.record('errors', 1);
+            collector.record('attempts', 1);
+        }
+        updateScore();
+
+>>>>>>> Stashed changes
         const [a, b] = [firstCard, card];
         firstCard = null;
         setTimeout(() => {
@@ -625,6 +726,7 @@ async function endGame(won) {
 // Submit score (REQ-18) — server validates range & uniqueness
 // ─────────────────────────────────────────────
 async function submitScore(points, completionTime) {
+<<<<<<< Updated upstream
     if (!activeSessionId) {
         console.error('[score] blocked: empty activeSessionId');
         return;
@@ -649,6 +751,28 @@ async function submitScore(points, completionTime) {
 
     if (res.status === 409) console.warn('Score already submitted (BR-05)');
     if (res.status === 422) console.warn('Score rejected — invalid (BR-06)');
+=======
+    const badge = document.getElementById('submitting-badge');
+    badge.classList.add('show');
+    try {
+        const res = await fetch('../../../games/memory_game/memory_game_backend.php?action=score', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                session_id:      SESSION_ID,
+                points:          points,
+                completion_time: completionTime,
+                difficulty:      difficulty
+            })
+        });
+        if (res.status === 409) console.warn('Score already submitted (BR-05)');
+        if (res.status === 422) console.warn('Score rejected — invalid (BR-06)');
+    } catch (e) {
+        console.warn('Score submission failed (offline?):', e);
+    } finally {
+        badge.classList.remove('show');
+    }
+>>>>>>> Stashed changes
 }
 
 // ─────────────────────────────────────────────
@@ -728,4 +852,7 @@ function formatTime(s) {
 </script>
 </body>
 </html>
+<<<<<<< Updated upstream
+>>>>>>> Stashed changes
+=======
 >>>>>>> Stashed changes

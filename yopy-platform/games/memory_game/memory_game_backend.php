@@ -1,5 +1,8 @@
 <<<<<<< Updated upstream
+<<<<<<< Updated upstream
 =======
+=======
+>>>>>>> Stashed changes
 <?php
 /**
  * games/memory_game/memory_game_backend.php
@@ -18,7 +21,11 @@ session_start();
 header('Content-Type: application/json');
 
 // ── Auth guard ──────────────────────────────────────────────────────────────
+<<<<<<< Updated upstream
 if (!isset($_SESSION['user_id']) || ($_SESSION['chosen_mode'] ?? '') !== 'child') {
+=======
+if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'child') {
+>>>>>>> Stashed changes
     http_response_code(401);
     echo json_encode(['status' => 'error', 'message' => 'Unauthorized', 'code' => 401]);
     exit;
@@ -48,9 +55,15 @@ function handleStart(PDO $pdo): void
 {
     $input = json_decode(file_get_contents('php://input'), true) ?? [];
 
+<<<<<<< Updated upstream
     $childId = resolveChildId($pdo);
     if ($childId === 0) {
         respond(403, 'error', 'No linked child profile found for this account');
+=======
+    $childId = (int) ($_SESSION['child_id'] ?? 0);
+    if ($childId === 0) {
+        respond(403, 'error', 'No child profile in session');
+>>>>>>> Stashed changes
         return;
     }
 
@@ -101,6 +114,7 @@ function handleScore(PDO $pdo): void
 {
     $input = json_decode(file_get_contents('php://input'), true) ?? [];
 
+<<<<<<< Updated upstream
     $childId = resolveChildId($pdo);
     if ($childId === 0) {
         respond(403, 'error', 'No valid child profile in session');
@@ -119,6 +133,12 @@ function handleScore(PDO $pdo): void
 
     $points   = (int)($input['points'] ?? 0);
     $duration = (int)($input['completion_time'] ?? 0);
+=======
+    $childId    = (int) ($_SESSION['child_id'] ?? 0);
+    $sessionId  = (int) ($input['session_id'] ?? $_SESSION['current_game_session'] ?? 0);
+    $points     = (int) ($input['points']          ?? 0);
+    $duration   = (int) ($input['completion_time'] ?? 0);
+>>>>>>> Stashed changes
 
     // ── BR-07: enforce state machine (must have played) ──────────────────
     $state = $_SESSION['current_game_state'] ?? '';
@@ -225,6 +245,7 @@ function respond(int $code, string $status, string $message, array $data = []): 
     ]);
     exit;
 }
+<<<<<<< Updated upstream
 
 function resolveChildId(PDO $pdo): int
 {
@@ -244,4 +265,6 @@ function resolveChildId(PDO $pdo): int
 
     return 0;
 }
+>>>>>>> Stashed changes
+=======
 >>>>>>> Stashed changes

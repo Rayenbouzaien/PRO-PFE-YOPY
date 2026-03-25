@@ -10,23 +10,23 @@ mkdir -p "$ROOT/public/js/games"
 
 # New list of 18 games mapped from the GameZone repository
 GAMES=(
-  "memory_game" ##
-  "simon_says" ##
-  "sudoku_pro" ##
-  "tic_tac_toe" ##
-  "whack_a_mole" ##
-  "snake_retro" ##
-  "math_sprint" ##
+  "memory_game" 
+  "simon_says" 
+  "sudoku_pro" 
+  "tic_tac_toe" 
+  "whack_a_mole" 
+  "snake_retro" 
+  "math_sprint" 
   "word_scramble" ##worldly
-  "spelling_bee" ##
-  "tetris_block" ##
-  "maze_runner" ##
-  "tile_puzzle" ##puzzle game change art.png before pushing
-  "hangman_quest" ##
-  "tower_blocks" ##
-  "canon_defender" ##
-  "cut_the_rope" ##
-  "synonym_challenge" ##
+  "spelling_bee" 
+  "tetris_block" 
+  "maze_runner" 
+  "tile_puzzle" 
+  "hangman_quest" 
+  "tower_blocks" 
+  "canon_defender" 
+  "cut_the_rope" 
+  "synonym_challenge" 
 
 )
 
