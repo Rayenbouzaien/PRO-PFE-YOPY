@@ -1,4 +1,47 @@
 
+<<<<<<< Updated upstream
+=======
+// Mode-setter: JS redirects here with ?set_mode=child|parent
+// This sets the session flag then bounces to the right destination.
+if (isset($_GET['set_mode'])) {
+    $mode = $_GET['set_mode'] === 'child' ? 'child' : 'parent';
+
+    $_SESSION['chosen_mode'] = $mode;
+    $_SESSION['role'] = $mode; // explicit role flag
+
+    if ($mode === 'child') {
+        // IMPORTANT:
+        // do NOT do: $_SESSION['child_id'] = $_SESSION['user_id'];
+
+        // Optional safety: clear invalid legacy value where child_id was set to user_id
+        if (
+            isset($_SESSION['child_id'], $_SESSION['user_id']) &&
+            (int)$_SESSION['child_id'] === (int)$_SESSION['user_id']
+        ) {
+            unset($_SESSION['child_id']);
+        }
+
+        header('Location: ../child/character-selection/choose-character.php');
+    } else {
+        // Optional cleanup when entering parent mode
+        unset($_SESSION['child_id']);
+
+        header('Location: ../parent/dashboard/index.php');
+    }
+    exit;
+}
+
+// Compute base path so the logout link works regardless of deployment sub-folder
+$basePath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
+$basePath = ($basePath === '/' ? '' : $basePath);
+// Walk up two levels: views/auth → views → root
+$basePath = dirname(dirname($basePath));
+
+$nickname  = htmlspecialchars($_SESSION['username'] ?? 'Explorer');
+$buddyId   = htmlspecialchars($_SESSION['chosen_character']['id'] ?? 'joy');
+$sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
+?>
+>>>>>>> Stashed changes
 <!DOCTYPE html>
 <html lang="en">
 <head>
