@@ -42,7 +42,7 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
         #container.ended .game-over p { transition-delay: 0.3s; }
         
         /* YOPY Topbar and UI Elements */
-        .topbar { display: flex; justify-content: space-between; padding: 10px 20px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1); position: relative; z-index: 10; }
+        .topbar { display: flex; justify-content: space-between; padding: 10px 20px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1); position: relative; z-index: 10; align-items: center; }
         .hud-pill { display: inline-block; margin: 0 10px; padding: 5px 15px; background: #eee; border-radius: 20px; font-weight: bold; }
         .topbar-buddy { display: flex; align-items: center; gap: 10px; }
         #screen-difficulty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; position: absolute; width: 100%; top: 0; background: white; z-index: 5; }
@@ -53,24 +53,61 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
         .ctrl-btns { position: absolute; bottom: 20px; width: 100%; text-align: center; z-index: 10; }
         .game-overlay { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); z-index: 20; align-items: center; justify-content: center; text-align: center; }
         .game-overlay.show { display: flex; }
+        .tb-menu { margin-left: auto; }
+        .btn-back {
+            font-family: 'Fredoka One', cursive;
+            font-size: 14px;
+            background: white;
+            border: 2px solid var(--violet);
+            border-radius: 999px;
+            padding: 6px 14px;
+            text-decoration: none;
+            color: var(--violet);
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-back:hover {
+            background: var(--violet);
+            color: white;
+            transform: translateY(-2px);
+        }
+        /* Added styles for HUD items */
+        .tb-stats {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        .tb-stats > div {
+            background: #f5f5f5;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+        .tb-stats span:first-child {
+            font-weight: normal;
+            margin-right: 5px;
+        }
     </style>
 </head>
 <body>
-    <div class="topbar">
-        <div class="topbar-logo">YOPY</div>
-        <div class="topbar-center">
-            <div class="hud-pill timer"><span>⏱</span><span id="hud-timer">0s</span></div>
-            <div class="hud-pill"><span>Blocks</span><span id="hud-blocks">0</span></div>
-            <div class="hud-pill"><span>Score</span><span id="hud-score">0</span></div>
-        </div>
-        <div class="topbar-right">
-            <div class="topbar-buddy">
-                <span><?= $nickname ?></span>
-                <div class="buddy-avatar" id="buddy-avatar"></div>
-            </div>
-            <a href="../game-menu/menu.php" class="btn-back">← Menu</a>
-        </div>
+   <div class="topbar">
+    <div class="tb-logo">YOPY</div>
+    <div class="tb-stats">
+        <div class="tb-score"><span>Score</span><span id="tb-score">0</span></div>
+        <div class="tb-blocks"><span>Blocs</span><span id="hud-blocks">0</span></div>
+        <div class="tb-timer"><span>Temps</span><span id="hud-timer">0s</span></div>
     </div>
+    <div class="tb-buddy">
+        <span><?= $nickname ?></span>
+        <div class="buddy-av" id="buddy-av">😊</div>
+    </div>
+    <div class="tb-menu">
+        <a href="../game-menu/menu.php" class="btn-back">← Menu</a>
+    </div>
+</div>
 
     <div id="screen-difficulty">
         <h1>Tower Blocks</h1>
@@ -128,7 +165,7 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
         const SESSION_ID = '<?= $sessionId ?>';
         const BUDDY_ID   = '<?= $buddyId ?>';
         const BUDDY_EMOJIS = {joy:'😊',sadness:'😢',anger:'😠',disgust:'🤢',fear:'😨',anxiety:'😰'};
-        document.getElementById('buddy-avatar').textContent = BUDDY_EMOJIS[BUDDY_ID]||'😊';
+        document.getElementById('buddy-av').textContent = BUDDY_EMOJIS[BUDDY_ID]||'😊';
 
         let selectedDifficulty = 'easy';
         let towerGameInstance = null;
@@ -218,16 +255,21 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
 
         function startTimer() {
             gameStartTime = Date.now();
-            document.getElementById('hud-timer').innerText = '0s';
+            const timerEl = document.getElementById('hud-timer');
+            if(timerEl) timerEl.innerText = '0s';
             if(gameTimerInterval) clearInterval(gameTimerInterval);
             gameTimerInterval = setInterval(() => {
                 const seconds = Math.floor((Date.now() - gameStartTime) / 1000);
-                document.getElementById('hud-timer').innerText = seconds + 's';
+                const timerEl = document.getElementById('hud-timer');
+                if(timerEl) timerEl.innerText = seconds + 's';
             }, 1000);
         }
 
         function stopTimer() {
-            if(gameTimerInterval) clearInterval(gameTimerInterval);
+            if(gameTimerInterval) {
+                clearInterval(gameTimerInterval);
+                gameTimerInterval = null;
+            }
         }
 
         async function submitScore(points, completionTime, blocks) {
@@ -462,8 +504,10 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
                 var countdown = { value: this.blocks.length - 1 };
                 TweenLite.to(countdown, cameraMoveSpeed, { value: 0, onUpdate: function () { 
                     _this.scoreContainer.innerHTML = String(Math.round(countdown.value)); 
-                    document.getElementById('hud-blocks').innerText = String(Math.round(countdown.value));
-                    document.getElementById('hud-score').innerText = '0';
+                    var blocksEl = document.getElementById('hud-blocks');
+                    if(blocksEl) blocksEl.innerText = String(Math.round(countdown.value));
+                    var scoreEl = document.getElementById('tb-score');
+                    if(scoreEl) scoreEl.innerText = '0';
                 } });
                 // Clear blocks except the base block (index 0)
                 this.blocks = this.blocks.slice(0, 1);
@@ -506,9 +550,12 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
                 this.scoreContainer.innerHTML = String(blockCount);
                 
                 // Update HUD
-                document.getElementById('hud-blocks').innerText = blockCount;
                 let multiplier = selectedDifficulty === 'hard' ? 40 : (selectedDifficulty === 'medium' ? 20 : 10);
-                document.getElementById('hud-score').innerText = blockCount * multiplier;
+                let finalScore = blockCount * multiplier;
+                const blocksEl = document.getElementById('hud-blocks');
+                if(blocksEl) blocksEl.innerText = blockCount;
+                const scoreEl = document.getElementById('tb-score');
+                if(scoreEl) scoreEl.innerText = finalScore;
 
                 var newKidOnTheBlock = new Block(lastBlock);
                 this.newBlocks.add(newKidOnTheBlock.mesh);
