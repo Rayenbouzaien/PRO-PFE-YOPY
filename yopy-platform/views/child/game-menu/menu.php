@@ -1552,7 +1552,7 @@
     </svg>
 
     <div class="card-shine"></div>
-    <div class="card-badge"><div class="badge-dot"></div>English</div>
+    <div class="card-badge"><div class="badge-dot"></div>reaction</div>
     <div class="card-stars">&#11088;&#11088;</div>
 
     <div class="card-icon-area">
@@ -1578,8 +1578,8 @@
     <div class="card-foot">
       <div class="mini-prog"><div class="mini-prog-fill" data-fill="65"></div></div>
       <div class="skill-pills">
-        <span class="spill">✍️ Writing</span>
-        <span class="spill">📖 Words</span>
+        <span class="spill">timing</span>
+        <span class="spill">reaction</span>
       </div>
       <p class="card-game-name">Tower Blocks</p>
       <p class="card-game-desc">Stack blocks as high as you can! Click or tap at the right moment.</p>
