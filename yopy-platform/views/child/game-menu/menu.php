@@ -516,7 +516,126 @@
       animation:loader-star-float 2s ease-in-out infinite alternate;
     }
     @keyframes loader-star-float { 0%{transform:translateY(0) rotate(0)} 100%{transform:translateY(-20px) rotate(360deg)} }
+  /* ═══ UPDATED MAIN LAYOUT ═══ */
+#main {
+  position: fixed;
+  top: 62px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  z-index: 10;
+  overflow-y: auto; /* Allow scrolling for the entire main area on mobile */
+  overflow-x: hidden;
+}
+
+/* ═══ UPDATED BUDDY PANEL ═══ */
+#buddyPanel {
+  width: 25%; /* Slightly wider for better desktop balance */
+  min-width: 280px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 16px;
+  position: relative;
+  overflow: hidden;
+  border-right: 1px solid rgba(232,201,106,.1);
+}
+
+/* ═══ UPDATED GAMES AREA ═══ */
+#gamesArea {
+  flex: 1;
+  padding: 24px 28px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  min-width: 0; /* Prevents flex items from overflowing */
+}/* ═══ ENHANCED RESPONSIVE ═══ */
+
+/* Tablets & Small Laptops */
+@media (max-width: 1100px) {
+  #cardsGrid { 
+    grid-template-columns: repeat(2, 1fr); 
+    gap: 15px;
+  }
+  #buddyPanel { width: 30%; }
+}
+
+/* Mobile Devices (Phones) */
+@media (max-width: 768px) {
+  html, body { overflow: auto; } /* Allow natural scrolling */
   
+  #main {
+    flex-direction: column;
+    position: relative; /* Change from fixed to allow scrolling */
+    top: 62px;
+    height: auto;
+  }
+
+  #buddyPanel {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid rgba(232,201,106,.2);
+    padding: 30px 20px;
+  }
+
+  /* Scale down the buddy for mobile to save space */
+  #buddyFaceWrap {
+    width: 120px;
+  }
+
+  .topbar {
+    padding: 0 15px;
+  }
+
+  .tb-mid {
+    display: none; /* Hide middle label on small screens to prevent overlap */
+  }
+
+  .tb-logo {
+    font-size: 18px;
+  }
+
+  #gamesArea {
+    padding: 20px 15px;
+  }
+
+  .games-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  #cardsGrid {
+    grid-template-columns: 1fr; /* Single column for cards */
+    padding-right: 0;
+    overflow: visible; /* Let the main container handle scrolling */
+  }
+
+  .game-card {
+    min-height: auto; /* Allow cards to height-adjust */
+  }
+
+  /* Hide the vertical divider on mobile */
+  .vdiv {
+    display: none;
+  }
+}
+
+/* Very Small Screens */
+@media (max-width: 400px) {
+  .tb-right {
+    gap: 5px;
+  }
+  .tb-back {
+    padding: 5px 10px;
+    font-size: 10px;
+  }
+  .tb-score-pill {
+    padding: 5px 10px;
+  }
+}
   </style>
 </head>
 <body>
