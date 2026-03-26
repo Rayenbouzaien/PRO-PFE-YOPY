@@ -1,7 +1,6 @@
 <?php
 // views/child/games/simon_says.php
-// YOPY Simon Says Game | Category: Cognitive / Memory
-// SRS: REQ-13, REQ-14, REQ-15, REQ-18 | BR-05, BR-06, BR-07, BR-08
+// YOPY Simon Says Game | Thème : Ori & Djembe – Forêt mystique et rythmes africains
 session_start();
 if (!isset($_SESSION['user_id']) || ($_SESSION['chosen_mode'] ?? '') !== 'child') {
     header('Location: ../../../views/auth/login.php'); exit;
@@ -11,371 +10,836 @@ $buddyId   = htmlspecialchars($_SESSION['chosen_character']['id'] ?? 'joy');
 $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
 ?>
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>YOPY — Simon Says</title>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
-    <style>
-        /* ── YOPY Design System — Child Interface ── */
-        :root {
-            --rose:       #FFB0D0;
-            --rose-d:     #e8789e;
-            --yellow:     #FFD700;
-            --sky:        #4AACFF;
-            --mint:       #4ECDC4;
-            --violet:     #9D3FFF;
-            --bg:         #fff5f8;
-            --radius:     14px;
-            --shadow:     0 8px 24px rgba(232,120,158,.25);
-        }
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>YOPY — Simon des Esprits • Ori & Djembe</title>
 
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        body {
-            font-family: 'Nunito', sans-serif;
-            background: var(--bg);
-            min-height: 100vh;
-            overflow-x: hidden;
-        }
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&family=Rubik+Glitch&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/CustomEase.min.js"></script>
 
-        /* ── Particles ── */
-        #particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+<style>
+    /* Update this to match your new class name */
+.buddy-avatar {
+    width: 44px;
+    height: 44px;
+    background: radial-gradient(circle, #4A7C5C, #2A4A3A);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 2px solid var(--spirit-gold);
+    box-shadow: 0 0 12px rgba(255,200,100,0.6);
+}
 
-        /* ── Topbar ── */
-        .topbar {
-            display: flex; align-items: center; justify-content: space-between;
-            padding: 12px 24px;
-            background: white;
-            box-shadow: 0 2px 12px rgba(255,176,208,.3);
-            position: sticky; top: 0; z-index: 100;
-        }
-        .topbar-logo {
-            font-family: 'Fredoka One', cursive; font-size: 26px;
-            background: linear-gradient(135deg, var(--violet), #F000F5);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-        }
-        .topbar-score {
-            display: flex; align-items: center; gap: 8px;
-            font-family: 'Fredoka One', cursive; font-size: 20px; color: var(--violet);
-        }
-        .topbar-score span { font-size: 13px; color: #aaa; font-family: 'Nunito', sans-serif; }
-        .topbar-right { display: flex; align-items: center; gap: 14px; }
-        .topbar-buddy {
-            display: flex; align-items: center; gap: 8px;
-            font-size: 14px; color: #888;
-        }
-        .buddy-avatar {
-            width: 40px; height: 40px; border-radius: 50%;
-            background: var(--rose); display: flex; align-items: center;
-            justify-content: center; font-size: 20px;
-            animation: float 3s ease-in-out infinite;
-        }
-        .btn-back {
-            font-family: 'Fredoka One', cursive; font-size: 14px;
-            background: white; color: var(--violet);
-            border: 2px solid var(--violet); border-radius: 999px;
-            padding: 7px 18px; cursor: pointer; text-decoration: none;
-            transition: all .2s;
-        }
-        .btn-back:hover { background: #fdf5ff; }
+/* This ensures the SVG fills the space without being cut off */
+.buddy-avatar svg {
+    width: 75%;
+    height: 75%;
+    display: block;
+}
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    user-select: none;
+}
 
-        /* ── Difficulty Screen ── */
-        #screen-difficulty {
-            display: flex; flex-direction: column; align-items: center;
-            justify-content: center; min-height: calc(100vh - 70px);
-            position: relative; z-index: 1; gap: 24px; padding: 20px;
-        }
-        #screen-difficulty h1 {
-            font-family: 'Fredoka One', cursive; font-size: 42px;
-            color: var(--rose-d); text-align: center;
-        }
-        #screen-difficulty p { font-size: 16px; color: #888; text-align: center; }
-        .difficulty-cards { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
-        .diff-card {
-            background: white; border-radius: 20px;
-            padding: 32px 28px; text-align: center;
-            box-shadow: var(--shadow); cursor: pointer;
-            border: 3px solid transparent; transition: all .25s; min-width: 160px;
-        }
-        .diff-card:hover { transform: translateY(-6px); border-color: var(--rose); }
-        .diff-card.selected { border-color: var(--violet); background: #fdf5ff; }
-        .diff-card .diff-icon { font-size: 40px; margin-bottom: 10px; }
-        .diff-card .diff-name {
-            font-family: 'Fredoka One', cursive; font-size: 22px;
-            color: var(--rose-d); margin-bottom: 6px;
-        }
-        .diff-card .diff-info { font-size: 13px; color: #999; }
-        .diff-card .diff-badge {
-            margin-top: 10px; padding: 4px 12px;
-            background: var(--rose); border-radius: 999px;
-            font-size: 12px; color: white; font-weight: 700;
-        }
-        .btn-start {
-            font-family: 'Fredoka One', cursive; font-size: 22px;
-            background: linear-gradient(135deg, var(--rose), var(--rose-d));
-            color: white; border: none; border-radius: 999px;
-            padding: 16px 52px; cursor: pointer;
-            box-shadow: 0 6px 20px rgba(255,176,208,.5); transition: all .2s;
-        }
-        .btn-start:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(255,176,208,.6); }
+:root {
+    --forest-dark:   #1A3A2A;
+    --forest-mid:    #2C5A3E;
+    --forest-light:  #4A7C5C;
+    --earth:         #8B5A2B;
+    --clay:          #C77E3A;
+    --spirit-gold:   #FFD966;
+    --spirit-green:  #A2D96C;
+    --spirit-blue:   #6AB0DE;
+    --ember:         #F4A261;
+    --bg-gradient:   linear-gradient(145deg, #1E3A2F, #0F2A1F);
+    --panel-glass:   rgba(30, 40, 30, 0.65);
+    --shadow-soft:   0 20px 35px rgba(0,0,0,0.3);
+    --shadow-glow:   0 0 15px rgba(100,200,100,0.4);
+    --border-radius: 28px;
+}
 
-        /* ── Game Screen ── */
-        #screen-game {
-            display: none; flex-direction: column; align-items: center;
-            padding: 20px 16px 32px; position: relative; z-index: 1; gap: 20px;
-        }
+html, body {
+    height: 100%;
+    overflow-x: hidden;
+}
 
-        /* ── HUD ── */
-        .hud { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
-        .hud-pill {
-            background: white; border-radius: 999px;
-            padding: 8px 20px; box-shadow: 0 3px 12px rgba(255,176,208,.2);
-            font-family: 'Fredoka One', cursive; font-size: 18px; color: var(--violet);
-            display: flex; gap: 6px; align-items: center;
-        }
-        .hud-pill span { font-family: 'Nunito', sans-serif; font-size: 13px; color: #aaa; }
+body {
+    font-family: 'Quicksand', sans-serif;
+    background: var(--bg-gradient);
+    color: #F0F0E0;
+    min-height: 100vh;
+    position: relative;
+    cursor: default;
+}
 
-        /* ── Status message ── */
-        #status-msg {
-            font-family: 'Fredoka One', cursive; font-size: 26px;
-            color: var(--rose-d); text-align: center; min-height: 40px;
-            transition: opacity .3s;
-        }
+/* ───── FOREST BACKGROUND (animé) ───── */
+#forest-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 0;
+    pointer-events: none;
+}
 
-        /* ── Simon Board ── */
-        #simon-board {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            grid-template-rows: repeat(2, 1fr);
-            gap: 14px;
-            width: min(380px, 90vw);
-            height: min(380px, 90vw);
-        }
+.bg-mist {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at 30% 40%, rgba(30,50,30,0.4) 0%, transparent 70%);
+    z-index: 1;
+    pointer-events: none;
+    animation: driftMist 12s infinite alternate;
+}
 
-        .simon-btn {
-            border-radius: 28px;
-            border: 5px solid rgba(0,0,0,.15);
-            cursor: pointer;
-            transition: transform .1s, filter .1s, box-shadow .15s;
-            position: relative;
-            overflow: hidden;
-        }
-        .simon-btn::after {
-            content: '';
-            position: absolute; inset: 0;
-            background: radial-gradient(circle at 35% 35%, rgba(255,255,255,.35), transparent 60%);
-            border-radius: inherit;
-        }
-        .simon-btn:hover { transform: scale(1.03); }
-        .simon-btn.disabled { cursor: default; pointer-events: none; }
+@keyframes driftMist {
+    0% { opacity: 0.4; transform: translateX(0) scale(1); }
+    100% { opacity: 0.8; transform: translateX(3%) scale(1.05); }
+}
 
-        #btn-green  { background: #2ecc71; box-shadow: 0 6px 20px rgba(46,204,113,.35); border-radius: 28px 8px 8px 8px; }
-        #btn-red    { background: #e74c3c; box-shadow: 0 6px 20px rgba(231,76,60,.35);  border-radius: 8px 28px 8px 8px; }
-        #btn-yellow { background: #f1c40f; box-shadow: 0 6px 20px rgba(241,196,15,.35); border-radius: 8px 8px 8px 28px; }
-        #btn-blue   { background: #3498db; box-shadow: 0 6px 20px rgba(52,152,219,.35); border-radius: 8px 8px 28px 8px; }
+/* ───── TOPBAR (style bois / lianes) ───── */
+.topbar {
+    position: relative;
+    z-index: 20;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    background: linear-gradient(135deg, rgba(30,40,25,0.9), rgba(20,30,18,0.95));
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(210,180,100,0.3);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+}
 
-        .simon-btn.lit { filter: brightness(1.7) saturate(1.2); transform: scale(1.05); }
-        .simon-btn.pressed { filter: brightness(1.5); transform: scale(0.96); }
+.topbar-logo {
+    font-family: 'Rubik Glitch', cursive;
+    font-size: 1.3rem;
+    letter-spacing: 2px;
+    background: linear-gradient(135deg, #E6C87E, #F4A261);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: 0 0 8px rgba(230,200,126,0.4);
+}
 
-        /* ── High Score badge ── */
-        #highscore-badge {
-            font-family: 'Fredoka One', cursive; font-size: 15px;
-            color: #aaa; display: flex; align-items: center; gap: 6px;
-        }
-        #highscore-badge em { color: var(--yellow); font-style: normal; }
+.topbar-score {
+    font-weight: 700;
+    font-size: 1.4rem;
+    color: var(--spirit-gold);
+    text-shadow: 0 0 6px #FFB347;
+}
 
-        /* ── Result Overlay ── */
-        #result-overlay {
-            display: none; position: fixed; inset: 0;
-            background: rgba(255,240,246,.92); backdrop-filter: blur(8px);
-            z-index: 200; flex-direction: column;
-            align-items: center; justify-content: center; gap: 20px;
-            text-align: center; padding: 24px;
-        }
-        #result-overlay.show { display: flex; }
-        .result-emoji  { font-size: 72px; animation: bounce .6s ease; }
-        .result-title  { font-family: 'Fredoka One', cursive; font-size: 46px; color: var(--rose-d); }
-        .result-score  { font-family: 'Fredoka One', cursive; font-size: 34px; color: var(--violet); }
-        .result-detail { font-size: 15px; color: #999; }
-        .result-btns   { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
-        .btn-play-again {
-            font-family: 'Fredoka One', cursive; font-size: 20px;
-            background: linear-gradient(135deg, var(--rose), var(--rose-d));
-            color: white; border: none; border-radius: 999px;
-            padding: 14px 40px; cursor: pointer;
-            box-shadow: 0 6px 18px rgba(255,176,208,.5); transition: all .2s;
-        }
-        .btn-play-again:hover { transform: translateY(-3px); }
-        .btn-menu {
-            font-family: 'Fredoka One', cursive; font-size: 20px;
-            background: white; color: var(--violet); border: 2px solid var(--violet);
-            border-radius: 999px; padding: 14px 40px; cursor: pointer; transition: all .2s;
-        }
-        .btn-menu:hover { background: #fdf5ff; transform: translateY(-3px); }
+.topbar-player {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(0,0,0,0.3);
+    padding: 4px 16px 4px 12px;
+    border-radius: 60px;
+    backdrop-filter: blur(4px);
+}
 
-        /* ── Submitting badge ── */
-        .submitting-badge {
-            display: none; position: fixed; bottom: 20px; right: 20px;
-            background: white; border-radius: 12px; padding: 10px 18px;
-            box-shadow: 0 4px 20px rgba(0,0,0,.1); font-size: 14px; color: #888; z-index: 300;
-        }
-        .submitting-badge.show { display: block; }
+.player-avatar {
+    width: 44px;
+    height: 44px;
+    background: radial-gradient(circle, #4A7C5C, #2A4A3A);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    border: 2px solid var(--spirit-gold);
+    box-shadow: 0 0 12px rgba(255,200,100,0.6);
+}
 
-        /* ── Animations ── */
-        @keyframes float  { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
-        @keyframes bounce { 0%{transform:scale(.5)} 70%{transform:scale(1.1)} 100%{transform:scale(1)} }
-        @keyframes wufff  {
-            0%   { clip-path: circle(0% at 50% 50%); opacity:0; }
-            100% { clip-path: circle(150% at 50% 50%); opacity:1; }
-        }
-        .wufff-enter { animation: wufff .5s cubic-bezier(.4,0,.2,1) forwards; }
+.player-avatar img {
+    width: 70%;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+}
 
-        @media (prefers-reduced-motion: reduce) {
-            .wufff-enter, .buddy-avatar { animation: none; }
-        }
-    </style>
+.btn-home {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(210,180,100,0.5);
+    color: #FFE0A3;
+    padding: 8px 18px;
+    border-radius: 40px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-size: 0.85rem;
+    backdrop-filter: blur(4px);
+}
+
+.btn-home:hover {
+    background: rgba(100,150,80,0.4);
+    border-color: var(--spirit-gold);
+    box-shadow: 0 0 12px rgba(210,180,100,0.5);
+}
+
+/* ───── DIFFICULTY SCREEN ───── */
+#screen-difficulty {
+    position: relative;
+    z-index: 10;
+    padding: 40px 20px;
+    min-height: calc(100vh - 80px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 40px;
+}
+
+.diff-title {
+    font-family: 'Rubik Glitch', cursive;
+    font-size: clamp(2rem, 8vw, 3.5rem);
+    text-align: center;
+    background: linear-gradient(135deg, #E6C87E, #F4A261, #C77E3A);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 12px rgba(210,180,100,0.5));
+    letter-spacing: 2px;
+}
+
+.diff-subtitle {
+    font-size: 0.85rem;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: #C9B37C;
+    margin-top: -10px;
+}
+
+.diff-grid {
+    display: flex;
+    gap: 25px;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 800px;
+}
+
+.diff-card {
+    background: rgba(30,45,35,0.8);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(210,180,100,0.3);
+    border-radius: 32px;
+    padding: 24px 20px;
+    width: 190px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s cubic-bezier(0.2,0.9,0.4,1.1);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+    
+}
+
+.diff-card:hover {
+    transform: translateY(-8px);
+    border-color: var(--spirit-gold);
+    background: rgba(50,70,45,0.9);
+    box-shadow: 0 18px 30px rgba(0,0,0,0.3), 0 0 20px rgba(210,180,100,0.2);
+
+}
+
+.diff-card.selected {
+    border: 2px solid var(--spirit-gold);
+    background: linear-gradient(135deg, rgba(70,110,70,0.8), rgba(50,80,45,0.9));
+    box-shadow: 0 0 25px rgba(210,180,100,0.5);
+}
+
+.diff-icon {
+    font-size: 3.2rem;
+    margin-bottom: 12px;
+    display: block;
+}
+
+.diff-name {
+    font-weight: 800;
+    font-size: 1.4rem;
+    margin-bottom: 6px;
+}
+
+.diff-desc {
+    font-size: 0.75rem;
+    opacity: 0.8;
+    line-height: 1.3;
+}
+
+.diff-badge {
+    display: inline-block;
+    margin-top: 14px;
+    font-size: 0.7rem;
+    padding: 4px 12px;
+    border-radius: 50px;
+    background: rgba(0,0,0,0.3);
+    color: var(--spirit-gold);
+}
+
+.btn-start {
+    background: linear-gradient(135deg, #A67B45, #5E3A1A);
+    border: none;
+    border-radius: 60px;
+    padding: 14px 40px;
+    font-weight: bold;
+    font-size: 1.3rem;
+    color: #FFE6C7;
+    font-family: 'Rubik Glitch', cursive;
+    letter-spacing: 3px;
+    cursor: pointer;
+    transition: 0.2s;
+    box-shadow: 0 12px 20px rgba(0,0,0,0.3);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.btn-start:hover {
+    transform: translateY(-3px);
+    filter: brightness(1.1);
+    box-shadow: 0 18px 28px rgba(0,0,0,0.4), 0 0 20px rgba(210,180,100,0.5);
+}
+
+/* ───── GAME SCREEN ───── */
+#screen-game {
+    position: relative;
+    z-index: 10;
+    padding: 20px;
+    min-height: calc(100vh - 80px);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    display: none;
+}
+
+.game-container {
+    max-width: 550px;
+    width: 100%;
+    background: rgba(20,35,25,0.7);
+    backdrop-filter: blur(20px);
+    border-radius: 56px;
+    padding: 20px 20px 35px;
+    border: 1px solid rgba(210,180,100,0.3);
+    box-shadow: var(--shadow-soft);
+}
+
+/* HUD */
+.hud-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 20px;
+}
+
+.hud-stat {
+    background: rgba(0,0,0,0.4);
+    border-radius: 60px;
+    padding: 8px 18px;
+    text-align: center;
+    flex: 1;
+    backdrop-filter: blur(4px);
+    border: 1px solid rgba(210,180,100,0.2);
+}
+
+.hud-label {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: #C9B37C;
+}
+
+.hud-value {
+    font-size: 1.8rem;
+    font-weight: 800;
+    line-height: 1;
+    margin-top: 4px;
+    color: var(--spirit-gold);
+    text-shadow: 0 0 8px #FFB347;
+}
+
+/* Progress bar (style liane) */
+.progress-bar {
+    background: rgba(0,0,0,0.4);
+    border-radius: 20px;
+    height: 8px;
+    margin: 20px 0;
+    overflow: hidden;
+}
+
+#progress-fill {
+    width: 0%;
+    height: 100%;
+    background: linear-gradient(90deg, #FFD966, #F4A261);
+    border-radius: 20px;
+    transition: width 0.3s ease;
+}
+
+/* Simon board (4 tambours) */
+/* Simon board (4 tambours) – couleurs vives et claires */
+.simon-board {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin: 20px 0;
+}
+
+.drum-btn {
+    aspect-ratio: 1;
+    border-radius: 40px;
+    cursor: pointer;
+    transition: all 0.08s linear;
+    box-shadow: 0 15px 25px rgba(0,0,0,0.4), inset 0 2px 4px rgba(255,255,200,0.4);
+    border: 2px solid rgba(255,215,0,0.8);
+}
+
+.drum-btn:active {
+    transform: scale(0.94);
+}
+
+.drum-btn.disabled {
+    filter: grayscale(0.5);
+    pointer-events: none;
+    opacity: 0.7;
+}
+
+.drum-btn.lit {
+    filter: brightness(1.3) saturate(1.2);
+    box-shadow: 0 0 0 6px rgba(255,220,100,0.9), 0 0 0 12px rgba(255,200,100,0.5);
+    transform: scale(1.02);
+    transition: all 0.05s ease-out;
+}
+
+/* Couleurs distinctes et lumineuses */
+#btn-green  { background: radial-gradient(circle at 30% 35%, #6feb6f, #2ecc71); }
+#btn-red    { background: radial-gradient(circle at 70% 60%, #ff8c6f, #e74c3c); }
+#btn-yellow { background: radial-gradient(circle at 40% 20%, #fff08c, #f1c40f); }
+#btn-blue   { background: radial-gradient(circle at 60% 70%, #7fd6ff, #3498db); }
+/* Message status */
+#status-msg {
+    text-align: center;
+    font-size: 1.2rem;
+    font-weight: 600;
+    background: rgba(0,0,0,0.5);
+    padding: 12px;
+    border-radius: 50px;
+    margin: 12px 0;
+    backdrop-filter: blur(4px);
+    letter-spacing: 1px;
+    color: #FFE6C7;
+}
+
+/* Result overlay */
+#result-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(20,30,20,0.9);
+    backdrop-filter: blur(12px);
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    gap: 20px;
+}
+
+#result-overlay.show {
+    display: flex;
+}
+
+.result-card {
+    background: rgba(40,60,45,0.9);
+    border-radius: 60px;
+    padding: 40px 30px;
+    text-align: center;
+    width: 80%;
+    max-width: 400px;
+    border: 1px solid var(--spirit-gold);
+    box-shadow: 0 25px 40px rgba(0,0,0,0.5);
+}
+
+.result-badge {
+    font-size: 5rem;
+}
+
+.result-title {
+    font-family: 'Rubik Glitch', cursive;
+    font-size: 2rem;
+    color: var(--spirit-gold);
+    margin: 10px 0;
+}
+
+.result-stats {
+    display: flex;
+    justify-content: space-around;
+    margin: 20px 0;
+}
+
+.stat {
+    text-align: center;
+}
+
+.stat-val {
+    font-size: 2rem;
+    font-weight: 800;
+    color: #FFD966;
+}
+
+.btn-replay {
+    background: #A67B45;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 40px;
+    font-weight: bold;
+    color: #2E241F;
+    cursor: pointer;
+    transition: 0.2s;
+    margin-top: 10px;
+}
+
+.btn-replay:hover {
+    background: #C98A4A;
+    transform: scale(1.02);
+}
+
+/* Combo flash */
+#combo-flash {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 4rem;
+    font-weight: bold;
+    font-family: 'Rubik Glitch', cursive;
+    color: #FFD966;
+    text-shadow: 0 0 20px #F4A261;
+    pointer-events: none;
+    z-index: 99;
+    opacity: 0;
+}
+
+/* Particles */
+.particle {
+    position: fixed;
+    pointer-events: none;
+    border-radius: 50%;
+    z-index: 200;
+}
+
+@media (max-width: 550px) {
+    .diff-card { width: 150px; padding: 16px; }
+    .drum-btn { border-radius: 30px; }
+    .game-container { padding: 16px; }
+}
+</style>
 </head>
 <body>
 
-<canvas id="particles"></canvas>
+<canvas id="forest-canvas"></canvas>
+<div class="bg-mist"></div>
 
-<!-- ── Topbar ── -->
+<!-- TOPBAR -->
 <div class="topbar">
-    <div class="topbar-logo">YOPY</div>
-    <div class="topbar-score">
-        <span>Score</span>
-        <span id="hud-score-top">0</span>
-    </div>
-    <div class="topbar-right">
-        <div class="topbar-buddy">
-            <span><?= $nickname ?></span>
-            <div class="buddy-avatar" id="buddy-avatar">😊</div>
-        </div>
-        <a href="../game-menu/menu.php" class="btn-back">← Menu</a>
+    <button class="btn-home" onclick="goMenu()">← RETOUR</button>
+    <div class="topbar-logo">✦ ESPRIT DJEMBE ✦</div>
+    <div class="topbar-player">
+         <div class="buddy-avatar" id="buddy-avatar"></div>
+        <span><?= $nickname ?></span>
+        <div class="topbar-score">★ <span id="hud-score-top">0</span></div>
     </div>
 </div>
 
-<!-- ── Difficulty Selector ── -->
+<!-- DIFFICULTY SCREEN -->
 <div id="screen-difficulty">
-    <h1>Simon Says</h1>
-    <p>Watch the pattern — repeat it back! 🎨</p>
+    <div>
+        <h1 class="diff-title">SIMON DES ESPRITS</h1>
+        <p class="diff-subtitle">ÉCOUTE LA FORÊT • RÉPÈTE LE RYTHME</p>
+    </div>
 
-    <div class="difficulty-cards">
-        <div class="diff-card selected" data-diff="easy" onclick="selectDiff(this,'easy')">
-            <div class="diff-icon">🌟</div>
-            <div class="diff-name">Easy</div>
-            <div class="diff-info">Slow flashes<br>More time to think</div>
-            <div class="diff-badge">×10 pts/level</div>
+    <div class="diff-grid">
+        <div onclick="selectDiff(this,'easy')" class="diff-card selected" data-diff="easy">
+            <div class="diff-icon">🍃</div>
+            <div class="diff-name">DOUX</div>
+            <div class="diff-desc">Rythme lent<br>Esprits calmes</div>
+            <div class="diff-badge">×10 pts</div>
         </div>
-        <div class="diff-card" data-diff="medium" onclick="selectDiff(this,'medium')">
+        <div onclick="selectDiff(this,'medium')" class="diff-card" data-diff="medium">
+            <div class="diff-icon">🌿</div>
+            <div class="diff-name">FORÊT</div>
+            <div class="diff-desc">Cadence normale<br>Éveil de la mémoire</div>
+            <div class="diff-badge">×15 pts</div>
+        </div>
+        <div onclick="selectDiff(this,'hard')" class="diff-card" data-diff="hard">
             <div class="diff-icon">🔥</div>
-            <div class="diff-name">Medium</div>
-            <div class="diff-info">Normal speed<br>Stay focused!</div>
-            <div class="diff-badge">×15 pts/level</div>
-        </div>
-        <div class="diff-card" data-diff="hard" onclick="selectDiff(this,'hard')">
-            <div class="diff-icon">💎</div>
-            <div class="diff-name">Hard</div>
-            <div class="diff-info">Fast flashes<br>Lightning reflexes!</div>
-            <div class="diff-badge">×20 pts/level</div>
+            <div class="diff-name">DJEMBE</div>
+            <div class="diff-desc">Rythme intense<br>Esprit du feu</div>
+            <div class="diff-badge">×20 pts</div>
         </div>
     </div>
 
-    <button class="btn-start" onclick="startGame()">Play!</button>
+    <button class="btn-start" onclick="startGame()">
+        <span>▶ COMMENCER</span>
+    </button>
 </div>
 
-<!-- ── Game Screen ── -->
+<!-- GAME SCREEN -->
 <div id="screen-game">
-    <div class="hud">
-        <div class="hud-pill"><span>Level</span><span id="hud-level">1</span></div>
-        <div class="hud-pill"><span>Score</span><span id="hud-score">0</span></div>
-        <div class="hud-pill"><span>Errors</span><span id="hud-errors">0</span></div>
-    </div>
+    <div class="game-container">
+        <div class="hud-row">
+            <div class="hud-stat"><div class="hud-label">NIVEAU</div><div class="hud-value" id="hud-level">1</div></div>
+            <div class="hud-stat"><div class="hud-label">SCORE</div><div class="hud-value" id="hud-score">0</div></div>
+            <div class="hud-stat"><div class="hud-label">ERREURS</div><div class="hud-value" id="hud-errors">0</div></div>
+        </div>
 
-    <div id="highscore-badge">🏆 Best: <em id="hud-highscore">0</em></div>
+        <div class="progress-bar"><div id="progress-fill"></div></div>
 
-    <div id="status-msg">Get ready…</div>
+        <div id="status-msg">🌿 Préparez-vous... 🌿</div>
 
-    <div id="simon-board">
-        <div id="btn-green"  class="simon-btn disabled" data-color="green"></div>
-        <div id="btn-red"    class="simon-btn disabled" data-color="red"></div>
-        <div id="btn-yellow" class="simon-btn disabled" data-color="yellow"></div>
-        <div id="btn-blue"   class="simon-btn disabled" data-color="blue"></div>
+        <div class="simon-board">
+            <div id="btn-green"  class="drum-btn disabled" data-color="green"></div>
+            <div id="btn-red"    class="drum-btn disabled" data-color="red"></div>
+            <div id="btn-yellow" class="drum-btn disabled" data-color="yellow"></div>
+            <div id="btn-blue"   class="drum-btn disabled" data-color="blue"></div>
+        </div>
+
+        <div id="highscore-badge" style="text-align:center; margin-top:12px;">🏆 RECORD: <span id="hud-highscore">0</span></div>
     </div>
 </div>
 
-<!-- ── Result Overlay ── -->
+<!-- RESULT OVERLAY -->
 <div id="result-overlay">
-    <div class="result-emoji" id="result-emoji">🎉</div>
-    <div class="result-title" id="result-title">Great job!</div>
-    <div class="result-score" id="result-score-display">Score: 0</div>
-    <div class="result-detail" id="result-detail"></div>
-    <div class="result-btns">
-        <button class="btn-play-again" onclick="resetToMenu()">Play Again</button>
-        <button class="btn-menu" onclick="goMenu()">Menu</button>
+    <div class="result-card">
+        <div class="result-badge" id="result-badge">✨</div>
+        <div class="result-title" id="result-title">MÉMORISATION RÉUSSIE</div>
+        <div class="result-stats">
+            <div class="stat"><div class="stat-val" id="res-score">0</div><div>Score</div></div>
+            <div class="stat"><div class="stat-val" id="res-level">0</div><div>Niveau</div></div>
+            <div class="stat"><div class="stat-val" id="res-errors">0</div><div>Erreurs</div></div>
+        </div>
+        <button class="btn-replay" onclick="resetToMenu()">🔄 REJOUER</button>
     </div>
 </div>
 
-<div class="submitting-badge" id="submitting-badge">⏳ Saving score…</div>
-
-<!-- ── Shared scripts ── -->
-<script src="../../../public/js/games/BehaviorCollector.js"></script>
-<script src="../../../public/js/games/GameEngine.js"></script>
-
-<!-- jQuery (used for fade animation on Simon buttons) -->
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"
-        integrity="sha256-/xUj+3OJU5yExlq6GSYGSHk7tPXikynS7ogEvDej/m4="
-        crossorigin="anonymous"></script>
+<div id="combo-flash">✦ ESPRIT ✦</div>
 
 <script>
-// ── PHP session values ──
-const GAME_ID    = 'simon_says';
-const SESSION_ID = '<?= $sessionId ?>';
-const BUDDY_ID   = '<?= $buddyId ?>';
+// ----- PHP SESSION DATA -----
+let gameState = 'INIT'; 
+let difficulty = 'easy';
+let pattern = [];
+let playerIndex = 0;
+let level = 1;
+let score = 0;
+let errors = 0;
+let highScore = 0;
+let isShowingSeq = false;
+let startTimestamp = null;
+let collector = null;
 
-// ── Buddy avatar ──
-const BUDDY_EMOJIS = { joy:'😊', sadness:'😢', anger:'😠', disgust:'🤢', fear:'😨', anxiety:'😰' };
-document.getElementById('buddy-avatar').textContent = BUDDY_EMOJIS[BUDDY_ID] || '😊';
-
-// ── State machine (BR-07) ──
-const STATE = { INIT:'INITIALISÉ', STARTED:'DÉMARRÉ', PLAYING:'EN_COURS', DONE:'TERMINÉ', SAVED:'RÉSULTAT_STOCKÉ' };
-let gameState = STATE.INIT;
-
-// ── Difficulty config ──
-const DIFF_CONFIG = {
-    easy:   { flashMs: 800, pauseMs: 300, mult: 10, label: 'Easy'   },
-    medium: { flashMs: 550, pauseMs: 250, mult: 15, label: 'Medium' },
-    hard:   { flashMs: 350, pauseMs: 200, mult: 20, label: 'Hard'   },
+// 2. Then declare constants and PHP-injected variables
+const SESSION_ID = '<?php echo $sessionId; ?>'; 
+let serverSessionId = SESSION_ID;
+/* ─── BUDDY SVGs ─── */
+const BIG = {
+joy:`<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg"><g>
+<ellipse cx="90" cy="30" rx="46" ry="24" fill="#38BDF8"/>
+<polygon points="70,20 80,2 93,22" fill="#38BDF8"/>
+<polygon points="90,16 102,0 112,20" fill="#60CAFF"/>
+<polygon points="50,26 58,6 72,26" fill="#29A8E0"/>
+<polygon points="110,22 118,4 130,26" fill="#60CAFF"/>
+<ellipse cx="90" cy="120" rx="62" ry="66" fill="#FDE68A"/>
+<ellipse cx="40" cy="134" rx="20" ry="12" fill="rgba(251,146,60,.3)"/>
+<ellipse cx="140" cy="134" rx="20" ry="12" fill="rgba(251,146,60,.3)"/>
+<ellipse cx="66" cy="112" rx="20" ry="22" fill="white"/>
+<circle cx="66" cy="115" r="13" fill="#38BDF8"/>
+<circle cx="66" cy="115" r="7.5" fill="#1E3A5F"/>
+<circle cx="70" cy="110" r="3.5" fill="white"/>
+<ellipse cx="114" cy="112" rx="20" ry="22" fill="white"/>
+<circle cx="114" cy="115" r="13" fill="#38BDF8"/>
+<circle cx="114" cy="115" r="7.5" fill="#1E3A5F"/>
+<circle cx="118" cy="110" r="3.5" fill="white"/>
+<path d="M52 148 Q90 180 128 148" stroke="#B45309" stroke-width="6" fill="none" stroke-linecap="round"/>
+<rect x="74" y="148" width="13" height="12" rx="3.5" fill="white"/>
+<rect x="90" y="148" width="13" height="12" rx="3.5" fill="white"/>
+<rect x="106" y="148" width="10" height="12" rx="3.5" fill="white"/>
+</g></svg>`,
+sadness:`<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg"><g>
+<ellipse cx="90" cy="46" rx="54" ry="38" fill="#2563EB"/>
+<ellipse cx="50" cy="72" rx="18" ry="32" fill="#1D4ED8"/>
+<ellipse cx="90" cy="126" rx="52" ry="60" fill="#93C5FD"/>
+<ellipse cx="66" cy="118" rx="15" ry="18" fill="white"/>
+<circle cx="66" cy="121" r="11" fill="#2563EB"/>
+<circle cx="66" cy="121" r="6" fill="#1E3A8A"/>
+<circle cx="70" cy="116" r="3" fill="white"/>
+<ellipse cx="114" cy="118" rx="15" ry="18" fill="white"/>
+<circle cx="114" cy="121" r="11" fill="#2563EB"/>
+<circle cx="114" cy="121" r="6" fill="#1E3A8A"/>
+<circle cx="118" cy="116" r="3" fill="white"/>
+<path d="M60 156 Q90 144 120 156" stroke="#1D4ED8" stroke-width="5" fill="none" stroke-linecap="round"/>
+</g></svg>`,
+anger:`<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg"><g>
+<rect x="20" y="52" width="140" height="120" rx="20" fill="#DC2626"/>
+<ellipse cx="60" cy="114" rx="20" ry="16" fill="white"/>
+<circle cx="60" cy="114" r="11" fill="#7F1D1D"/>
+<circle cx="63" cy="110" r="5" fill="white"/>
+<ellipse cx="120" cy="114" rx="20" ry="16" fill="white"/>
+<circle cx="120" cy="114" r="11" fill="#7F1D1D"/>
+<circle cx="123" cy="110" r="5" fill="white"/>
+<rect x="46" y="144" width="88" height="22" rx="10" fill="#7F1D1D"/>
+<rect x="48" y="144" width="14" height="22" fill="white"/>
+<rect x="64" y="144" width="14" height="22" fill="white"/>
+<rect x="80" y="144" width="14" height="22" fill="white"/>
+<rect x="96" y="144" width="14" height="22" fill="white"/>
+</g></svg>`,
+disgust:`<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg"><g>
+<ellipse cx="90" cy="34" rx="54" ry="30" fill="#15803D"/>
+<ellipse cx="90" cy="120" rx="56" ry="62" fill="#4ADE80"/>
+<ellipse cx="64" cy="108" rx="22" ry="18" fill="white"/>
+<circle cx="64" cy="108" r="13" fill="#15803D"/>
+<circle cx="64" cy="108" r="7" fill="#052e16"/>
+<circle cx="68" cy="103" r="4" fill="white"/>
+<ellipse cx="116" cy="108" rx="22" ry="18" fill="white"/>
+<circle cx="116" cy="108" r="13" fill="#15803D"/>
+<circle cx="116" cy="108" r="7" fill="#052e16"/>
+<circle cx="120" cy="103" r="4" fill="white"/>
+<path d="M56 148 Q74 138 90 142 Q106 138 124 148" stroke="#14532D" stroke-width="5" fill="none" stroke-linecap="round"/>
+</g></svg>`,
+fear:`<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg"><g>
+<ellipse cx="90" cy="126" rx="48" ry="72" fill="#D8B4FE"/>
+<ellipse cx="60" cy="106" rx="26" ry="30" fill="white"/>
+<circle cx="60" cy="110" r="18" fill="#7E22CE"/>
+<circle cx="60" cy="110" r="9" fill="#1A0533"/>
+<circle cx="65" cy="103" r="5.5" fill="white"/>
+<ellipse cx="120" cy="106" rx="26" ry="30" fill="white"/>
+<circle cx="120" cy="110" r="18" fill="#7E22CE"/>
+<circle cx="120" cy="110" r="9" fill="#1A0533"/>
+<circle cx="125" cy="103" r="5.5" fill="white"/>
+<ellipse cx="90" cy="164" rx="18" ry="14" fill="#4C1D95"/>
+<ellipse cx="90" cy="162" rx="12" ry="10" fill="#1A0533"/>
+</g></svg>`,
+anxiety:`<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg"><g>
+<ellipse cx="90" cy="38" rx="58" ry="32" fill="#EA580C"/>
+<ellipse cx="90" cy="128" rx="58" ry="70" fill="#FDBA74"/>
+<circle cx="64" cy="118" r="20" fill="white"/>
+<circle cx="64" cy="118" r="11" fill="#431407"/>
+<circle cx="68" cy="112" r="3.5" fill="white"/>
+<circle cx="116" cy="118" r="20" fill="white"/>
+<circle cx="116" cy="118" r="11" fill="#431407"/>
+<circle cx="120" cy="112" r="3.5" fill="white"/>
+<path d="M48 156 Q68 166 90 156 Q112 166 132 156" stroke="#92400E" stroke-width="5" fill="none" stroke-linecap="round"/>
+</g></svg>`
 };
 
-// ── Game state ──
-let difficulty     = 'easy';
-let pattern        = [];       // computer's sequence
-let playerIndex    = 0;        // how far the player is through the current sequence
-let level          = 1;
-let score          = 0;
-let errors         = 0;
-let highScore      = 0;
-let isShowingSeq   = false;    // true while computer is flashing
-let serverSessionId = SESSION_ID;
-let collector      = null;
-let startTimestamp = null;
+/* ─── BUDDY META (mirrors menu.php BUDDY_META) ─── */
+const BUDDY_META = {
+    joy:     { color: '#FBBF24', rgb: '251,191,36'  },
+    sadness: { color: '#60A5FA', rgb: '96,165,250'  },
+    anger:   { color: '#F87171', rgb: '248,113,113' },
+    disgust: { color: '#4ADE80', rgb: '74,222,128'  },
+    fear:    { color: '#C084FC', rgb: '192,132,252' },
+    anxiety: { color: '#FB923C', rgb: '251,146,60'  }
+};
+
+/* ─── INJECT BUDDY AVATAR — read from sessionStorage like menu.php ─── */
+function initBuddyAvatar() {
+    let buddy = null;
+    try {
+        const raw = sessionStorage.getItem('chosen_character');
+        if (raw) buddy = JSON.parse(raw);
+    } catch(e) {}
+
+    /* fallback to PHP session value, then to joy */
+    const id = (buddy && BIG[buddy.id]) ? buddy.id
+             : (BIG['<?= $buddyId ?>']  ? '<?= $buddyId ?>'
+             : 'joy');
+
+    const avatarEl = document.getElementById('buddy-avatar');
+    if (avatarEl) avatarEl.innerHTML = BIG[id];
+
+    /* apply buddy accent color to avatar ring */
+    const meta = BUDDY_META[id] || BUDDY_META.joy;
+    const style = document.getElementById('buddy-avatar').style;
+    style.borderColor = meta.color;
+    style.boxShadow   = `0 0 18px rgba(${meta.rgb}, 0.55), 0 0 6px rgba(${meta.rgb}, 0.3)`;
+}
+initBuddyAvatar();
+
+// ----- STATE -----
+
+// 1. Declare State FIRST
+
+
+// ... rest of your code (initBuddyAvatar, etc.)
 
 const COLORS = ['green', 'red', 'yellow', 'blue'];
 
-// ── Sound paths (relative to this file) ──
-// Sounds live at: public/sounds/simon_says/{color}.mp3
-function playSound(color) {
-    try {
-        const audio = new Audio(`../../../public/sounds/simon_says/${color}.mp3`);
-        audio.play().catch(() => {}); // silently fail if autoplay blocked
-    } catch(e) {}
+const DIFF_CONFIG = {
+    easy:   { flashMs: 750, pauseMs: 350, mult: 10, label: 'Douce' },
+    medium: { flashMs: 550, pauseMs: 280, mult: 15, label: 'Forêt' },
+    hard:   { flashMs: 380, pauseMs: 220, mult: 20, label: 'Djembe' }
+};
+
+// ----- Web Audio (tambours / djembe) -----
+let audioCtx;
+function initAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 }
 
-// ── High score (PHP session via backend; fall back to sessionStorage) ──
+function playDrum(freq, duration, type = 'sine', volume = 0.4, attack=0.01, decay=0.2) {
+    initAudio();
+    const now = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.value = volume;
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start();
+    osc.stop(now + duration);
+}
+
+// Sons spécifiques djembe
+function playDjembeLow() {
+    playDrum(120, 0.45, 'triangle', 0.6, 0.01, 0.3);
+}
+function playDjembeHigh() {
+    playDrum(280, 0.3, 'sine', 0.5, 0.005, 0.2);
+}
+function playCorrectSound() {
+    playDjembeHigh();
+    setTimeout(() => playDjembeLow(), 120);
+}
+function playWrongSound() {
+    playDrum(80, 0.6, 'sawtooth', 0.4);
+}
+function playLevelUpSound() {
+    playDjembeHigh();
+    setTimeout(() => playDjembeLow(), 80);
+    setTimeout(() => playDjembeHigh(), 180);
+}
+function playGameStartSound() {
+    playDjembeLow();
+    setTimeout(() => playDjembeHigh(), 150);
+    setTimeout(() => playDjembeLow(), 280);
+}
+function playButtonSound(color) {
+    let freq = 0;
+    switch(color) {
+        case 'green':  freq = 160; break;
+        case 'red':    freq = 220; break;
+        case 'yellow': freq = 280; break;
+        case 'blue':   freq = 340; break;
+        default: freq = 200;
+    }
+    playDrum(freq, 0.3, 'sine', 0.5);
+}
+
+// ----- HIGH SCORE -----
 function loadHighScore() {
-    try { highScore = parseInt(sessionStorage.getItem('simon_hs') || '0') || 0; } catch(e) {}
+    try { highScore = parseInt(sessionStorage.getItem('simon_hs') || '0'); } catch(e) {}
     document.getElementById('hud-highscore').textContent = highScore;
 }
 function saveHighScore(val) {
@@ -386,18 +850,18 @@ function saveHighScore(val) {
     }
 }
 
-// ── Difficulty selection ──
+// ----- DIFFICULTY SELECTION -----
 function selectDiff(el, diff) {
     document.querySelectorAll('.diff-card').forEach(c => c.classList.remove('selected'));
     el.classList.add('selected');
     difficulty = diff;
 }
 
-// ── Start Game ──
+// ----- START GAME -----
 async function startGame() {
-    if (gameState !== STATE.INIT) return;
+    if (gameState !== 'INIT') return;
 
-    // Call backend to create game session
+    // Backend session (optionnel)
     try {
         const res = await fetch(`../../../games/simon_says/simon_says_backend.php?action=start`, {
             method: 'POST',
@@ -406,44 +870,50 @@ async function startGame() {
         });
         const data = await res.json();
         if (data.status === 'success') serverSessionId = data.data.session_id;
-    } catch(e) { /* offline dev — continue */ }
+    } catch(e) {}
 
-    gameState = STATE.STARTED;
+    gameState = 'PLAYING';
 
-    // BehaviorCollector
     collector = (typeof BehaviorCollector !== 'undefined')
         ? new BehaviorCollector(GAME_ID)
         : { record: () => {}, flush: async () => {} };
 
-    // Switch screens
     document.getElementById('screen-difficulty').style.display = 'none';
     const gameScreen = document.getElementById('screen-game');
     gameScreen.style.display = 'flex';
-    gameScreen.classList.add('wufff-enter');
+    gsap.from(gameScreen, { opacity: 0, y: 30, duration: 0.5, ease: 'power2.out' });
 
     loadHighScore();
 
-    // Reset state
-    pattern = []; playerIndex = 0; level = 1; score = 0; errors = 0;
+    pattern = [];
+    playerIndex = 0;
+    level = 1;
+    score = 0;
+    errors = 0;
     startTimestamp = Date.now();
     updateHUD();
 
-    gameState = STATE.PLAYING; // BR-07: EN_COURS from first computer flash
+    playGameStartSound();
+
     await nextRound();
 }
 
-// ── Next round: add one colour to pattern, then play sequence ──
+// ----- NEXT ROUND -----
 async function nextRound() {
     playerIndex = 0;
     const cfg = DIFF_CONFIG[difficulty];
     pattern.push(COLORS[Math.floor(Math.random() * 4)]);
 
-    setStatus(`Level ${level} — watch! 👀`);
+    setStatus(`🌱 Niveau ${level} — Écoute la forêt... 🌱`);
     disableBtns();
     isShowingSeq = true;
 
-    // Small pause before sequence starts
-    await sleep(600);
+    await sleep(500);
+
+    if (level > 1) {
+        playLevelUpSound();
+        await sleep(100);
+    }
 
     for (const color of pattern) {
         await flashBtn(color, cfg.flashMs, cfg.pauseMs);
@@ -451,13 +921,12 @@ async function nextRound() {
 
     isShowingSeq = false;
     enableBtns();
-    setStatus(`Your turn! 🎯 (${pattern.length} step${pattern.length > 1 ? 's' : ''})`);
+    setStatus(`🎵 À toi de jouer ! Répète le rythme 🎵`);
 }
 
-// ── Flash a button (computer animation) ──
 function flashBtn(color, flashMs, pauseMs) {
     return new Promise(resolve => {
-        playSound(color);
+        playButtonSound(color);
         const el = document.getElementById(`btn-${color}`);
         el.classList.add('lit');
         setTimeout(() => {
@@ -467,78 +936,78 @@ function flashBtn(color, flashMs, pauseMs) {
     });
 }
 
-// ── Player clicks a button ──
+// ----- PLAYER CLICK -----
 function onPlayerClick(color) {
-    if (isShowingSeq || gameState !== STATE.PLAYING) return;
+    if (isShowingSeq || gameState !== 'PLAYING') return;
 
-    // Visual feedback
     const el = document.getElementById(`btn-${color}`);
     el.classList.add('pressed');
-    setTimeout(() => el.classList.remove('pressed'), 200);
-    playSound(color);
+    setTimeout(() => el.classList.remove('pressed'), 150);
+    playButtonSound(color);
 
-    // Record behavior signal
     if (collector && startTimestamp) {
         collector.record('action_times', Date.now() - startTimestamp);
         startTimestamp = Date.now();
     }
 
     if (color === pattern[playerIndex]) {
-        // ✅ Correct
         playerIndex++;
         if (playerIndex === pattern.length) {
-            // Completed this level
             const cfg = DIFF_CONFIG[difficulty];
             score += level * cfg.mult;
             level++;
             saveHighScore(score);
             updateHUD();
-            setStatus(`Nice! 🎉`);
+            setStatus(`✨ Parfait ! +${level-1 * cfg.mult} points ✨`);
             if (collector) collector.record('matches', 1);
+
+            playCorrectSound();
+            flashCombo();
+
             disableBtns();
             setTimeout(() => nextRound(), 800);
         }
     } else {
-        // ❌ Wrong
         errors++;
         if (collector) { collector.record('errors', 1); collector.record('attempts', 1); }
-        playSound('wrong');
+        playWrongSound();
         updateHUD();
         endGame();
     }
 }
 
-// ── End Game ──
+function flashCombo() {
+    gsap.fromTo('#combo-flash',
+        { opacity: 0, scale: 0.5, y: 30 },
+        { opacity: 1, scale: 1, y: 0, duration: 0.3, ease: 'back.out(2)',
+          onComplete: () => gsap.to('#combo-flash', { opacity: 0, y: -50, delay: 0.4, duration: 0.4 }) }
+    );
+}
+
+// ----- END GAME -----
 async function endGame() {
-    if (gameState !== STATE.PLAYING) return;
-    gameState = STATE.DONE;
+    if (gameState !== 'PLAYING') return;
+    gameState = 'DONE';
     disableBtns();
     saveHighScore(score);
 
     if (collector) await collector.flush();
 
-    const cfg = DIFF_CONFIG[difficulty];
-    const elapsed = Math.floor((Date.now() - (startTimestamp || Date.now())) / 1000);
+    document.getElementById('res-score').textContent = score;
+    document.getElementById('res-level').textContent = level-1;
+    document.getElementById('res-errors').textContent = errors;
+    document.getElementById('result-badge').innerHTML = level > 4 ? '🏆🌿' : '✨🌱';
+    document.getElementById('result-title').innerHTML = level > 4 ? 'MAÎTRE DE LA FORÊT' : 'ESPRIT ÉVEILLÉ';
 
-    // Show result overlay
-    document.getElementById('result-emoji').textContent        = level > 3 ? '🎉' : '😅';
-    document.getElementById('result-title').textContent        = level > 3 ? 'Amazing!' : 'Game Over!';
-    document.getElementById('result-score-display').textContent = `Score: ${score}`;
-    document.getElementById('result-detail').textContent =
-        `Reached level ${level - 1} · ${errors} error${errors !== 1 ? 's' : ''} · ${cfg.label}`;
     document.getElementById('result-overlay').classList.add('show');
+    gsap.from('.result-card', { scale: 0.8, opacity: 0, duration: 0.5, ease: 'back.out(2)' });
 
-    // Submit to backend
-    await submitScore(score, Math.max(3, elapsed));
-    gameState = STATE.SAVED;
+    await submitScore(score, Math.floor((Date.now() - startTimestamp)/1000));
 }
 
-// ── Submit score to backend ──
 async function submitScore(points, completionTime) {
-    const badge = document.getElementById('submitting-badge');
-    badge.classList.add('show');
     try {
-        const res = await fetch(`../../../games/simon_says/simon_says_backend.php?action=score`, {
+        await fetch(`../../../games/simon_says/simon_says_backend.php?action=score`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -548,81 +1017,111 @@ async function submitScore(points, completionTime) {
                 difficulty:      difficulty
             })
         });
-        if (res.status === 409) console.warn('Score already submitted (BR-05)');
-        if (res.status === 422) console.warn('Score rejected — invalid (BR-06)');
-    } catch(e) { console.warn('Score submission failed:', e); }
-    finally { badge.classList.remove('show'); }
+    } catch(e) {}
 }
 
-// ── Navigation ──
+// ----- NAVIGATION -----
 function resetToMenu() {
     document.getElementById('result-overlay').classList.remove('show');
     document.getElementById('screen-game').style.display = 'none';
     document.getElementById('screen-difficulty').style.display = 'flex';
-    gameState = STATE.INIT;
-    pattern = []; playerIndex = 0; level = 1; score = 0; errors = 0;
+    gameState = 'INIT';
+    pattern = [];
+    playerIndex = 0;
+    level = 1;
+    score = 0;
+    errors = 0;
     updateHUD();
 }
 function goMenu() { window.location.href = '../game-menu/menu.php'; }
 
-// ── Helpers ──
+// ----- HELPERS -----
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
-
 function setStatus(msg) {
     const el = document.getElementById('status-msg');
     el.style.opacity = 0;
-    setTimeout(() => { el.textContent = msg; el.style.opacity = 1; }, 150);
+    setTimeout(() => { el.textContent = msg; el.style.opacity = 1; }, 120);
 }
-
 function updateHUD() {
-    document.getElementById('hud-level').textContent     = level;
-    document.getElementById('hud-score').textContent     = score;
+    document.getElementById('hud-level').textContent = level;
+    document.getElementById('hud-score').textContent = score;
     document.getElementById('hud-score-top').textContent = score;
-    document.getElementById('hud-errors').textContent    = errors;
+    document.getElementById('hud-errors').textContent = errors;
+    const totalPairs = pattern.length;
+    const progress = (playerIndex / totalPairs) * 100;
+    document.getElementById('progress-fill').style.width = (isShowingSeq ? 0 : progress) + '%';
 }
-
 function disableBtns() {
-    document.querySelectorAll('.simon-btn').forEach(b => b.classList.add('disabled'));
+    document.querySelectorAll('.drum-btn').forEach(b => b.classList.add('disabled'));
 }
 function enableBtns() {
-    document.querySelectorAll('.simon-btn').forEach(b => b.classList.remove('disabled'));
+    document.querySelectorAll('.drum-btn').forEach(b => b.classList.remove('disabled'));
 }
 
-// ── Particle canvas (UX-07) ──
-(function particles() {
-    const canvas = document.getElementById('particles');
-    const ctx    = canvas.getContext('2d');
-    const COLORS = ['#FFB0D0','#FFD700','#4AACFF','#4ECDC4','#9D3FFF'];
-    let pts = [];
+// ----- BACKGROUND FOREST (canvas avec particules et lueurs) -----
+const canvas = document.getElementById('forest-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
 
-    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
-    resize(); window.addEventListener('resize', resize);
+function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+}
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
 
-    for (let i = 0; i < 50; i++) {
-        pts.push({
-            x: Math.random() * window.innerWidth, y: Math.random() * window.innerHeight,
-            r: Math.random() * 3 + 1, vx: (Math.random() - .5) * .4, vy: (Math.random() - .5) * .4,
-            c: COLORS[Math.floor(Math.random() * COLORS.length)],
-        });
+function spawnLeaf() {
+    particles.push({
+        x: Math.random() * canvas.width,
+        y: canvas.height + 5,
+        size: Math.random() * 4 + 2,
+        vx: (Math.random() - 0.5) * 0.3,
+        vy: -(Math.random() * 1.2 + 0.6),
+        alpha: Math.random() * 0.5 + 0.2,
+        color: `hsla(${80 + Math.random() * 40}, 70%, 55%, 0.6)`
+    });
+}
+
+function drawForest() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // silhouettes d'arbres
+    ctx.fillStyle = '#1A3A2A';
+    for (let i = 0; i < 12; i++) {
+        ctx.beginPath();
+        ctx.rect( (i * 120 + Math.sin(Date.now() * 0.0005 + i) * 20) % (canvas.width+200) -100, canvas.height-80, 30, 80 );
+        ctx.fill();
     }
+    // particules
+    if (Math.random() < 0.2) spawnLeaf();
+    particles = particles.filter(p => p.y > -20 && p.alpha > 0.02);
+    particles.forEach(p => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.alpha -= 0.002;
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.rect(p.x, p.y, p.size, p.size*1.5);
+        ctx.fill();
+    });
+    requestAnimationFrame(drawForest);
+}
+drawForest();
 
-    function draw() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        pts.forEach(p => {
-            ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-            ctx.fillStyle = p.c + '55'; ctx.fill();
-            p.x += p.vx; p.y += p.vy;
-            if (p.x < 0 || p.x > canvas.width)  p.vx *= -1;
-            if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
-        });
-        requestAnimationFrame(draw);
-    }
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) draw();
-})();
 
-// ── Attach Simon button listeners ONCE — prevents stacked listeners on replay ──
-document.querySelectorAll('.simon-btn').forEach(btn => {
+
+// ----- ATTACH EVENT LISTENERS -----
+document.querySelectorAll('.drum-btn').forEach(btn => {
     btn.addEventListener('click', () => onPlayerClick(btn.dataset.color));
+});
+
+// Petite animation d'entrée pour les cartes de difficulté
+gsap.from('.diff-card', {
+    y: 40,
+    opacity: 0.9,
+    duration: 1.3,
+    stagger: 0.1,
+    ease: 'back.out(2.3)',
+    delay: 0.3
 });
 </script>
 </body>
