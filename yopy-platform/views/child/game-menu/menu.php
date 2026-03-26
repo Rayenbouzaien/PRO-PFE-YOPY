@@ -146,6 +146,7 @@
       background:rgba(78,205,196,.08); border:1px solid rgba(78,205,196,.25);
       color:var(--teal); cursor:pointer; text-decoration:none;
       transition:all .25s; font-family:'Exo 2',sans-serif;
+      opacity: 1;
     }
     .tb-back:hover { background:rgba(78,205,196,.18); box-shadow:0 0 12px var(--teal-glow); }
 
@@ -277,7 +278,8 @@
       border:1px solid rgba(78,205,196,.25); color:var(--teal);
       cursor:pointer; text-decoration:none;
       display:flex; align-items:center; justify-content:center; gap:6px;
-      transition:all .25s; text-transform:uppercase; letter-spacing:1.5px;
+      transition: background .25s, box-shadow .25s, color .25s; text-transform:uppercase; letter-spacing:1.5px;
+      opacity:1; 
     }
     .change-btn:hover { background:rgba(78,205,196,.2); box-shadow:0 0 16px rgba(78,205,196,.3); }
 
@@ -530,8 +532,9 @@
 }
 
 /* ═══ UPDATED BUDDY PANEL ═══ */
+/* ═══ UPDATED BUDDY PANEL ═══ */
 #buddyPanel {
-  width: 25%; /* Slightly wider for better desktop balance */
+  width: 25%; 
   min-width: 280px;
   flex-shrink: 0;
   display: flex;
@@ -539,7 +542,8 @@
   align-items: center;
   padding: 24px 16px;
   position: relative;
-  overflow: hidden;
+  overflow-y: auto; /* <-- Changed from hidden to auto */
+  overflow-x: hidden;
   border-right: 1px solid rgba(232,201,106,.1);
 }
 
