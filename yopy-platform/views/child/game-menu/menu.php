@@ -542,7 +542,7 @@
   align-items: center;
   padding: 24px 16px;
   position: relative;
-  overflow-y: auto; /* <-- Changed from hidden to auto */
+  overflow-y: hidden; /* <-- Changed from hidden to auto */
   overflow-x: hidden;
   border-right: 1px solid rgba(232,201,106,.1);
 }
