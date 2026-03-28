@@ -502,8 +502,9 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
              <div class="topbar-player">
             <div class="player-avatar" id="buddy-avatar"></div>
             <span><?= $nickname ?></span>
-        </div>
             <a href="../game-menu/menu.php" class="btn-back">⌂ Grimoire</a>
+        </div>
+            
         </div>
     </div>
 
@@ -543,8 +544,8 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
             <input id="input" autocomplete="off" placeholder="✍️ ancient synonym...">
             <div id="msg"></div>
             <div class="action-buttons">
-                <button id="hintBtn">💠 HINT (-2s)</button>
-                <button id="skipBtn">⏳ SKIP (-3s)</button>
+                <button id="hintBtn" onclick="showHint();">💠 HINT (-2s)</button>
+                <button id="skipBtn" onclick="skipWord();">⏳ SKIP (-3s)</button>
             </div>
             <div id="hint-box"></div>
         </div>
@@ -940,7 +941,7 @@ initBuddyAvatar();
     
     // Event bindings
     document.getElementById('startBtn').addEventListener('click', startGameFlow);
-    document.getElementById('grimoireExitBtn').addEventListener('click', resetToMenu);
+    // Removed erroneous grimoireExitBtn listener because the element does not exist.
     document.getElementById('restartBtn').addEventListener('click', restartGame);
     document.getElementById('changePathBtn').addEventListener('click', resetToMenu);
     document.getElementById('exitArchiveBtn').addEventListener('click', resetToMenu);
