@@ -348,7 +348,7 @@
     <!-- ══ MATH SPRINT ══ -->
     <div class="game-card"
         style="--gc:#4AACFF;--gc-dark:#1e40af;--card-bg:linear-gradient(145deg,#030e1f 0%,#0c2461 60%,#030e1f 100%)"
-        data-href="../games/math_sprint.php"
+        data-href="../games/math_sprint/math_sprint.php"
         data-color-rgb="74,172,255">
 
         <div class="card-bg-solid"></div>
@@ -401,7 +401,7 @@
             </div>
             <p class="card-game-name">Math Sprint</p>
             <p class="card-game-desc">True or False? Race the clock on multiplication!&nbsp;&#128161;</p>
-            <button class="play-btn" onclick="launchGame('../games/math_sprint.php','#1e40af')">
+            <button class="play-btn" onclick="launchGame('../games/math_sprint/math_sprint.php','#1e40af')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
@@ -609,7 +609,7 @@
     <!-- ══ MAZE RUNNER ══ -->
     <div class="game-card"
         style="--gc:#4ECDC4;--gc-dark:#0e4d49;--card-bg:linear-gradient(145deg,#021a18 0%,#0a3330 60%,#021a18 100%)"
-        data-href="../games/maze_runner.php"
+        data-href="../games/maze_runner/maze_runner.php"
         data-color-rgb="78,205,196">
 
         <div class="card-bg-solid"></div>
@@ -668,7 +668,7 @@
             </div>
             <p class="card-game-name">Maze Runner</p>
             <p class="card-game-desc">Navigate the maze from 🔑 to 🏠 — fastest wins!&nbsp;&#128518;</p>
-            <button class="play-btn" onclick="launchGame('../games/maze_runner.php','#0e4d49')">
+            <button class="play-btn" onclick="launchGame('../games/maze_runner/maze_runner.php','#0e4d49')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
@@ -800,7 +800,7 @@
             </div>
             <p class="card-game-name">Hangman Quest</p>
             <p class="card-game-desc">Guess the word letter by letter — use hints when stuck!&nbsp;&#128140;</p>
-            <button class="play-btn" onclick="launchGame('../games/hangman_quest.php','#831843')">
+            <button class="play-btn" onclick="launchGame('../games/hangman_quest/hangman_quest.php','#831843')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
@@ -968,7 +968,7 @@
             </div>
             <p class="card-game-name">Image Puzzle</p>
             <p class="card-game-desc">Rebuild the scattered image pieces!&nbsp;&#128444;</p>
-            <button class="play-btn" onclick="launchGame('../games/image_puzzle.php','#701a75')">
+            <button class="play-btn" onclick="launchGame('../games/image_puzzle/image_puzzle.php','#701a75')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
