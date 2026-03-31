@@ -278,7 +278,7 @@
     <!-- ══ SNAKE RETRO ══ -->
     <div class="game-card"
         style="--gc:#c1121f;--gc-dark:#780000;--card-bg:linear-gradient(145deg,#000814 0%,#001d3d 60%,#000814 100%)"
-        data-href="../games/snake_retro.php"
+        data-href="../games/snake_retro/snake_retro.php"
         data-color-rgb="193,18,31">
 
         <div class="card-bg-solid"></div>
@@ -339,7 +339,7 @@
             </div>
             <p class="card-game-name">Snake Retro</p>
             <p class="card-game-desc">Eat, grow, survive — classic arcade fun!&nbsp;&#128013;</p>
-            <button class="play-btn" onclick="launchGame('../games/snake_retro.php','#780000')">
+            <button class="play-btn" onclick="launchGame('../games/snake_retro/snake_retro.php','#780000')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
