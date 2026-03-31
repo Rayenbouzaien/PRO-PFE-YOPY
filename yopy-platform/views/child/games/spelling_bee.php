@@ -668,6 +668,7 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
         </div>
         <div class="topbar-right">
             <div class="player-badge">✦ <?= $nickname ?> ✦</div>
+            
             <a href="../game-menu/menu.php" class="btn-back">← Leave Hall</a>
         </div>
     </div>
