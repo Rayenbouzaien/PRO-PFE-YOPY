@@ -3,7 +3,7 @@
     <!-- ══ MEMORY MATCH ══ -->
     <div class="game-card"
         style="--gc:#818CF8;--gc-dark:#3730A3;--gc-rgb:129,140,248;--card-bg:linear-gradient(145deg,#0e0c2e 0%,#1e1b4b 60%,#0e0c2e 100%)"
-        data-href="../games/memory_game.php" data-color-rgb="129,140,248">
+        data-href="../games/memory_game/memory_game.php" data-color-rgb="129,140,248">
         <div class="card-bg-solid"></div>
         <div class="card-rarity-bar"></div>
         <svg class="card-pattern" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
@@ -44,14 +44,14 @@
             </div>
             <p class="card-game-name">Memory Match</p>
             <p class="card-game-desc">Flip cards and find matching pairs.</p>
-            <button class="play-btn" onclick="launchGame('../games/memory_game.php','#4338CA')">▶ Play Now</button>
+            <button class="play-btn" onclick="launchGame('../games/memory_game/memory_game.php','#4338CA')">▶ Play Now</button>
         </div>
     </div>
 
     <!-- ══ SIMON SAYS ══ -->
     <div class="game-card"
         style="--gc:#4ADE80;--gc-dark:#166534;--gc-rgb:74,222,128;--card-bg:linear-gradient(145deg,#021209 0%,#052e16 60%,#021209 100%)"
-        data-href="../games/simon_says.php" data-color-rgb="74,222,128">
+        data-href="../games/simon_says/simon_says.php" data-color-rgb="74,222,128">
         <div class="card-bg-solid"></div>
         <div class="card-rarity-bar"></div>
         <svg class="card-pattern" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
@@ -91,7 +91,7 @@
             </div>
             <p class="card-game-name">Simon Says</p>
             <p class="card-game-desc">Watch the colour pattern and repeat it back </p>
-            <button class="play-btn" onclick="launchGame('../games/simon_says.php','#166534')">▶ Play Now</button>
+            <button class="play-btn" onclick="launchGame('../games/simon_says/simon_says.php','#166534')">▶ Play Now</button>
         </div>
     </div>
 
