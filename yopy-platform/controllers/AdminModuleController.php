@@ -230,6 +230,10 @@ class AdminModuleController
     {
         $this->verifyCsrf();
         $id = (int)($_POST['id'] ?? 0);
+        $user = $this->userModel->findById($id);
+        if ($user && ($user['role'] ?? '') === 'admin') {
+            $this->redirect('users', ['type' => 'error', 'msg' => 'Admin accounts cannot be deleted.']);
+        }
         $this->userModel->delete($id);
         $this->redirect('users', ['type' => 'success', 'msg' => 'User deleted.']);
     }
