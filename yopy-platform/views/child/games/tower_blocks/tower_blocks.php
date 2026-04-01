@@ -2,163 +2,50 @@
 // views/child/games/tetris.php
 // YOPY Tetris | Category: Strategy / Reaction
 // SRS: REQ-13, REQ-14, REQ-15, REQ-18 | BR-05, BR-06, BR-07, BR-08
+
 session_start();
 if (!isset($_SESSION['user_id']) || ($_SESSION['chosen_mode'] ?? '') !== 'child') {
-    header('Location: ../../../views/auth/login.php'); exit;
+    header('Location: ../../../views/auth/login.php');
+    exit;
 }
-$nickname  = htmlspecialchars($_SESSION['username']  ?? 'Explorer');
+
+$nickname  = htmlspecialchars($_SESSION['username'] ?? 'Explorer');
 $buddyId   = htmlspecialchars($_SESSION['chosen_character']['id'] ?? 'joy');
 $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
-?><!DOCTYPE html>
-<html lang="fr">
+?>
+
+<!DOCTYPE html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r83/three.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/latest/TweenMax.min.js"></script>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css" />
     <title>YOPY — Tower Blocks</title>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&family=Oxanium:wght@700;800&display=swap" rel="stylesheet">
-    <style>
-        @import url('https://fonts.googleapis.com/css?family=Comfortaa');
-        html, body { margin: 0; overflow: hidden; height: 100%; width: 100%; position: relative; font-family: 'Comfortaa', cursive; }
-        #container { width: 100%; height: 100%; }
-        #container #heading{ position: absolute; bottom: 30px; width: 80%; text-align: center; font-size: 10vh; transition: transform 0.5s ease; color: #334; transform: translatey(500px) scale(1); }
-        #container #score { position: absolute; top: 20px; width: 100%; text-align: center; font-size: 10vh; transition: transform 0.5s ease; color: #334; transform: translatey(-200px) scale(1); }
-        #container #game { position: absolute; top: 0; right: 0; bottom: 0; left: 0; }
-        #container .game-over { position: absolute; top: 0; left: 0; width: 100%; height: 85%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-        #container .game-over * { transition: opacity 0.5s ease, transform 0.5s ease; opacity: 0; transform: translatey(-50px); color: #334; }
-        #container .game-over h2 { margin: 0; padding: 0; font-size: 40px; }
-        #container .game-ready { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: space-around; }
-        #container .game-ready #start-button { transition: opacity 0.5s ease, transform 0.5s ease; opacity: 0; transform: translatey(-50px); border: 3px solid #334; margin: 100px; padding: 10px 20px; background-color: transparent; color: #334; font-size: 30px; }
-        #container #instructions { position: absolute; width: 100%; top: 16vh; left: 0; text-align: center; transition: opacity 0.5s ease, transform 0.5s ease; opacity: 0; }
-        #container #instructions.hide { opacity: 0 !important; }
-        #container.playing #score, #container.resetting #score { transform: translatey(0px) scale(1); }
-        #container.playing #instructions { opacity: 1; }
-        #container.ready .game-ready #heading { opacity: 1; transform: translatey(0); }
-        #container.ready .game-ready #start-button { opacity: 1; transform: translatey(0); }
-        #container.ended #score { transform: translatey(6vh) scale(1.5); }
-        #container.ended .game-over * { opacity: 1; transform: translatey(0); }
-        #container.ended .game-over p { transition-delay: 0.3s; }
-        
-        /* YOPY Topbar and UI Elements */
-        .topbar { display: flex; justify-content: space-between; padding: 10px 20px; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1); position: relative; z-index: 10; align-items: center; }
-        .hud-pill { display: inline-block; margin: 0 10px; padding: 5px 15px; background: #eee; border-radius: 20px; font-weight: bold; }
-        .topbar-buddy { display: flex; align-items: center; gap: 10px; }
-        #screen-difficulty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; position: absolute; width: 100%; top: 0; background: white; z-index: 5; }
-        .difficulty-cards { display: flex; gap: 20px; margin: 20px 0; }
-        .diff-card { border: 2px solid #ccc; padding: 20px; border-radius: 10px; cursor: pointer; text-align: center; }
-        .diff-card.selected { border-color: #334; background: #f0f0f0; }
-        .btn-start, .ctrl-btn { padding: 10px 20px; font-size: 1.2rem; cursor: pointer; border: none; background: #334; color: white; border-radius: 5px; }
-        .ctrl-btns { position: absolute; bottom: 20px; width: 100%; text-align: center; z-index: 10; }
-        .game-overlay { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(255,255,255,0.9); z-index: 20; align-items: center; justify-content: center; text-align: center; }
-        .game-overlay.show { display: flex; }
-        .tb-menu { margin-left: auto; }
-        .btn-back {
-            font-family: 'Fredoka One', cursive;
-            font-size: 14px;
-            background: white;
-            border: 2px solid var(--violet);
-            border-radius: 999px;
-            padding: 6px 14px;
-            text-decoration: none;
-            color: var(--violet);
-            transition: all 0.2s ease;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .btn-back:hover {
-            background: var(--violet);
-            color: white;
-            transform: translateY(-2px);
-        }
-        /* Added styles for HUD items */
-        .tb-stats {
-            display: flex;
-            gap: 20px;
-            align-items: center;
-        }
-        .tb-stats > div {
-            background: #f5f5f5;
-            padding: 4px 12px;
-            border-radius: 20px;
-            font-size: 14px;
-            font-weight: bold;
-        }
-        .tb-stats span:first-child {
-            font-weight: normal;
-            margin-right: 5px;
-        }
-    </style>
+
+    <!-- Three.js + GSAP -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r134/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+
+    <link rel="stylesheet" href="./tower_blocks.css">
 </head>
 <body>
-   <div class="topbar">
-    <div class="tb-logo">YOPY</div>
-    <div class="tb-stats">
-        <div class="tb-score"><span>Score</span><span id="tb-score">0</span></div>
-        <div class="tb-blocks"><span>Blocs</span><span id="hud-blocks">0</span></div>
-        <div class="tb-timer"><span>Temps</span><span id="hud-timer">0s</span></div>
-    </div>
-    <div class="tb-buddy">
-        <span><?= $nickname ?></span>
-        <div class="buddy-av" id="buddy-av">😊</div>
-    </div>
-    <div class="tb-menu">
-        <a href="../game-menu/menu.php" class="btn-back">← Menu</a>
-    </div>
-</div>
 
-    <div id="screen-difficulty">
-        <h1>Tower Blocks</h1>
-        <p>Stack blocks as high as you can! Click or tap at the right moment.</p>
-        <div class="difficulty-cards">
-            <div class="diff-card selected" data-diff="easy" onclick="selectDiff(this,'easy')">
-                <div class="diff-icon">🌟</div>
-                <div class="diff-name">Easy</div>
-                <div class="diff-info">Vitesse normale<br>×10 pts / bloc</div>
-                <div class="diff-badge">×10</div>
-            </div>
-            <div class="diff-card" data-diff="medium" onclick="selectDiff(this,'medium')">
-                <div class="diff-icon">🔥</div>
-                <div class="diff-name">Medium</div>
-                <div class="diff-info">Vitesse rapide<br>×20 pts / bloc</div>
-                <div class="diff-badge">×20</div>
-            </div>
-            <div class="diff-card" data-diff="hard" onclick="selectDiff(this,'hard')">
-                <div class="diff-icon">💎</div>
-                <div class="diff-name">Hard</div>
-                <div class="diff-info">Vitesse très rapide<br>×40 pts / bloc</div>
-                <div class="diff-badge">×40</div>
-            </div>
-        </div>
-        <button class="btn-start" onclick="startGame()">Jouer</button>
-    </div>
 
-    <div id="container" style="display:none;">
-        <div id="game"></div>
-        <div id="score">0</div>
-        <div id="instructions">Cliquez ou appuyez sur espace pour poser le bloc</div>
-        
-        <div class="ctrl-btns">
-            <button class="ctrl-btn" onclick="resetGame()">🔄 Recommencer</button>
-            <button class="ctrl-btn" onclick="backToMenu()">🏠 Changer taille</button>
-        </div>
 
-        <div class="game-overlay" id="game-overlay">
-            <div class="content">
-                <h2>Partie terminée</h2>
-                <p id="final-score-msg">Vous avez posé 0 blocs !<br>Score : 0</p>
-                <p id="final-time-msg">Temps : 0s</p>
-                <button class="ctrl-btn" onclick="restartGame()">Rejouer</button>
-                <button class="ctrl-btn" onclick="backToMenu()">Menu</button>
-            </div>
-        </div>
-    </div>
+<?php include 'partials/topbar.php'; ?>
+<canvas id="particles"></canvas>
+<?php include 'partials/difficulty-screen.php'; ?>
+<?php include 'partials/game-screen.php'; ?>
+<?php include 'partials/result_overlay.php'; ?>
 
-    <div class="debug-toast" id="debug-toast"></div>
-    <div class="submitting-badge" id="submitting-badge">⏳ Enregistrement…</div>
+<div class="submitting-badge" id="submitting-badge">⏳ Saving score…</div>
 
+<!-- PHP → JS bridge -->
+<script>
+    window.GAME_ID    = 'tower_blocks';
+    window.SESSION_ID = '<?= $sessionId ?>';
+    window.BUDDY_ID   = '<?= $buddyId ?>';
+    window.NICKNAME   = '<?= $nickname ?>';
+</script>
     <script>
         // ==================== Constants & Setup ====================
         const GAME_ID    = 'tower_blocks';
