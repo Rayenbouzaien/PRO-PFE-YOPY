@@ -98,7 +98,7 @@
     <!-- ══ SUDOKU ══ -->
     <div class="game-card"
         style="--gc:#38BDF8;--gc-dark:#0c4a6e;--gc-rgb:56,189,248;--card-bg:linear-gradient(145deg,#020a18 0%,#0c2a4a 60%,#020a18 100%)"
-        data-href="../games/sudoku_pro.php" data-color-rgb="56,189,248">
+        data-href="../games/sudoku_pro/sudoku_pro.php" data-color-rgb="56,189,248">
         <div class="card-bg-solid"></div>
         <div class="card-rarity-bar"></div>
         <svg class="card-pattern" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
@@ -146,7 +146,7 @@
             </div>
             <p class="card-game-name">Sudoku</p>
             <p class="card-game-desc">Fill the grid — every row, column and box 1–9 🎯</p>
-            <button class="play-btn" onclick="launchGame('../games/sudoku_pro.php','#0c4a6e')">▶ Play Now</button>
+            <button class="play-btn" onclick="launchGame('../games/sudoku_pro/sudoku_pro.php','#0c4a6e')">▶ Play Now</button>
         </div>
     </div>
 
@@ -472,7 +472,7 @@
     <!-- ══ SPELLING BEE ══ -->
     <div class="game-card"
         style="--gc:#f59e0b;--gc-dark:#78350f;--card-bg:linear-gradient(145deg,#1c1003 0%,#451a03 60%,#1c1003 100%)"
-        data-href="../games/spelling_bee.php"
+        data-href="../games/spelling_bee/spelling_bee.php"
         data-color-rgb="245,158,11">
 
         <div class="card-bg-solid"></div>
@@ -531,7 +531,7 @@
             </div>
             <p class="card-game-name">Spelling Bee</p>
             <p class="card-game-desc">Hear the word, spell it right!&nbsp;&#128226;</p>
-            <button class="play-btn" onclick="launchGame('../games/spelling_bee.php','#78350f')">
+            <button class="play-btn" onclick="launchGame('../games/spelling_bee/spelling_bee.php','#78350f')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
