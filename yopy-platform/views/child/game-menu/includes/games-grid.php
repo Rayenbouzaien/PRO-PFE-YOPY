@@ -540,7 +540,7 @@
     <!-- ══ TETRIS ══ -->
     <div class="game-card"
         style="--gc:#a855f7;--gc-dark:#3b0764;--card-bg:linear-gradient(145deg,#0d0d1a 0%,#1e0a3c 60%,#0d0d1a 100%)"
-        data-href="../games/tetris_block.php"
+        data-href="../games/tetris_block/tetris_block.php"
         data-color-rgb="168,85,247">
 
         <div class="card-bg-solid"></div>
@@ -600,7 +600,7 @@
             </div>
             <p class="card-game-name">Tetris</p>
             <p class="card-game-desc">Stack blocks, clear lines, level up!&nbsp;&#129148;</p>
-            <button class="play-btn" onclick="launchGame('../games/tetris_block.php','#3b0764')">
+            <button class="play-btn" onclick="launchGame('../games/tetris_block/tetris_block.php','#3b0764')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
@@ -809,7 +809,7 @@
     <!-- ══ SYNONYM CHALLENGE ══ -->
     <div class="game-card"
         style="--gc:#4AACFF;--gc-dark:#1e3a8a;--card-bg:linear-gradient(145deg,#08131f 0%,#0e2d4a 60%,#08131f 100%)"
-        data-href="../games/synonym_challenge.php"
+        data-href="../games/synonym_challenge/synonym_challenge.php"
         data-color-rgb="74,172,255">
 
         <div class="card-bg-solid"></div>
@@ -856,7 +856,7 @@
             </div>
             <p class="card-game-name">Synonym Challenge</p>
             <p class="card-game-desc">Match the meanings to win! High-speed vocabulary training.</p>
-            <button class="play-btn" onclick="launchGame('../games/synonym_challenge.php','#1e3a8a')">▶ Play Now</button>
+            <button class="play-btn" onclick="launchGame('../games/synonym_challenge/synonym_challenge.php','#1e3a8a')">▶ Play Now</button>
         </div>
     </div>
 
