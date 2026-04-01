@@ -153,7 +153,7 @@
     <!-- ══ TIC-TAC-TOE ══ -->
     <div class="game-card"
         style="--gc:#F472B6;--gc-dark:#831843;--card-bg:linear-gradient(145deg,#1a0514 0%,#3b0a28 60%,#1a0514 100%)"
-        data-href="../games/tic_tac_toe.php"
+        data-href="../games/tic_tac_toe/tic_tac_toe.php"
         data-color-rgb="244,114,182">
 
         <div class="card-bg-solid"></div>
@@ -201,7 +201,7 @@
             </div>
             <p class="card-game-name">Tic-Tac-Toe</p>
             <p class="card-game-desc">Beat the bot — 3 in a row wins!&nbsp;&#10060;&#11093;</p>
-            <button class="play-btn" onclick="launchGame('../games/tic_tac_toe.php','#831843')">
+            <button class="play-btn" onclick="launchGame('../games/tic_tac_toe/tic_tac_toe.php','#831843')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
@@ -210,7 +210,7 @@
     <!-- ══ WHACK-A-MOLE ══ -->
     <div class="game-card"
         style="--gc:#4ade80;--gc-dark:#14532d;--card-bg:linear-gradient(145deg,#052e16 0%,#166534 60%,#052e16 100%)"
-        data-href="../games/whack_a_mole.php"
+        data-href="../games/whack_a_mole/whack_a_mole.php"
         data-color-rgb="74,222,128">
 
         <div class="card-bg-solid"></div>
@@ -269,7 +269,7 @@
             </div>
             <p class="card-game-name">Whack-a-Mole</p>
             <p class="card-game-desc">Whack the moles, dodge the bombs!&nbsp;&#128062;</p>
-            <button class="play-btn" onclick="launchGame('../games/whack_a_mole.php','#166534')">
+            <button class="play-btn" onclick="launchGame('../games/whack_a_mole/whack_a_mole.php','#166534')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
@@ -410,7 +410,7 @@
     <!-- ══ WORD SCRAMBLE ══ -->
     <div class="game-card"
         style="--gc:#f59e0b;--gc-dark:#78350f;--card-bg:linear-gradient(145deg,#1c0f03 0%,#451a03 60%,#1c0f03 100%)"
-        data-href="../games/word_scramble.php"
+        data-href="../games/word_scramble/word_scramble.php"
         data-color-rgb="245,158,11">
 
         <div class="card-bg-solid"></div>
@@ -463,7 +463,7 @@
             </div>
             <p class="card-game-name">Word Scramble</p>
             <p class="card-game-desc">Unscramble the letters before time runs out!&nbsp;&#128224;</p>
-            <button class="play-btn" onclick="launchGame('../games/word_scramble.php','#78350f')">
+            <button class="play-btn" onclick="launchGame('../games/word_scramble/word_scramble.php','#78350f')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
@@ -677,7 +677,7 @@
     <!-- ══ TILE PUZZLE ══ -->
     <div class="game-card"
         style="--gc:#9D3FFF;--gc-dark:#3b0764;--card-bg:linear-gradient(145deg,#0d0320 0%,#1e0a3c 60%,#0d0320 100%)"
-        data-href="../games/tile_puzzle.php"
+        data-href="../games/tile_puzzle/tile_puzzle.php"
         data-color-rgb="157,63,255">
 
         <div class="card-bg-solid"></div>
@@ -735,7 +735,7 @@
             </div>
             <p class="card-game-name">Tile Puzzle</p>
             <p class="card-game-desc">Slide tiles to solve — A* hints when stuck!&nbsp;&#129513;</p>
-            <button class="play-btn" onclick="launchGame('../games/tile_puzzle.php','#3b0764')">
+            <button class="play-btn" onclick="launchGame('../games/tile_puzzle/tile_puzzle.php','#3b0764')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
@@ -863,7 +863,7 @@
     <!-- ══ TOWER BLOCKS ══ -->
     <div class="game-card"
         style="--gc:#4AACFF;--gc-dark:#1e3a8a;--card-bg:linear-gradient(145deg,#08131f 0%,#0e2d4a 60%,#08131f 100%)"
-        data-href="../games/tower_blocks.php"
+        data-href="../games/tower_blocks/tower_blocks.php"
         data-color-rgb="74,172,255">
 
         <div class="card-bg-solid"></div>
@@ -913,7 +913,7 @@
             </div>
             <p class="card-game-name">Tower Blocks</p>
             <p class="card-game-desc">Stack blocks as high as you can! Click or tap at the right moment.</p>
-            <button class="play-btn" onclick="launchGame('../games/tower_blocks.php','#1e3a8a')">▶ Play Now</button>
+            <button class="play-btn" onclick="launchGame('../games/tower_blocks/tower_blocks.php','#1e3a8a')">▶ Play Now</button>
         </div>
     </div>
 

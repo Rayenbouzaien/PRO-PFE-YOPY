@@ -1,322 +1,122 @@
-<?php
-// views/child/games/tile_puzzle.php
-// YOPY Tile Puzzle (Sliding 15-Puzzle) | Category: Cognitive / Strategy
-// A* algorithm for optimal hint hints
-// SRS: REQ-13, REQ-14, REQ-15, REQ-18 | BR-05, BR-06, BR-07, BR-08
-session_start();
-if (!isset($_SESSION['user_id']) || ($_SESSION['chosen_mode'] ?? '') !== 'child') {
-    header('Location: ../../../views/auth/login.php'); exit;
-}
-$nickname  = htmlspecialchars($_SESSION['username']  ?? 'Explorer');
-$buddyId   = htmlspecialchars($_SESSION['chosen_character']['id'] ?? 'joy');
-$sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
-?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <title>YOPY — Tile Puzzle</title>
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&family=Oxanium:wght@700;800&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --rose:   #FFB0D0; --rose-d: #e8789e;
-            --violet: #9D3FFF; --mint: #4ECDC4;
-            --yellow: #FFD700; --sky: #4AACFF;
-            --bg:     #fff5f8; --shadow: 0 8px 24px rgba(232,120,158,.22);
-            --amber:  #f59e0b;
-        }
-        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: 'Nunito', sans-serif; background: var(--bg); min-height: 100vh; overflow-x: hidden; }
-        #particles { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
 
-        /* ── Topbar ── */
-        .topbar {
-            display: flex; align-items: center; justify-content: space-between;
-            padding: 12px 24px; background: white;
-            box-shadow: 0 2px 12px rgba(255,176,208,.3);
-            position: sticky; top: 0; z-index: 100;
-        }
-        .topbar-logo {
-            font-family: 'Fredoka One', cursive; font-size: 26px;
-            background: linear-gradient(135deg, var(--violet), #F000F5);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-        }
-        .topbar-center { display: flex; gap: 10px; }
-        .hud-pill {
-            background: #fdf5ff; border-radius: 999px; padding: 5px 14px;
-            font-family: 'Fredoka One', cursive; font-size: 16px; color: var(--violet);
-            display: flex; align-items: center; gap: 4px;
-        }
-        .hud-pill span { font-family: 'Nunito', sans-serif; font-size: 10px; color: #aaa; }
-        .hud-pill.timer { color: #f59e0b; }
-        .hud-pill.timer.urgent { color: #ef4444; animation: tick .5s ease infinite alternate; }
-        @keyframes tick { from{transform:scale(1)} to{transform:scale(1.08)} }
-        .topbar-right { display: flex; align-items: center; gap: 10px; }
-        .topbar-buddy { display: flex; align-items: center; gap: 7px; font-size: 12px; color: #888; }
-        .buddy-avatar {
-            width: 36px; height: 36px; border-radius: 50%; background: var(--rose);
-            display: flex; align-items: center; justify-content: center; font-size: 18px;
-            animation: float 3s ease-in-out infinite;
-        }
-        .btn-back {
-            font-family: 'Fredoka One', cursive; font-size: 12px;
-            background: white; color: var(--violet); border: 2px solid var(--violet);
-            border-radius: 999px; padding: 5px 14px; cursor: pointer;
-            text-decoration: none; transition: all .2s;
-        }
-        .btn-back:hover { background: #fdf5ff; }
-
-        /* ── Difficulty screen ── */
-        #screen-difficulty {
-            display: flex; flex-direction: column; align-items: center;
-            justify-content: center; min-height: calc(100vh - 66px);
-            position: relative; z-index: 1; gap: 22px; padding: 20px;
-        }
-        #screen-difficulty h1 { font-family: 'Fredoka One', cursive; font-size: 40px; color: var(--rose-d); }
-        #screen-difficulty p  { font-size: 14px; color: #888; text-align: center; max-width: 380px; }
-        .difficulty-cards { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; }
-        .diff-card {
-            background: white; border-radius: 18px; padding: 24px 20px; text-align: center;
-            box-shadow: var(--shadow); cursor: pointer; border: 3px solid transparent;
-            transition: all .25s; min-width: 140px;
-        }
-        .diff-card:hover  { transform: translateY(-6px); border-color: var(--rose); }
-        .diff-card.selected { border-color: var(--violet); background: #fdf5ff; }
-        .diff-card .diff-icon  { font-size: 34px; margin-bottom: 6px; }
-        .diff-card .diff-name  { font-family: 'Fredoka One', cursive; font-size: 19px; color: var(--rose-d); margin-bottom: 4px; }
-        .diff-card .diff-info  { font-size: 11px; color: #999; line-height: 1.5; }
-        .diff-card .diff-badge { margin-top: 7px; padding: 3px 10px; background: var(--rose); border-radius: 999px; font-size: 10px; color: white; font-weight: 700; }
-        .btn-start {
-            font-family: 'Fredoka One', cursive; font-size: 20px;
-            background: linear-gradient(135deg, var(--rose), var(--rose-d));
-            color: white; border: none; border-radius: 999px;
-            padding: 13px 46px; cursor: pointer;
-            box-shadow: 0 6px 20px rgba(255,176,208,.5); transition: all .2s;
-        }
-        .btn-start:hover { transform: translateY(-3px); }
-
-        /* ── Game screen ── */
-        #screen-game {
-            display: none; flex-direction: column; align-items: center;
-            padding: 16px 16px 32px; position: relative; z-index: 1; gap: 16px;
-        }
-
-        /* ── Puzzle board ── */
-        #puzzle-board {
-            display: grid;
-            gap: 6px;
-            background: rgba(157,63,255,.08);
-            padding: 10px;
-            border-radius: 18px;
-            box-shadow: var(--shadow), 0 0 0 2px rgba(157,63,255,.12);
-            touch-action: none;
-        }
-
-        .tile {
-            border-radius: 12px;
-            display: flex; align-items: center; justify-content: center;
-            font-family: 'Oxanium', sans-serif; font-weight: 800;
-            cursor: pointer; user-select: none;
-            position: relative; overflow: hidden;
-            transition: transform .15s cubic-bezier(.34,1.56,.64,1), box-shadow .15s;
-            -webkit-tap-highlight-color: transparent;
-        }
-        .tile:not(.empty):hover { transform: scale(1.06); box-shadow: 0 6px 20px rgba(157,63,255,.3); }
-        .tile:not(.empty):active { transform: scale(.95); }
-        .tile.empty { background: rgba(157,63,255,.06); cursor: default; box-shadow: none; }
-        .tile.hint-tile-1 {
-            box-shadow: 0 0 0 3px var(--amber), 0 6px 20px rgba(245,158,11,.5) !important;
-            animation: hint-pulse .7s ease infinite alternate;
-        }
-        .tile.hint-tile-2 {
-            box-shadow: 0 0 0 3px var(--sky), 0 6px 16px rgba(74,172,255,.4) !important;
-        }
-        .tile.hint-tile-3 {
-            box-shadow: 0 0 0 3px var(--mint), 0 6px 12px rgba(78,205,196,.3) !important;
-            opacity: .85;
-        }
-        /* Highlight for movable tiles (adjacent to blank) */
-        .tile.movable {
-            outline: 3px solid #22c55e;
-            box-shadow: 0 0 0 2px #22c55e80, 0 4px 12px rgba(34,197,94,.3);
-            transform: scale(1.02);
-        }
-        .hint-step-badge {
-            position: absolute; top: 4px; right: 5px;
-            width: 17px; height: 17px; border-radius: 50%;
-            background: rgba(255,255,255,.92);
-            font-family: 'Fredoka One', cursive; font-size: 11px;
-            display: flex; align-items: center; justify-content: center;
-            color: #333; box-shadow: 0 1px 4px rgba(0,0,0,.25); z-index: 2;
-            pointer-events: none;
-        }
-        @keyframes hint-pulse { from{transform:scale(1)} to{transform:scale(1.08)} }
-        .tile.solved-flash {
-            animation: tile-solved .4s ease;
-        }
-        @keyframes tile-solved { 0%{transform:scale(1)} 50%{transform:scale(1.12)} 100%{transform:scale(1)} }
-
-        /* ── Tile number ── */
-        .tile-num {
-            position: absolute; inset: 0;
-            display: flex; align-items: center; justify-content: center;
-            color: white; text-shadow: 0 1px 4px rgba(0,0,0,.35);
-            pointer-events: none;
-        }
-
-        /* ── Hint badge ── */
-        #hint-msg {
-            font-size: 13px; color: var(--amber); text-align: center;
-            min-height: 20px; font-family: 'Nunito', sans-serif; font-weight: 700;
-        }
-
-        /* ── Controls ── */
-        .ctrl-btns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-        .ctrl-btn {
-            font-family: 'Fredoka One', cursive; font-size: 15px; border: none;
-            border-radius: 999px; padding: 9px 22px; cursor: pointer; transition: all .2s;
-        }
-        .ctrl-btn.primary { background: linear-gradient(135deg, var(--rose), var(--rose-d)); color: white; box-shadow: 0 4px 14px rgba(255,176,208,.4); }
-        .ctrl-btn.primary:hover { transform: translateY(-2px); }
-        .ctrl-btn.hint { background: linear-gradient(135deg, var(--amber), #d97706); color: white; box-shadow: 0 4px 14px rgba(245,158,11,.35); }
-        .ctrl-btn.hint:hover { transform: translateY(-2px); }
-        .ctrl-btn.hint:disabled { opacity: .4; pointer-events: none; }
-        .ctrl-btn.undo { background: linear-gradient(135deg, var(--mint), #0d9488); color: white; box-shadow: 0 4px 14px rgba(78,205,196,.35); }
-        .ctrl-btn.undo:hover { transform: translateY(-2px); }
-        .ctrl-btn.secondary { background: white; color: var(--violet); border: 2px solid var(--violet); }
-        .ctrl-btn.secondary:hover { background: #fdf5ff; }
-
-        /* ── A* status ── */
-        #astar-status {
-            font-size: 11px; color: #bbb; text-align: center; min-height: 16px;
-        }
-
-        /* ── Result overlay ── */
-        #result-overlay {
-            display: none; position: fixed; inset: 0;
-            background: rgba(255,240,246,.93); backdrop-filter: blur(10px);
-            z-index: 200; flex-direction: column;
-            align-items: center; justify-content: center; gap: 16px;
-            text-align: center; padding: 24px;
-        }
-        #result-overlay.show { display: flex; }
-        .result-emoji  { font-size: 68px; animation: bounce .6s ease; }
-        .result-title  { font-family: 'Fredoka One', cursive; font-size: 42px; color: var(--rose-d); }
-        .result-score  { font-family: 'Fredoka One', cursive; font-size: 30px; color: var(--violet); }
-        .result-detail { font-size: 14px; color: #999; }
-        .result-btns   { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 4px; }
-        .btn-play-again {
-            font-family: 'Fredoka One', cursive; font-size: 17px;
-            background: linear-gradient(135deg, var(--rose), var(--rose-d));
-            color: white; border: none; border-radius: 999px;
-            padding: 12px 34px; cursor: pointer;
-            box-shadow: 0 6px 18px rgba(255,176,208,.5); transition: all .2s;
-        }
-        .btn-play-again:hover { transform: translateY(-3px); }
-        .btn-menu-out {
-            font-family: 'Fredoka One', cursive; font-size: 17px;
-            background: white; color: var(--violet); border: 2px solid var(--violet);
-            border-radius: 999px; padding: 12px 34px; cursor: pointer; transition: all .2s;
-        }
-        .btn-menu-out:hover { background: #fdf5ff; }
-        .submitting-badge {
-            display: none; position: fixed; bottom: 16px; right: 16px;
-            background: white; border-radius: 12px; padding: 10px 16px;
-            box-shadow: 0 4px 20px rgba(0,0,0,.08); font-size: 13px; color: #888; z-index: 300;
-        }
-        .submitting-badge.show { display: block; }
-
-        @keyframes float  { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-6px)} }
-        @keyframes bounce { 0%{transform:scale(.5)} 70%{transform:scale(1.1)} 100%{transform:scale(1)} }
-        @keyframes wufff  { 0%{clip-path:circle(0% at 50% 50%);opacity:0} 100%{clip-path:circle(150% at 50% 50%);opacity:1} }
-        .wufff-enter { animation: wufff .45s cubic-bezier(.4,0,.2,1) forwards; }
-        @media (prefers-reduced-motion: reduce) { .wufff-enter, .buddy-avatar { animation: none; } }
-    </style>
-</head>
-<body>
-<canvas id="particles"></canvas>
-
-<!-- ── Topbar ── -->
-<div class="topbar">
-    <div class="topbar-logo">YOPY</div>
-    <div class="topbar-center">
-        <div class="hud-pill timer" id="timer-pill"><span>⏱</span><span id="hud-timer">0s</span></div>
-        <div class="hud-pill"><span>Moves</span><span id="hud-moves">0</span></div>
-        <div class="hud-pill"><span>Score</span><span id="hud-score">0</span></div>
-    </div>
-    <div class="topbar-right">
-        <div class="topbar-buddy">
-            <span><?= $nickname ?></span>
-            <div class="buddy-avatar" id="buddy-avatar">😊</div>
-        </div>
-        <a href="../game-menu/menu.php" class="btn-back">← Menu</a>
-    </div>
-</div>
-
-<!-- ── Difficulty selector ── -->
-<div id="screen-difficulty">
-    <h1>Tile Puzzle</h1>
-    <p>Slide tiles into order — use 💡 A* hints when stuck!</p>
-    <div class="difficulty-cards">
-        <div class="diff-card selected" data-diff="easy" onclick="selectDiff(this,'easy')">
-            <div class="diff-icon">🌟</div>
-            <div class="diff-name">Easy</div>
-            <div class="diff-info">3×3 grid<br>8 tiles</div>
-            <div class="diff-badge">×10 pts</div>
-        </div>
-        <div class="diff-card" data-diff="medium" onclick="selectDiff(this,'medium')">
-            <div class="diff-icon">🔥</div>
-            <div class="diff-name">Medium</div>
-            <div class="diff-info">4×4 grid<br>15 tiles</div>
-            <div class="diff-badge">×20 pts</div>
-        </div>
-        <div class="diff-card" data-diff="hard" onclick="selectDiff(this,'hard')">
-            <div class="diff-icon">💎</div>
-            <div class="diff-name">Hard</div>
-            <div class="diff-info">5×5 grid<br>24 tiles</div>
-            <div class="diff-badge">×40 pts</div>
-        </div>
-    </div>
-    <button class="btn-start" onclick="startGame()">Play!</button>
-</div>
-
-<!-- ── Game screen ── -->
-<div id="screen-game">
-    <div id="puzzle-board"></div>
-    <div id="hint-msg"></div>
-    <div id="astar-status"></div>
-    <div class="ctrl-btns">
-        <button class="ctrl-btn hint"      id="hint-btn" onclick="requestHint()">💡 A* Hint</button>
-        <button class="ctrl-btn undo"      id="undo-btn" onclick="undoMove()">↩ Undo</button>
-        <button class="ctrl-btn primary"   onclick="newPuzzle()">🔀 New Puzzle</button>
-        <button class="ctrl-btn secondary" onclick="resetToMenu()">Change Size</button>
-    </div>
-</div>
-
-<!-- ── Result overlay ── -->
-<div id="result-overlay">
-    <div class="result-emoji" id="result-emoji">🎉</div>
-    <div class="result-title" id="result-title">Solved!</div>
-    <div class="result-score" id="result-score-display">Score: 0</div>
-    <div class="result-detail" id="result-detail"></div>
-    <div class="result-btns">
-        <button class="btn-play-again" onclick="newPuzzle()">New Puzzle</button>
-        <button class="btn-play-again" onclick="resetToMenu()" style="background:linear-gradient(135deg,var(--mint),#0d9488)">Change Size</button>
-        <button class="btn-menu-out"   onclick="goMenu()">Menu</button>
-    </div>
-</div>
-<div class="submitting-badge" id="submitting-badge">⏳ Saving…</div>
-
-<script src="../../../public/js/games/BehaviorCollector.js"></script>
-<script src="../../../public/js/games/GameEngine.js"></script>
-<script>
 // ── PHP values ──
-const GAME_ID    = 'tile_puzzle';
-const SESSION_ID = '<?= $sessionId ?>';
-const BUDDY_ID   = '<?= $buddyId ?>';
-const BUDDY_EMOJIS = {joy:'😊',sadness:'😢',anger:'😠',disgust:'🤢',fear:'😨',anxiety:'😰'};
-document.getElementById('buddy-avatar').textContent = BUDDY_EMOJIS[BUDDY_ID]||'😊';
+
+const BIG = {
+joy:`<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg"><g>
+<ellipse cx="90" cy="30" rx="46" ry="24" fill="#38BDF8"/>
+<polygon points="70,20 80,2 93,22" fill="#38BDF8"/>
+<polygon points="90,16 102,0 112,20" fill="#60CAFF"/>
+<polygon points="50,26 58,6 72,26" fill="#29A8E0"/>
+<polygon points="110,22 118,4 130,26" fill="#60CAFF"/>
+<ellipse cx="90" cy="120" rx="62" ry="66" fill="#FDE68A"/>
+<ellipse cx="40" cy="134" rx="20" ry="12" fill="rgba(251,146,60,.3)"/>
+<ellipse cx="140" cy="134" rx="20" ry="12" fill="rgba(251,146,60,.3)"/>
+<ellipse cx="66" cy="112" rx="20" ry="22" fill="white"/>
+<circle cx="66" cy="115" r="13" fill="#38BDF8"/>
+<circle cx="66" cy="115" r="7.5" fill="#1E3A5F"/>
+<circle cx="70" cy="110" r="3.5" fill="white"/>
+<ellipse cx="114" cy="112" rx="20" ry="22" fill="white"/>
+<circle cx="114" cy="115" r="13" fill="#38BDF8"/>
+<circle cx="114" cy="115" r="7.5" fill="#1E3A5F"/>
+<circle cx="118" cy="110" r="3.5" fill="white"/>
+<path d="M52 148 Q90 180 128 148" stroke="#B45309" stroke-width="6" fill="none" stroke-linecap="round"/>
+<rect x="74" y="148" width="13" height="12" rx="3.5" fill="white"/>
+<rect x="90" y="148" width="13" height="12" rx="3.5" fill="white"/>
+<rect x="106" y="148" width="10" height="12" rx="3.5" fill="white"/>
+</g></svg>`,
+sadness:`<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg"><g>
+<ellipse cx="90" cy="46" rx="54" ry="38" fill="#2563EB"/>
+<ellipse cx="50" cy="72" rx="18" ry="32" fill="#1D4ED8"/>
+<ellipse cx="90" cy="126" rx="52" ry="60" fill="#93C5FD"/>
+<ellipse cx="66" cy="118" rx="15" ry="18" fill="white"/>
+<circle cx="66" cy="121" r="11" fill="#2563EB"/>
+<circle cx="66" cy="121" r="6" fill="#1E3A8A"/>
+<circle cx="70" cy="116" r="3" fill="white"/>
+<ellipse cx="114" cy="118" rx="15" ry="18" fill="white"/>
+<circle cx="114" cy="121" r="11" fill="#2563EB"/>
+<circle cx="114" cy="121" r="6" fill="#1E3A8A"/>
+<circle cx="118" cy="116" r="3" fill="white"/>
+<path d="M60 156 Q90 144 120 156" stroke="#1D4ED8" stroke-width="5" fill="none" stroke-linecap="round"/>
+</g></svg>`,
+anger:`<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg"><g>
+<rect x="20" y="52" width="140" height="120" rx="20" fill="#DC2626"/>
+<ellipse cx="60" cy="114" rx="20" ry="16" fill="white"/>
+<circle cx="60" cy="114" r="11" fill="#7F1D1D"/>
+<circle cx="63" cy="110" r="5" fill="white"/>
+<ellipse cx="120" cy="114" rx="20" ry="16" fill="white"/>
+<circle cx="120" cy="114" r="11" fill="#7F1D1D"/>
+<circle cx="123" cy="110" r="5" fill="white"/>
+<rect x="46" y="144" width="88" height="22" rx="10" fill="#7F1D1D"/>
+<rect x="48" y="144" width="14" height="22" fill="white"/>
+<rect x="64" y="144" width="14" height="22" fill="white"/>
+<rect x="80" y="144" width="14" height="22" fill="white"/>
+<rect x="96" y="144" width="14" height="22" fill="white"/>
+</g></svg>`,
+disgust:`<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg"><g>
+<ellipse cx="90" cy="34" rx="54" ry="30" fill="#15803D"/>
+<ellipse cx="90" cy="120" rx="56" ry="62" fill="#4ADE80"/>
+<ellipse cx="64" cy="108" rx="22" ry="18" fill="white"/>
+<circle cx="64" cy="108" r="13" fill="#15803D"/>
+<circle cx="64" cy="108" r="7" fill="#052e16"/>
+<circle cx="68" cy="103" r="4" fill="white"/>
+<ellipse cx="116" cy="108" rx="22" ry="18" fill="white"/>
+<circle cx="116" cy="108" r="13" fill="#15803D"/>
+<circle cx="116" cy="108" r="7" fill="#052e16"/>
+<circle cx="120" cy="103" r="4" fill="white"/>
+<path d="M56 148 Q74 138 90 142 Q106 138 124 148" stroke="#14532D" stroke-width="5" fill="none" stroke-linecap="round"/>
+</g></svg>`,
+fear:`<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg"><g>
+<ellipse cx="90" cy="126" rx="48" ry="72" fill="#D8B4FE"/>
+<ellipse cx="60" cy="106" rx="26" ry="30" fill="white"/>
+<circle cx="60" cy="110" r="18" fill="#7E22CE"/>
+<circle cx="60" cy="110" r="9" fill="#1A0533"/>
+<circle cx="65" cy="103" r="5.5" fill="white"/>
+<ellipse cx="120" cy="106" rx="26" ry="30" fill="white"/>
+<circle cx="120" cy="110" r="18" fill="#7E22CE"/>
+<circle cx="120" cy="110" r="9" fill="#1A0533"/>
+<circle cx="125" cy="103" r="5.5" fill="white"/>
+<ellipse cx="90" cy="164" rx="18" ry="14" fill="#4C1D95"/>
+<ellipse cx="90" cy="162" rx="12" ry="10" fill="#1A0533"/>
+</g></svg>`,
+anxiety:`<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg"><g>
+<ellipse cx="90" cy="38" rx="58" ry="32" fill="#EA580C"/>
+<ellipse cx="90" cy="128" rx="58" ry="70" fill="#FDBA74"/>
+<circle cx="64" cy="118" r="20" fill="white"/>
+<circle cx="64" cy="118" r="11" fill="#431407"/>
+<circle cx="68" cy="112" r="3.5" fill="white"/>
+<circle cx="116" cy="118" r="20" fill="white"/>
+<circle cx="116" cy="118" r="11" fill="#431407"/>
+<circle cx="120" cy="112" r="3.5" fill="white"/>
+<path d="M48 156 Q68 166 90 156 Q112 166 132 156" stroke="#92400E" stroke-width="5" fill="none" stroke-linecap="round"/>
+</g></svg>`
+};
+
+const BUDDY_META = {
+    joy:     { color: '#FBBF24', rgb: '251,191,36'  },
+    sadness: { color: '#60A5FA', rgb: '96,165,250'  },
+    anger:   { color: '#F87171', rgb: '248,113,113' },
+    disgust: { color: '#4ADE80', rgb: '74,222,128'  },
+    fear:    { color: '#C084FC', rgb: '192,132,252' },
+    anxiety: { color: '#FB923C', rgb: '251,146,60'  }
+};
+
+function initBuddyAvatar() {
+    let buddy = null;
+    try {
+        const raw = sessionStorage.getItem('chosen_character');
+        if (raw) buddy = JSON.parse(raw);
+    } catch(e) {}
+    const id = (buddy && BIG[buddy.id]) ? buddy.id
+             : (BIG['<?= $buddyId ?>']  ? '<?= $buddyId ?>'
+             : 'joy');
+    const avatarEl = document.getElementById('buddy-avatar');
+    if (avatarEl) avatarEl.innerHTML = BIG[id];
+    const meta = BUDDY_META[id] || BUDDY_META.joy;
+    const style = document.getElementById('buddy-avatar').style;
+    style.borderColor = meta.color;
+    style.boxShadow   = `0 0 18px rgba(${meta.rgb}, 0.55), 0 0 6px rgba(${meta.rgb}, 0.3)`;
+}
+initBuddyAvatar();
 
 // ── State ──
 const STATE = {INIT:'INIT', PLAYING:'PLAYING', DONE:'DONE', SAVED:'SAVED'};
@@ -822,7 +622,7 @@ function resetToMenu() {
     gameState = STATE.INIT;
     stopTimer();
 }
-function goMenu() { window.location.href = '../game-menu/menu.php'; }
+function goMenu() { window.location.href = '../../game-menu/menu.php'; }
 
 // ── Particle canvas ──
 (function particles() {
@@ -850,6 +650,3 @@ function goMenu() { window.location.href = '../game-menu/menu.php'; }
     }
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) draw();
 })();
-</script>
-</body>
-</html>
