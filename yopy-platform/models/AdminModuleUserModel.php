@@ -18,7 +18,7 @@ class AdminModuleUserModel
     public function findAll(int $limit = 50, int $offset = 0): array
     {
         $stmt = $this->db->prepare(
-            'SELECT u.id, u.username AS name, u.email, u.plan, u.status, u.created_at,
+            'SELECT u.id, u.username AS name, u.email, u.plan, u.status, u.role, u.created_at,
                     COUNT(c.child_id) AS child_count
              FROM users u
              LEFT JOIN parents p ON p.user_id = u.id
@@ -52,7 +52,7 @@ class AdminModuleUserModel
 
     public function findById(int $id): ?array
     {
-        $stmt = $this->db->prepare('SELECT u.id, u.username AS name, u.email, u.plan, u.status FROM users u WHERE u.id = :id');
+        $stmt = $this->db->prepare('SELECT u.id, u.username AS name, u.email, u.plan, u.status, u.role FROM users u WHERE u.id = :id');
         $stmt->execute([':id' => $id]);
         return $stmt->fetch() ?: null;
     }

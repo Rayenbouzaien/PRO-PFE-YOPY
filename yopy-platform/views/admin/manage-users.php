@@ -67,13 +67,17 @@
 									</button>
 								</form>
 
-								<form method="POST" action="<?= $basePath ?>/admin.php?action=users.delete"
-											onsubmit="return confirm('Delete this user and all their data?');"
-											style="display:inline;">
-									<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>" />
-									<input type="hidden" name="id" value="<?= (int)$u['id'] ?>" />
-									<button type="submit" class="btn btn-danger btn-sm">Delete</button>
-								</form>
+								<?php if (($u['role'] ?? '') !== 'admin'): ?>
+									<form method="POST" action="<?= $basePath ?>/admin.php?action=users.delete"
+																	onsubmit="return confirm('Delete this user and all their data?');"
+																	style="display:inline;">
+										<input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>" />
+										<input type="hidden" name="id" value="<?= (int)$u['id'] ?>" />
+										<button type="submit" class="btn btn-danger btn-sm">Delete</button>
+									</form>
+								<?php else: ?>
+									<span class="badge badge-grey">Admin</span>
+								<?php endif; ?>
 							</div>
 						</td>
 					</tr>
