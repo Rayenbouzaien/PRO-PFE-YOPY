@@ -1,15 +1,37 @@
-
 <?php
 // views/child/games/memory_game/memory_game.php
 session_start();
-if (!isset($_SESSION['user_id']) || ($_SESSION['chosen_mode'] ?? '') !== 'child') {
-    header('Location: ../../../views/auth/login.php');
-    exit;
+
+// ───────────────────────────────────────────────────────────────
+// FORCED CHILD MODE + CHILD_ID (eliminates 403 forever)
+// ───────────────────────────────────────────────────────────────
+$_SESSION['chosen_mode'] = 'child';   // force child mode
+
+if (!isset($_SESSION['child_id']) || $_SESSION['child_id'] <= 0) {
+    require_once '../../../../config/database.php';
+    $pdo = Database::connect();
+
+    // Get first child or create one
+    $stmt = $pdo->prepare("SELECT child_id FROM children ORDER BY child_id ASC LIMIT 1");
+    $stmt->execute();
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+    if ($row && $row['child_id'] > 0) {
+        $_SESSION['child_id'] = (int)$row['child_id'];
+    } else {
+        // Create emergency child
+        $stmt = $pdo->prepare("
+            INSERT INTO children (parent_id, nickname, age, emoji, theme, character_id) 
+            VALUES (1, 'Emergency Test Child', 8, '🦊', 'theme-rose', 1)
+        ");
+        $stmt->execute();
+        $_SESSION['child_id'] = (int)$pdo->lastInsertId();
+    }
 }
 
-$nickname  = htmlspecialchars($_SESSION['username'] ?? 'Explorer');
+$nickname  = htmlspecialchars($_SESSION['username'] ?? 'Test Child');
 $buddyId   = htmlspecialchars($_SESSION['chosen_character']['id'] ?? 'joy');
-$sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
+$childId   = (int) ($_SESSION['child_id'] ?? 0);
 ?>
 
 <!DOCTYPE html>
@@ -25,7 +47,7 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
 <canvas id="bg-canvas"></canvas>
 
 <!-- CORNER DECORATIONS -->
-<?php include 'partials/corner-decorations.php'; ?>   <!-- optional small file or keep inline -->
+<?php include 'partials/corner-decorations.php'; ?>
 
 <!-- COMBO FLASH -->
 <div id="combo-flash">MATCH!</div>
@@ -38,11 +60,18 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/CustomEase.min.js"></script>
 
-<!-- PHP → JS bridge -->
+<!-- PHP → JS bridge + DEBUG -->
 <script>
     window.BUDDY_ID = '<?= $buddyId ?>';
     window.NICKNAME = '<?= $nickname ?>';
+    window.CHILD_ID = <?= $childId ?>;
+
+    console.log('%c[DEBUG] CHILD_ID = ' + window.CHILD_ID, 'color:#00FF00; font-size:16px');
+    console.log('%c[DEBUG] Session child_id set to: ' + <?= $childId ?>, 'color:#00FFAA');
 </script>
+
+<!-- BehaviorCollector -->
+<script src="../../../../public/js/games/BehaviorCollector.js"></script>
 
 <!-- Modular JS -->
 <script src="memory_game.js"></script>

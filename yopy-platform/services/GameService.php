@@ -93,4 +93,20 @@ class GameService
         $stmt->execute([':sid' => $sessionId]);
         return $stmt->fetchColumn() ?: 'easy';
     }
+    public static function saveBehavior(
+        PDO $pdo,
+        int $sessionId,
+        array $aggregated,
+        array $rawSignals
+    ): void {
+        $stmt = $pdo->prepare(
+            'INSERT INTO game_behaviors (session_id, signals, raw_signals)
+             VALUES (:sid, :signals, :raw_signals)'
+        );
+        $stmt->execute([
+            ':sid'         => $sessionId,
+            ':signals'     => json_encode($aggregated, JSON_UNESCAPED_UNICODE),
+            ':raw_signals' => json_encode($rawSignals, JSON_UNESCAPED_UNICODE),
+        ]);
+    }
 }

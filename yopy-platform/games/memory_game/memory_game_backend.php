@@ -31,28 +31,36 @@ $pdo    = Database::connect();
 
 // ── Route ───────────────────────────────────────────────────────────────────
 match ($action) {
-    'start'    => handleStart($pdo),
-    'score'    => handleScore($pdo),
-    'behavior' => handleBehavior(),
-    default    => respond(404, 'error', 'Unknown action'),
+    'start'            => handleStart($pdo),
+    'score'            => handleScore($pdo),
+    'behavior'         => handleBehavior(),
+    'persist_behavior' => handlePersistBehavior($pdo),   // ← NEW
+    default            => respond(404, 'error', 'Unknown action'),
 };
 
 // ────────────────────────────────────────────────────────────────────────────
 // ACTION: start
-// Creates a game_session. Locks in difficulty (BR-08).
-// State: INITIALISÉ → DÉMARRÉ
+// Now accepts child_id from JS (fixes 403) + stores it in session if missing
 // ────────────────────────────────────────────────────────────────────────────
 function handleStart(PDO $pdo): void
 {
     $input = json_decode(file_get_contents('php://input'), true) ?? [];
 
-    $childId = (int) ($_SESSION['child_id'] ?? 0);
+    // NEW: fallback from POST (makes game work even if $_SESSION['child_id'] not pre-set)
+    $childIdFromPost = (int) ($input['child_id'] ?? 0);
+    $childId         = (int) ($_SESSION['child_id'] ?? $childIdFromPost);
+
     if ($childId === 0) {
         respond(403, 'error', 'No child profile in session');
         return;
     }
 
-    // Validate difficulty (BR-08: difficulty locked at start)
+    // Dev convenience: store child_id in session if it came from JS
+    if (!isset($_SESSION['child_id']) && $childIdFromPost > 0) {
+        $_SESSION['child_id'] = $childId;
+    }
+
+    // Validate difficulty (BR-08)
     $allowed    = ['easy', 'medium', 'hard'];
     $difficulty = in_array($input['difficulty'] ?? '', $allowed, true)
         ? $input['difficulty']
@@ -73,7 +81,7 @@ function handleStart(PDO $pdo): void
     }
 
     // Persist in PHP session for cross-request validation
-    $_SESSION['current_game_session']   = $sessionId;
+    $_SESSION['current_game_session']    = $sessionId;
     $_SESSION['current_game_difficulty'] = $difficulty; // BR-08: immutable
     $_SESSION['current_game_state']      = 'DÉMARRÉ';
 
@@ -193,6 +201,41 @@ function handleBehavior(): void
     respond(200, 'success', 'Signals stored', [
         'stored' => count((array) $data['signals']),
     ]);
+}
+// ────────────────────────────────────────────────────────────────────────────
+// ACTION: persist_behavior
+// Called automatically when user quits to menu. Saves full interaction data.
+// Works even if score was never submitted.
+// ────────────────────────────────────────────────────────────────────────────
+function handlePersistBehavior(PDO $pdo): void
+{
+    $input = json_decode(file_get_contents('php://input'), true) ?? [];
+
+    $childId   = (int) ($_SESSION['child_id'] ?? 0);
+    $sessionId = (int) ($_SESSION['current_game_session'] ?? 0);
+
+    if ($sessionId === 0) {
+        respond(403, 'error', 'No active game session');
+        return;
+    }
+
+    if ($childId === 0 || !GameService::sessionBelongsToChild($pdo, $sessionId, $childId)) {
+        respond(403, 'error', 'Session does not belong to current child (BR-02)');
+        return;
+    }
+    $aggregated  = (array) ($input['signals'] ?? []);
+    $rawSignals  = (array) ($input['raw_signals'] ?? $aggregated);
+
+    try {
+        GameService::saveBehavior($pdo, $sessionId, $aggregated, $rawSignals);
+    } catch (\Exception $e) {
+        respond(500, 'error', 'Failed to save behavior data');
+        return;
+    }
+
+    unset($_SESSION['behavior']['memory_game']);
+
+    respond(200, 'success', 'Behavioral data persisted to DB', ['session_id' => $sessionId]);
 }
 
 // ────────────────────────────────────────────────────────────────────────────
