@@ -116,6 +116,19 @@ CREATE TABLE IF NOT EXISTS password_resets (
 	INDEX idx_password_resets_selector (selector)
 ) ENGINE=InnoDB;
 
+-- 9. Game Behaviors Table (NEW - raw + aggregated interaction data)
+CREATE TABLE IF NOT EXISTS game_behaviors (
+	behavior_id INT AUTO_INCREMENT PRIMARY KEY,
+	session_id INT NOT NULL,
+	signals JSON NOT NULL COMMENT 'Aggregated metrics (latency, error_rate, duration...)',
+	raw_signals JSON NULL COMMENT 'Full raw event log with timestamps - most effective data',
+	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+	CONSTRAINT fk_behaviors_session
+		FOREIGN KEY (session_id) REFERENCES game_sessions(session_id)
+		ON DELETE CASCADE,
+	INDEX idx_behaviors_session (session_id)
+) ENGINE=InnoDB;
+
 -- ── Backfill columns for existing databases ───────────────────────────────
 ALTER TABLE users
 	ADD COLUMN IF NOT EXISTS pin_hash VARCHAR(255) NULL,

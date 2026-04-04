@@ -166,6 +166,7 @@
             errors = 0,
             time = 0;
         let timer = null;
+        let collector = null;
 
         /* ─── BACKGROUND PARTICLES ─── */
         const canvas = document.getElementById('bg-canvas');
@@ -264,28 +265,50 @@
 
         /* ─── START GAME ─── */
         function startGame() {
-            const tl = gsap.timeline();
-            tl.to('#screen-difficulty', {
-                autoAlpha: 0,
-                y: -40,
-                duration: 0.5,
-                ease: 'power3.in',
-                onComplete: () => {
-                    document.getElementById('screen-difficulty').style.display = 'none';
-                    const gameScreen = document.getElementById('screen-game');
-                    gameScreen.style.display = 'flex';
-                    gsap.set(gameScreen, {
-                        autoAlpha: 1,
-                        y: 0
-                    });
-                    buildGrid();
-                    timer = setInterval(() => {
-                        time++;
-                        updateTime();
-                    }, 1000);
-                }
-            });
+    // ── PARALLEL: create session + init collector (now passes child_id) ──
+    const childId = window.CHILD_ID || 0;
+
+    fetch('../../../../games/memory_game/memory_game_backend.php?action=start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+            difficulty: difficulty,
+            child_id: childId                  // ← THIS FIXES THE 403
+        })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.status === 'success') {
+            console.log('%c[Behavior] Session created', 'color:#00F5FF');
+        } else {
+            console.warn('%c[Behavior] Start warning:', data.message, 'color:#FFAA00');
         }
+    })
+    .catch(() => {}); // offline still works
+
+    collector = new BehaviorCollector('memory_game');
+    collector.record('game_start', { difficulty: difficulty, ts: Date.now() });
+
+    // ── Original animation (100% unchanged) ──
+    const tl = gsap.timeline();
+    tl.to('#screen-difficulty', {
+        autoAlpha: 0,
+        y: -40,
+        duration: 0.5,
+        ease: 'power3.in',
+        onComplete: () => {
+            document.getElementById('screen-difficulty').style.display = 'none';
+            const gameScreen = document.getElementById('screen-game');
+            gameScreen.style.display = 'flex';
+            gsap.set(gameScreen, { autoAlpha: 1, y: 0 });
+            buildGrid();
+            timer = setInterval(() => {
+                time++;
+                updateTime();
+            }, 1000);
+        }
+    });
+}
 
         /* ─── BUILD GRID ─── */
         function buildGrid() {
@@ -333,6 +356,20 @@
             if (lock || card.classList.contains('flipped') || card.classList.contains('matched')) return;
             card.classList.add('flipped');
 
+            // ── PARALLEL behavior detection ──
+    if (collector) {
+        collector.record('card_click', { value: val, ts: Date.now() });
+    }
+
+    if (!first) {
+        first = { card, val };
+        return;
+    }
+
+    // Second flip → pair attempt
+    if (collector) {
+        collector.record('pair_attempt', { first: first.val, second: val, ts: Date.now() });
+    }
             if (!first) {
                 first = {
                     card,
@@ -342,6 +379,7 @@
             }
 
             if (first.val === val) {
+                if (collector) collector.record('match', { pair: val, ts: Date.now() });
                 /* MATCH */
                 card.classList.add('matched');
                 first.card.classList.add('matched');
@@ -361,6 +399,7 @@
                 first = null;
 
             } else {
+                if (collector) collector.record('mismatch', { first: first.val, second: val, ts: Date.now() });
                 /* WRONG */
                 errors++;
                 card.classList.add('wrong');
@@ -561,7 +600,16 @@
                 });
             }
         }
-
-        function goMenu() {
-            window.location.href = '../../game-menu/menu.php';
-        }
+// ── UPDATED goMenu (sends data to DB then quits) ──
+function goMenu() {
+    if (collector) {
+        collector.flush()
+            .then(() => {
+                console.log('%c[Behavior] Data saved to DB before menu', 'color:#00F5FF');
+                window.location.href = '../../game-menu/menu.php';
+            })
+            .catch(() => window.location.href = '../../game-menu/menu.php');
+    } else {
+        window.location.href = '../../game-menu/menu.php';
+    }
+}
