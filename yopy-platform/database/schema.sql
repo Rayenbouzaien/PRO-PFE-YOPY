@@ -129,6 +129,7 @@ CREATE TABLE password_resets (
     INDEX idx_password_resets_expires (expires_at)
 ) ENGINE=InnoDB COMMENT='Secure password reset tokens (NF-S2 compliance)';
 
+<<<<<<< Updated upstream
 -- ════════════════════════════════════════════════════════════════════════════
 -- IMPORTANT NOTES
 -- ════════════════════════════════════════════════════════════════════════════
@@ -151,3 +152,60 @@ CREATE TABLE password_resets (
 --   - HTTP 409 response if attempt detected
 --
 -- ════════════════════════════════════════════════════════════════════════════
+=======
+-- ── Backfill columns for existing databases ───────────────────────────────
+ALTER TABLE users
+	ADD COLUMN IF NOT EXISTS pin_hash VARCHAR(255) NULL,
+	ADD COLUMN IF NOT EXISTS plan ENUM('free','premium') NOT NULL DEFAULT 'free',
+	ADD COLUMN IF NOT EXISTS status ENUM('active','suspended') NOT NULL DEFAULT 'active',
+	ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP;
+
+ALTER TABLE characters
+	ADD COLUMN IF NOT EXISTS avatar_image VARCHAR(255) NULL,
+	ADD COLUMN IF NOT EXISTS trait VARCHAR(120) NOT NULL DEFAULT 'Full of Sunshine',
+	ADD COLUMN IF NOT EXISTS tagline VARCHAR(255) NOT NULL DEFAULT 'Let\'s make every moment magical! ✨',
+	ADD COLUMN IF NOT EXISTS color CHAR(7) NOT NULL DEFAULT '#9B59B6',
+	ADD COLUMN IF NOT EXISTS is_active TINYINT(1) NOT NULL DEFAULT 1,
+	ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+	ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP;
+
+ALTER TABLE children
+	ADD COLUMN IF NOT EXISTS emoji VARCHAR(8) DEFAULT '🦊',
+	ADD COLUMN IF NOT EXISTS theme VARCHAR(40) DEFAULT 'theme-rose',
+	ADD COLUMN IF NOT EXISTS character_id INT DEFAULT NULL,
+	ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+	ADD COLUMN IF NOT EXISTS updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP;
+
+SET FOREIGN_KEY_CHECKS = 1;
+
+-- Seed data (safe to run multiple times)
+INSERT IGNORE INTO characters (character_id, name, avatar_image, trait, tagline, color, is_active) VALUES
+  (1, 'Joyla',  'joy.png',   'Full of Sunshine',   'Let\'s make every moment magical! ✨',          '#FFD700', 1),
+  (2, 'Sparko', 'langer.png','Fierce & Fearless',  'Standing up for what\'s right — always! 🔥',   '#FF4422', 1),
+  (3, 'Ticky',  'lemo.png',  'Alert & Thoughtful', 'Being careful keeps us safe and smart! 🌀',     '#FF9500', 1),
+  (4, 'Binky',  'lilo.png',  'Brave at Heart',     'Even when scared, we grow stronger! 💜',        '#9B59B6', 1),
+  (5, 'Bluey',  'cry.png',   'Deep & Caring',      'Feelings matter — all of them! 💙',             '#4FC3F7', 1),
+  (6, 'Poppi',  'anx.png',   'Wildly Creative',    'When things get crazy — dance! 🎉',             '#FF6B6B', 1);
+
+INSERT IGNORE INTO users (id, username, email, password_hash, role, plan, status) VALUES
+  (1, 'YOPY Admin', 'admin@yopy.app',
+   '$2y$12$placeholder_change_this_before_going_live_xxxxxx',
+   'admin', 'premium', 'active');
+-- Add the missing columns for full management + locking
+ALTER TABLE games 
+    ADD COLUMN `path` VARCHAR(255) NOT NULL AFTER `description`,
+    ADD COLUMN `is_locked` TINYINT(1) NOT NULL DEFAULT 0 AFTER `path`;
+
+-- Seed ALL games from your games-grid.php (with correct paths)
+INSERT IGNORE INTO games (name, category, difficulty, description, path, is_locked) VALUES
+('Memory Match',        'Memory',    'Medium', 'Flip cards and find matching pairs.', '../games/memory_game/memory_game.php', 0),
+('Simon Says',          'Sequence',  'Easy',   'Watch the colour pattern and repeat it back ', '../games/simon_says/simon_says.php', 0),
+('Sudoku',              'Logic',     'Hard',   'Fill the grid — every row, column and box 1–9 🎯', '../games/sudoku_pro/sudoku_pro.php', 0),
+('Tic-Tac-Toe',         'Strategy',  'Easy',   'Beat the bot — 3 in a row wins! ❌⭕', '../games/tic_tac_toe/tic_tac_toe.php', 0),
+('Whack-a-Mole',        'Reaction',  'Medium', 'Whack the moles, dodge the bombs! ', '../games/whack_a_mole/whack_a_mole.php', 0),
+('Tile Puzzle',         'Puzzle',    'Medium', 'Slide tiles to solve — A* hints when stuck! ', '../games/tile_puzzle/tile_puzzle.php', 0),
+('Hangman Quest',       'Word',      'Medium', 'Guess the word letter by letter — use hints when stuck! ', '../games/hangman_quest.php', 0),
+('Synonym Challenge',   'English',   'Medium', 'Match the meanings to win! High-speed vocabulary training.', '../games/synonym_challenge/synonym_challenge.php', 0),
+('Tower Blocks',        'Reaction',  'Easy',   'Stack blocks as high as you can! Click or tap at the right moment.', '../games/tower_blocks/tower_blocks.php', 0),
+('Image Puzzle',        'Puzzle',    'Medium', 'Rebuild the scattered image pieces! ', '../games/image_puzzle/image_puzzle.php', 0);
+>>>>>>> Stashed changes

@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bubblegum+Sans&family=Quicksand:wght@500;600;700&family=Baloo+2:wght@700;800&display=swap" rel="stylesheet">
 <style>
+<<<<<<< Updated upstream
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html,body{width:100%;height:100%;overflow:hidden}
 body{font-family:'Quicksand',sans-serif;background:#0D0820;color:#fff;cursor:default}
@@ -44,11 +45,110 @@ body{font-family:'Quicksand',sans-serif;background:#0D0820;color:#fff;cursor:def
   -webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:tShift 6s linear infinite}
 @keyframes tShift{to{background-position:220% center}}
 .stage-sub{font-size:14px;font-weight:600;color:rgba(200,180,255,.6)}
+=======
+  /* ===== ORIGINAL STYLES + FINAL MOBILE FIX ===== */
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden}
+  body{
+    font-family:'Quicksand',sans-serif;
+    background:#0D0820;
+    color:#fff;
+    cursor:default;
+  }
+
+  /* NEW COSMIC BACKGROUND */
+  .cosmos, .stars { display: none; }
+  .anime-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    background: 
+      linear-gradient(125deg, rgba(10, 7, 24, 0.72), rgba(30, 20, 55, 0.78)),
+      url('https://images.pexels.com/photos/1252890/pexels-photo-1252890.jpeg?auto=compress&cs=tinysrgb&w=1600&h=900&dpr=2');
+    background-size: cover;
+    background-position: center 30%;
+    filter: brightness(0.85) saturate(1.1);
+  }
+  .floating-orb {
+    position: fixed;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,180,220,0.25), rgba(120,80,255,0.05));
+    filter: blur(60px);
+    pointer-events: none;
+    z-index: -1;
+    width: 400px;
+    height: 400px;
+  }
+  .orb1 { top: 10%; left: -8%; background: radial-gradient(circle, #ff9f7c40, #a855f720); }
+  .orb2 { bottom: 0%; right: -5%; width: 500px; height: 500px; background: radial-gradient(circle, #6a4eff30, #f0b3ff20); }
+  .orb3 { top: 40%; right: 25%; width: 320px; height: 320px; background: radial-gradient(circle, #ffcd6e30, #ff88b020); }
+
+  #magicCanvas {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.7;
+  }
+
+  /* TOPBAR */
+  .topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 200;
+    height: 58px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 28px;
+    background: rgba(13, 8, 32, 0.75);
+    backdrop-filter: blur(22px);
+    border-bottom: 1px solid rgba(180, 120, 255, 0.18);
+  }
+  .tb-logo {
+    font-family: 'Bubblegum Sans', cursive;
+    font-size: 22px;
+    letter-spacing: 1px;
+    background: linear-gradient(130deg, #C084FC, #F472B6, #FB923C);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .tb-center {
+    font-family: 'Baloo 2', cursive;
+    font-size: 16px;
+    font-weight: 800;
+    color: rgba(255,255,255,0.75);
+  }
+  .tb-pill {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 7px 18px;
+    border-radius: 100px;
+    background: rgba(200,140,255,0.15);
+    border: 1.5px solid rgba(200,140,255,0.3);
+    color: rgba(200,160,255,0.9);
+  }
+
+  /* MAIN LAYOUT */
+  #main {
+    position: fixed;
+    top: 58px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: flex;
+    z-index: 1;
+  }
+>>>>>>> Stashed changes
 
 #carousel{flex:1;display:flex;align-items:center;gap:20px;padding:0 32px 24px;
   overflow-x:auto;overflow-y:visible;scroll-behavior:smooth;scrollbar-width:none}
 #carousel::-webkit-scrollbar{display:none}
 
+<<<<<<< Updated upstream
 /* CARD */
 .c-card{flex:0 0 180px;height:calc(100% - 20px);max-height:400px;min-height:280px;
   border-radius:28px;position:relative;cursor:pointer;
@@ -64,6 +164,65 @@ body{font-family:'Quicksand',sans-serif;background:#0D0820;color:#fff;cursor:def
 .c-card:hover{transform:translateY(-12px) scale(1.03);box-shadow:0 24px 48px rgba(0,0,0,.45)}
 .c-card.active{flex-basis:220px;border-color:var(--ec);transform:translateY(-16px) scale(1.05);
   box-shadow:0 0 0 1px var(--ec),0 28px 56px rgba(0,0,0,.5),0 0 60px rgba(var(--er),var(--eg),var(--eb),.22)}
+=======
+  /* CAROUSEL */
+  #carousel {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 0 32px 24px;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 32px;
+    scrollbar-width: none;
+  }
+  #carousel::-webkit-scrollbar { display: none; }
+
+  .c-card {
+    flex: 0 0 180px;
+    height: calc(100% - 20px);
+    max-height: 400px;
+    min-height: 280px;
+    border-radius: 28px;
+    position: relative;
+    cursor: pointer;
+    border: 2.5px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.04);
+    backdrop-filter: blur(10px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 22px;
+    overflow: hidden;
+    transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1), border-color 0.3s ease, box-shadow 0.35s ease;
+    scroll-snap-align: center;
+    opacity: 0;
+    transform: translateY(40px);
+    animation: cardIn 0.55s cubic-bezier(0.34,1.4,0.64,1) forwards;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+  .c-card:nth-child(1){animation-delay:.05s}
+  .c-card:nth-child(2){animation-delay:.12s}
+  .c-card:nth-child(3){animation-delay:.19s}
+  .c-card:nth-child(4){animation-delay:.26s}
+  .c-card:nth-child(5){animation-delay:.33s}
+  .c-card:nth-child(6){animation-delay:.40s}
+  @keyframes cardIn { to { opacity:1; transform:translateY(0); } }
+
+  .c-card:hover {
+    transform: translateY(-14px) scale(1.05);
+    box-shadow: 0 28px 56px rgba(0,0,0,0.5);
+  }
+  .c-card.active {
+    flex-basis: 230px;
+    border-color: var(--ec);
+    transform: translateY(-18px) scale(1.07);
+    box-shadow: 0 0 0 2px var(--ec), 0 32px 64px rgba(0,0,0,0.6), 0 0 70px rgba(var(--er),var(--eg),var(--eb),0.3);
+  }
+>>>>>>> Stashed changes
 
 .card-bg{position:absolute;inset:0;z-index:0;border-radius:inherit;opacity:.55;transition:opacity .4s ease;
   background:radial-gradient(ellipse 80% 60% at 50% 85%,rgba(var(--er),var(--eg),var(--eb),.3),transparent 70%)}
@@ -95,6 +254,7 @@ body{font-family:'Quicksand',sans-serif;background:#0D0820;color:#fff;cursor:def
 
 .vline{width:2px;flex-shrink:0;background:linear-gradient(to bottom,transparent,rgba(200,140,255,.25) 20%,rgba(255,160,100,.3) 50%,rgba(100,200,255,.25) 80%,transparent)}
 
+<<<<<<< Updated upstream
 /* PREVIEW */
 #preview{width:22%;display:flex;flex-direction:column;align-items:center;justify-content:space-between;
   padding:22px 18px 26px;position:relative;overflow:hidden}
@@ -139,6 +299,266 @@ body{font-family:'Quicksand',sans-serif;background:#0D0820;color:#fff;cursor:def
 .breathe{transform-origin:50% 80%;animation:breathe 3s ease-in-out infinite}
 @keyframes headShake{0%,100%{transform:rotate(0)}20%{transform:rotate(-3deg)}40%{transform:rotate(3deg)}60%{transform:rotate(-2deg)}80%{transform:rotate(2deg)}}
 @keyframes tremor{0%,100%{transform:translate(-3px,-2px) rotate(-1deg)}50%{transform:translate(3px,2px) rotate(1deg)}}
+=======
+  /* PREVIEW PANEL */
+  #preview {
+    width: 22%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 22px 18px 26px;
+    position: relative;
+    overflow: hidden;
+    background: rgba(20, 12, 36, 0.4);
+    backdrop-filter: blur(24px);
+    border-radius: 60px;
+    margin: 16px 24px 16px 8px;
+    border: 1px solid rgba(255,210,110,0.5);
+    box-shadow: 0 25px 40px rgba(0,0,0,0.4);
+  }
+  #prevBg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    transition: background 0.7s ease;
+  }
+  #prevOrb {
+    position: absolute;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    filter: blur(60px);
+    opacity: 0;
+    transition: background 0.7s ease, opacity 0.6s ease;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .prev-lbl {
+    position: relative;
+    z-index: 2;
+    font-family: 'Bubblegum Sans', cursive;
+    font-size: 14px;
+    color: #ffd58c;
+    letter-spacing: 0.5px;
+    background: rgba(0,0,0,0.4);
+    padding: 6px 18px;
+    border-radius: 100px;
+    backdrop-filter: blur(2px);
+  }
+  #bigFaceWrap {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 200px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #bigFaceWrap svg {
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    filter: drop-shadow(0 12px 28px rgba(0,0,0,0.6));
+  }
+  .prev-ring {
+    position: absolute;
+    border-radius: 50%;
+    animation: ringPulse 2.8s ease-in-out infinite;
+  }
+  .pr1 {
+    width: 160px;
+    height: 160px;
+    border: 2px solid rgba(var(--pr),var(--pg),var(--pb),0.7);
+  }
+  .pr2 {
+    width: 210px;
+    height: 210px;
+    border: 1px solid rgba(var(--pr),var(--pg),var(--pb),0.4);
+    animation-delay: -0.8s;
+  }
+  @keyframes ringPulse { 0%,100%{transform:scale(0.92);opacity:0.6} 50%{transform:scale(1.04);opacity:1} }
+  .prev-emoji {
+    position: absolute;
+    z-index: 3;
+    pointer-events: none;
+    font-size: var(--sz,18px);
+    animation: emojiDrift var(--d,4s) var(--dl,0s) ease-in-out infinite alternate;
+  }
+  @keyframes emojiDrift { 0%{transform:translate(0,0) rotate(-8deg) scale(1)} 100%{transform:translate(var(--tx,6px),var(--ty,-16px)) rotate(8deg) scale(1.1)} }
+  .prev-name {
+    position: relative;
+    z-index: 2;
+    font-family: 'Bubblegum Sans', cursive;
+    font-size: clamp(22px, 2vw, 28px);
+    background: linear-gradient(135deg, #fff2c9, #ffbc6e);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-align: center;
+    text-shadow: 0 0 5px rgba(0,0,0,0.2);
+  }
+  .prev-mood {
+    position: relative;
+    z-index: 2;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--ec);
+    padding: 5px 16px;
+    border-radius: 100px;
+    background: rgba(0,0,0,0.6);
+    border: 1px solid var(--ec);
+    backdrop-filter: blur(2px);
+  }
+  .prev-desc {
+    position: relative;
+    z-index: 2;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #ffefcf;
+    text-align: center;
+    line-height: 1.6;
+    padding: 0 6px;
+    background: rgba(0,0,0,0.45);
+    border-radius: 40px;
+    padding: 10px 16px;
+  }
+  #goBtn {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    font-family: 'Bubblegum Sans', cursive;
+    font-size: 17px;
+    letter-spacing: 0.5px;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    border-radius: 100px;
+    padding: 15px 20px;
+    background: linear-gradient(135deg, #A855F7, #EC4899);
+    box-shadow: 0 8px 28px rgba(168,85,247,0.4);
+    opacity: 0.35;
+    pointer-events: none;
+    transition: opacity 0.3s, transform 0.25s cubic-bezier(0.34,1.56,0.64,1), box-shadow 0.25s ease, background 0.4s ease;
+  }
+  #goBtn.on {
+    opacity: 1;
+    pointer-events: all;
+    animation: goPop 2s ease-in-out infinite;
+  }
+  @keyframes goPop { 0%,100%{transform:scale(1);box-shadow:0 8px 28px rgba(168,85,247,0.35)} 50%{transform:scale(1.04);box-shadow:0 12px 40px rgba(168,85,247,0.6)} }
+  #goBtn:hover { transform: scale(1.08) translateY(-4px); box-shadow: 0 14px 40px rgba(168,85,247,0.6); }
+
+  #emptyMsg {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+  }
+  .empty-anim {
+    font-size: 52px;
+    animation: emptyPop 2.2s ease-in-out infinite;
+  }
+  @keyframes emptyPop { 0%,100%{transform:translateY(0) rotate(-5deg)} 50%{transform:translateY(-14px) rotate(5deg)} }
+  .empty-txt {
+    font-size: 13px;
+    font-weight: 600;
+    color: #ffefcf;
+    text-align: center;
+    line-height: 1.6;
+    background: rgba(0,0,0,0.5);
+    padding: 8px 20px;
+    border-radius: 50px;
+  }
+  #selInfo {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+  }
+  #portal {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    pointer-events: none;
+    clip-path: circle(0% at 89% 50%);
+  }
+
+  /* SVG animations */
+  @keyframes blink { 0%,92%,100%{transform:scaleY(1)} 95%{transform:scaleY(0.05)} }
+  .eb { transform-origin: center center; animation: blink 4s ease-in-out infinite; }
+  .eb2 { animation-delay: -1.5s; }
+  @keyframes breathe { 0%,100%{transform:scaleX(1) scaleY(1)} 50%{transform:scaleX(1.03) scaleY(1.02)} }
+  .breathe { transform-origin: 50% 80%; animation: breathe 3s ease-in-out infinite; }
+  @keyframes headShake { 0%,100%{transform:rotate(0)} 20%{transform:rotate(-3deg)} 40%{transform:rotate(3deg)} 60%{transform:rotate(-2deg)} 80%{transform:rotate(2deg)} }
+  @keyframes tremor { 0%,100%{transform:translate(-3px,-2px) rotate(-1deg)} 50%{transform:translate(3px,2px) rotate(1deg)} }
+
+  /* ==================== MOBILE FIX (Name moved to .prev-lbl) ==================== */
+  @media (max-width:768px){
+    #main { flex-direction: column; }
+    .vline { display: none; }
+    .stage-header { display: none; }
+
+    #stage {
+      width: 100%;
+      padding: 12px 0 20px;
+    }
+    #preview {
+      width: 100%;
+      height: auto;
+      min-height: 280px;
+      margin: 8px 16px 16px;
+      padding: 20px 16px 24px;
+      border-radius: 40px;
+    }
+    .c-card {
+      flex: 0 0 155px;
+      min-height: 250px;
+    }
+    #carousel {
+      gap: 12px;
+      padding: 0 16px 20px;
+    }
+
+    /* Hide the old name element on mobile */
+    .prev-name {
+      display: none !important;
+    }
+
+    /* Make .prev-lbl bigger and more name-like on mobile */
+    .prev-lbl {
+      font-size: 26px;
+      padding: 8px 24px;
+      background: rgba(0,0,0,0.45);
+      color: #fff2c9;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+
+    #bigFaceWrap { max-width: 138px; }
+    #bigFaceWrap svg { max-width: 138px; }
+    .prev-mood { font-size: 10.5px; padding: 4px 13px; }
+    .prev-desc { font-size: 10.5px; line-height: 1.45; padding: 8px 14px; }
+
+    #goBtn {
+      margin-top: auto;
+      font-size: 16px;
+      padding: 14px 20px;
+    }
+  }
+>>>>>>> Stashed changes
 </style>
 </head>
 <body>
@@ -562,6 +982,7 @@ document.querySelectorAll('.c-card').forEach(card=>{
       el.style.cssText=`left:${em.l};top:${em.t};--sz:${em.sz};--d:${em.d};--dl:${em.dl};--tx:${em.tx};--ty:${em.ty}`;
       el.innerHTML=em.e;prev.appendChild(el);
     });
+<<<<<<< Updated upstream
     document.getElementById('pName').textContent=ch.name;
     const m=document.getElementById('pMood');m.textContent=ch.mood;
     m.style.cssText=`--ec:${ch.ec};--er:${ch.er};--eg:${ch.eg};--eb:${ch.eb}`;
@@ -571,6 +992,25 @@ document.querySelectorAll('.c-card').forEach(card=>{
     btn.style.boxShadow=`0 8px 28px rgba(${ch.er},${ch.eg},${ch.eb},.4)`;
     document.getElementById('emptyMsg').style.display='none';
     document.getElementById('selInfo').style.display='flex';
+=======
+    // Show name in .prev-lbl on mobile, keep old behavior on desktop
+const lbl = document.querySelector('.prev-lbl');
+if (window.innerWidth <= 768) {
+  lbl.textContent = ch.name;
+} else {
+  lbl.textContent = 'YOUR BUDDY';
+}
+document.getElementById('pName').textContent = ch.name;   // still needed for desktop
+    
+    const m = document.getElementById('pMood'); m.textContent = ch.mood;
+    m.style.cssText = `--ec:${ch.ec};--er:${ch.er};--eg:${ch.eg};--eb:${ch.eb}`;
+    document.getElementById('pDesc').textContent = ch.desc;
+    const btn = document.getElementById('goBtn'); btn.classList.add('on');
+    btn.style.background = `linear-gradient(135deg,rgba(${ch.er},${ch.eg},${ch.eb},1),rgba(${ch.er},${ch.eg},${ch.eb},.7))`;
+    btn.style.boxShadow = `0 8px 28px rgba(${ch.er},${ch.eg},${ch.eb},.4)`;
+    document.getElementById('emptyMsg').style.display = 'none';
+    document.getElementById('selInfo').style.display = 'flex';
+>>>>>>> Stashed changes
   });
 });
 

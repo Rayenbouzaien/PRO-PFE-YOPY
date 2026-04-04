@@ -5,118 +5,237 @@ if (!isset($_SESSION['csrf_token'])) {
 }
 $email = $_SESSION['old_email'] ?? '';
 $error = $_SESSION['login_error'] ?? '';
+<<<<<<< Updated upstream
 unset($_SESSION['old_email'], $_SESSION['login_error']);
+=======
+$success = $_SESSION['login_success'] ?? '';
+unset($_SESSION['old_email'], $_SESSION['login_error'], $_SESSION['login_success']);
+
+// Only show splash if there is NO error and NO success message
+$showSplash = empty($error) && empty($success);
+?>
+>>>>>>> Stashed changes
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Login — YOPY</title>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;0,9..144,900;1,9..144,300&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800;900&family=Playfair+Display:ital,wght@0,700;1,400&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
-/* ──────────────────────────────────────
-   TOKENS — shared with register page
-────────────────────────────────────── */
 :root {
-  --font-display: 'Fraunces', serif;
-  --font-body:    'Outfit', sans-serif;
-  --violet-light: #d8b4fe;
-  --violet:       #8b5cf6;
-  --violet-deep:  #5b21b6;
-  --magenta:      #ec4899;
-  --cyan:         #22d3ee;
-  --gold:         #ffb703;
-  --lavender:     #c4b5fd;
-  --white-soft:   rgba(255,255,255,0.55);
-  --bg-void:      #040111;
-  --ink-2:        #0a0820;
-  --line:         rgba(255,255,255,.10);
-  --ease-out:     cubic-bezier(.22,1,.36,1);
-}
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;font-family:var(--font-body);background:var(--bg-void);color:#fff;overflow:hidden}
-a{text-decoration:none}button{cursor:pointer}
-
-/* ──────────────────────────────────────
-   CUSTOM CURSOR
-────────────────────────────────────── */
-body{cursor:none}
-#cur{
-  position:fixed;width:9px;height:9px;border-radius:50%;
-  background:var(--violet);pointer-events:none;z-index:9999;
-  transform:translate(-50%,-50%);mix-blend-mode:difference;
-}
-#cur-ring{
-  position:fixed;width:32px;height:32px;border-radius:50%;
-  border:1px solid var(--violet);pointer-events:none;z-index:9998;
-  transform:translate(-50%,-50%);opacity:.45;
-  transition:width .3s var(--ease-out),height .3s var(--ease-out),opacity .2s;
+  --lilac:       #E6C7E6;
+  --soft-violet: #A3779D;
+  --royal:       #663399;
+  --plum:        #2E1A47;
+  --plum-mid:    #3d2460;
+  --plum-light:  #4e2f7a;
+  --white:       #F9F0FF;
+  --radius: 20px;
 }
 
-/* ──────────────────────────────────────
-   SHELL — mirror of register (form RIGHT)
-────────────────────────────────────── */
-.shell{
-  display:grid;
-  grid-template-columns:56% 44%;
-  height:100vh;
-  position:relative;z-index:1;
-  /* removed overflow:hidden — each panel manages its own overflow */
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  min-height: 100vh;
+  background: #1c0f30;
+  font-family: 'Nunito', sans-serif;
+  color: var(--white);
+  overflow-x: hidden;
 }
 
-/* ──────────────────────────────────────
-   LEFT — ORB PANEL (Three.js)
-────────────────────────────────────── */
-.orb-panel{
-  position:relative;overflow:hidden;
-  background:linear-gradient(155deg,#0d0424 0%,#040111 55%,#0d0424 100%);
-  display:flex;flex-direction:column;
-  justify-content:space-between;
-  padding:52px 44px;
+/* Layer 0: Three.js deep background */
+#canvas-bg {
+  position: fixed; top:0; left:0;
+  width:100%; height:100%;
+  z-index: 0;
+  pointer-events: none;
 }
 
-/* noise grain */
-.orb-panel::before{
-  content:'';position:absolute;inset:0;z-index:0;pointer-events:none;
-  opacity:.032;
-  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 512 512' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  background-size:180px;
+/* Layer 2: 2D overlay (aurora, particles, etc.) */
+#canvas-overlay {
+  position: fixed; top:0; left:0;
+  width:100%; height:100%;
+  z-index: 9999;
+  pointer-events: none;
 }
 
-/* nebula glow layers */
-.orb-panel::after{
-  content:'';position:absolute;right:0;top:8%;bottom:8%;width:1px;
-  background:linear-gradient(to bottom,transparent,rgba(139,92,246,.25) 30%,rgba(139,92,246,.25) 70%,transparent);
-  z-index:20;
+/* Page container */
+.page-wrap {
+  position: relative;
+  z-index: 10;
+  min-height: 100vh;
+  display: flex; align-items: center; justify-content: center;
+  padding: 60px 20px;
+}
+/* Find this section in your <style> tag and wrap it in PHP */
+<?php if ($showSplash): ?>
+.page-wrap {
+  opacity: 0;
+  animation: formReveal 0.7s cubic-bezier(.22,1,.36,1) 2.5s forwards;
+}
+<?php else: ?>
+.page-wrap {
+  opacity: 1; /* Show immediately if there is an error */
+}
+<?php endif; ?>
+
+/* Card */
+.card {
+  background: rgba(46,26,71,0.88);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1.5px solid rgba(163,119,157,0.35);
+  border-radius:  32px 32px 32px 32px;
+   
+  width:100%; max-width:640px;
+  padding: 4px 52px 48px;
+  box-shadow: 0 8px 48px rgba(0,0,0,0.6), 0 0 80px rgba(102,51,153,0.22);
+  animation: cardIn 0.9s cubic-bezier(.22,1,.36,1) both;
+}
+@keyframes cardIn {
+  from { opacity:0; transform:translateY(40px) scale(0.97); }
+  to   { opacity:1; transform:translateY(0) scale(1); }
 }
 
-/* nebula radial gradients (decorative, behind canvas) */
-.nebula{
-  position:absolute;inset:0;z-index:1;pointer-events:none;
-  background:
-    radial-gradient(ellipse 80% 60% at 60% 40%, rgba(91,33,182,.50) 0%, transparent 62%),
-    radial-gradient(ellipse 55% 45% at 20% 80%, rgba(236,72,153,.28) 0%, transparent 58%),
-    radial-gradient(ellipse 45% 38% at 85% 70%, rgba(34,211,238,.18) 0%, transparent 55%);
-  animation:nebulaShift 20s ease-in-out infinite alternate;
+/* Logo area (kept from new design) */
+
+.logo-area { text-align:center; margin-bottom:14px; }
+.logo-svg-wrap { display:flex; justify-content:center; align-items:center; gap:8px; margin-bottom:4px; }
+.logo-icon-svg {
+  width:80px; height:90px;
+  filter: drop-shadow(0 6px 18px rgba(102,51,153,0.55));
+  animation: mascotBob 3.5s ease-in-out infinite; flex-shrink:0;
 }
-@keyframes nebulaShift{
-  0%  {filter:hue-rotate(0deg)   brightness(1)}
-  50% {filter:hue-rotate(18deg)  brightness(1.10)}
-  100%{filter:hue-rotate(-12deg) brightness(0.93)}
+@keyframes mascotBob { 0%,100%{transform:translateY(0) rotate(-2deg);} 50%{transform:translateY(-8px) rotate(2deg);} }
+.logo-text-svg { width:160px; height:58px; filter:drop-shadow(0 3px 10px rgba(102,51,153,0.45)); }
+.yopy-acronym { font-size:.78rem; font-weight:600; letter-spacing:2px; color:rgba(230,199,230,0.6); margin-top:2px; margin-bottom:4px; }
+.acr-letter   { color:var(--lilac); font-weight:900; font-size:.9rem; }
+.logo-area p  { font-size:.88rem; color:rgba(230,199,230,0.48); margin-top:4px; font-weight:500; letter-spacing:.5px; font-style:italic; }
+
+/* Form fields (adapted from new design) */
+.field { margin-bottom:18px; }
+.field label { display:block; font-size:.8rem; font-weight:700; color:var(--lilac); margin-bottom:7px; letter-spacing:.5px; }
+.field input {
+  width:100%;
+  background:rgba(46,26,71,0.8);
+  border:1.5px solid rgba(163,119,157,0.38);
+  border-radius:12px; padding:13px 16px;
+  color:var(--white); font-family:'Nunito',sans-serif;
+  font-size:.95rem; font-weight:600; outline:none;
+  transition:border-color .25s, background .25s, box-shadow .25s;
+}
+.field input:focus {
+  border-color:var(--lilac);
+  background:rgba(61,36,96,0.92);
+  box-shadow:0 0 0 3px rgba(230,199,230,0.16), 0 0 22px rgba(102,51,153,0.18);
+}
+.field input::placeholder { color:rgba(230,199,230,0.28); font-weight:400; }
+
+/* Eye toggle (kept from original login.php) */
+.eye-btn {
+  position:absolute; right:16px; top:13px;
+  background:none; border:none; padding:5px;
+  color:rgba(230,199,230,0.58); cursor:pointer;
+  font-size:1.3rem; display:flex; align-items:center;
+  transition:color .25s;
+}
+.eye-btn:hover { color:var(--lilac); }
+
+/* Submit button (styled like new design) */
+.submit-btn {
+  width:100%; margin-top:32px; padding:17px;
+  border-radius:14px; border:none;
+  background:linear-gradient(135deg, #663399, #A3779D, #E6C7E6, #A3779D, #663399);
+  background-size:300% 300%;
+  color:var(--plum);
+  font-family:'Nunito',sans-serif; font-size:1.08rem; font-weight:900; letter-spacing:.8px;
+  cursor:pointer; position:relative; overflow:hidden;
+  transition:transform .2s, box-shadow .2s;
+  animation:gradShift 5s ease infinite;
+  box-shadow:0 4px 22px rgba(102,51,153,0.5);
+}
+@keyframes gradShift { 0%{background-position:0% 50%;} 50%{background-position:100% 50%;} 100%{background-position:0% 50%;} }
+.submit-btn:hover { transform:translateY(-3px); box-shadow:0 10px 36px rgba(102,51,153,0.58), 0 0 40px rgba(230,199,230,0.18); }
+.submit-btn:active { transform:translateY(0); }
+.submit-btn .btn-shine {
+  position:absolute; top:0; left:-75%; width:50%; height:100%;
+  background:linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+  animation:shine 3s infinite;
+}
+@keyframes shine { 0%{left:-75%;} 50%,100%{left:125%;} }
+
+/* Error / Success messages (adapted from new design + original) */
+.toast {
+  position:relative; margin-bottom:22px;
+  background:rgba(30,10,55,0.97);
+  border:1.5px solid var(--royal);
+  backdrop-filter:blur(16px);
+  border-radius:14px; padding:14px 24px;
+  font-size:.9rem; font-weight:700;
+  display:flex; align-items:center; gap:10px;
+  opacity:1; min-width:280px;
+  text-align:center; justify-content:center; color:var(--lilac);
+}
+.toast.error   { border-color:#f87171; color:#f87171; }
+.toast.success { border-color:var(--lilac); color:var(--lilac); }
+
+/* Login link row (kept + styled for new design) */
+.login-link { text-align:center; margin-top:20px; font-size:.85rem; color:rgba(230,199,230,0.48); }
+.login-link a { color:var(--lilac); text-decoration:none; font-weight:800; }
+.login-link a:hover { text-decoration:underline; color:#fff; }
+
+/* Splash animation (kept exactly from new design) */
+#splash {
+  position: fixed; inset: 0; z-index: 999999;
+  background: #1c0f30;
+  display: flex; align-items: center; justify-content: center;
+  pointer-events: none;
+}
+#splash-logo {
+  width: min(85vw, 520px);
+  height: auto;
+  transform-origin: center center;
+  animation:
+    splashIn   0.7s cubic-bezier(.22,1,.36,1) 0.1s both,
+    splashZoom 0.85s cubic-bezier(.55,.06,.68,.19) 1.5s forwards;
+  filter: drop-shadow(0 0 60px rgba(102,51,153,0.9));
+}
+@keyframes splashIn {
+  from { opacity:0; transform: scale(0.3); }
+  to   { opacity:1; transform: scale(1.0); }
+}
+@keyframes splashZoom {
+  from { opacity:1; transform: scale(1.0); }
+  to   { opacity:0; transform: scale(0.08) translate(0px, -200px); }
+}
+#splash.hidden { display: none; }
+
+/* Form reveal after splash */
+
+@keyframes formReveal {
+  from { opacity:0; transform: translateY(30px); }
+  to   { opacity:1; transform:translateY(0); }
 }
 
-/* Three.js canvas fills the panel */
-#canvas-container{
-  position:absolute;inset:0;z-index:2;
+  /* Update this section in your <style> block */
+.chars-row {
+  display: flex; 
+  justify-content: center; 
+  align-items: center; 
+  gap: 15px; /* Adjust spacing between mascots */
+  margin-bottom: 24px;
+  flex-wrap: nowrap; /* Forces them to stay in one line */
 }
 
-/* ── Top brand ── */
-.orb-top{
-  position:relative;z-index:10;
-  opacity:0;animation:fadeUp .8s var(--ease-out) .1s forwards;
+/* Optional: Shrink images slightly if they are too wide for the card */
+.chars-row .logo-icon-svg {
+  width: 60px; 
+  height: auto;
 }
+<<<<<<< Updated upstream
 .brand{
   font-family:var(--font-display);font-size:22px;font-weight:900;
   letter-spacing:.22em;text-transform:uppercase;
@@ -387,41 +506,40 @@ body{cursor:none}
 @media(max-width:480px){
   .orb-panel{height:190px}
   #canvas-container{display:none}
+=======
+.logo-text-svg {
+  width: 200px; 
+  height: auto;
+>>>>>>> Stashed changes
 }
 </style>
 </head>
 <body>
 
-<div id="veil"></div>
-<div id="cur"></div>
-<div id="cur-ring"></div>
+<!-- Canvas backgrounds (required by new design scripts) -->
+<canvas id="canvas-bg"></canvas>
+<canvas id="canvas-overlay"></canvas>
 
-<div class="shell">
+<!-- Splash screen with original base64 logo (image kept exactly) -->
+<?php if ($showSplash): ?>
+<div id="splash">
+   <img id="splash-logo" src="./../public/images/logo_with_character-removebg-preview.png" alt="YOPY Logo">
+</div>
+<?php endif; ?>
+<div class="page-wrap">
+  <div class="card">
 
-  <!-- ═══════════ LEFT — ORB PANEL ═══════════ -->
-  <div class="orb-panel">
-    <div class="nebula"></div>
-    <div id="canvas-container"></div>
-
-    <div class="orb-top">
-      <div class="brand">YOPY</div>
-    </div>
-
-    <div class="orb-bot">
-      <h2 class="orb-headline">
-        Your family's<br><em>universe</em> awaits
-      </h2>
-      <p class="orb-sub">
-        Every shared moment, every memory, every bond — all in one beautiful place.
-      </p>
-      <div class="orb-pills">
-        <span class="orb-pill">✦ Always free</span>
-        <span class="orb-pill">♡ Family-first</span>
-        <span class="orb-pill">✿ Safe &amp; private</span>
+    <!-- Logo area (kept from new design) -->
+      <div class="chars-row">
+        <div class="char-wrap"><img src="./../public/images/anx.png" alt="Mascot" class="logo-icon-svg"></div>
+         <div class="char-wrap"><img src="./../public/images/cry.png" alt="Mascot" class="logo-icon-svg"></div>
+          <div class="char-wrap"><img src="./../public/images/joy.png" alt="Mascot" class="logo-icon-svg"></div>
+           <div class="char-wrap"><img src="./../public/images/lemo.png" alt="Mascot" class="logo-icon-svg"></div>
+            <div class="char-wrap"><img src="./../public/images/lilo.png" alt="Mascot" class="logo-icon-svg"></div>
+             <div class="char-wrap"><img src="./../public/images/rita.png" alt="Mascot" class="logo-icon-svg"></div>
       </div>
-    </div>
-  </div>
 
+<<<<<<< Updated upstream
 
   <!-- ═══════════ RIGHT — LOGIN FORM ═══════════ -->
   <div class="fp">
@@ -471,281 +589,294 @@ body{cursor:none}
 
         <div class="forgot-row">
           <a href="forgot_password.php" class="forgot-link">Forgot password?</a>
+=======
+    
+      <div class="logo-area">
+        <div class="logo-svg-wrap" style="justify-content:center;">
+          <img src="./../public/images/logo_with_character-removebg-preview.png"  alt="YOPY Text Logo" class="logo-text-svg">     
+>>>>>>> Stashed changes
         </div>
-
-        <div class="sbtn-wrap">
-          <button type="submit" class="sbtn" id="submitBtn">Sign In →</button>
-        </div>
-
-      </form>
-
-      <div class="divider">
-        <div class="div-line"></div>
-        <span class="div-text">NEW HERE?</span>
-        <div class="div-line"></div>
+      <h1 style="font-family: 'Playfair Display', serif; font-size: 3.2rem; font-weight:900; letter-spacing:-2px; background:linear-gradient(90deg, #E6C7E6, #A3779D); -webkit-background-clip:text; -webkit-text-fill-color:transparent;">YOPY</h1>
+      <div class="yopy-acronym">
+        <span class="acr-letter">Y</span>our <span class="acr-letter">O</span>pen <span class="acr-letter">P</span>rivacy <span class="acr-letter">Y</span>ard
       </div>
+<<<<<<< Updated upstream
       <div class="ffoot">
         <a href="register.php" class="signup-link">Create your account ✦</a>
       </div>
 
+=======
+      <p>Welcome back to your family's universe</p>
+>>>>>>> Stashed changes
     </div>
-  </div>
 
-</div><!-- /shell -->
+    <?php if($error): ?>
+    <div class="toast error">⚠ <?= htmlspecialchars($error) ?></div>
+    <?php endif; ?>
+    <?php if($success): ?>
+    <div class="toast success">✔ <?= htmlspecialchars($success) ?></div>
+    <?php endif; ?>
+
+    <form method="POST" action="<?= $basePath ?>/auth/login" id="loginForm" novalidate>
+
+      <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+
+      <!-- Email field -->
+      <div class="field">
+        <label for="email">Email address</label>
+        <input id="email" type="email" name="email" placeholder="you@example.com"
+               value="<?= htmlspecialchars($email) ?>" required autocomplete="email">
+      </div>
+
+      <!-- Password field with eye toggle (original functionality kept) -->
+      <div class="field" style="position:relative;">
+        <label for="password">Password</label>
+        <input id="password" type="password" name="password" placeholder="••••••••"
+               required autocomplete="current-password">
+        <button type="button" class="eye-btn" id="eyeBtn" aria-label="Toggle password">
+          👁
+        </button>
+      </div>
+
+      <!-- Forgot password (untouched, exactly as in original login.php) -->
+      <div style="text-align:right; margin: -8px 0 24px 0;">
+        <a href="<?= $basePath ?>/auth/forgot" style="font-size:.85rem; font-weight:800; color:var(--lilac); text-decoration:none;">Forgot password?</a>
+      </div>
+
+      <!-- Submit -->
+      <button type="submit" class="submit-btn" id="submitBtn">
+        Sign In →
+        <span class="btn-shine"></span>
+      </button>
+
+    </form>
+
+    <!-- Divider + Register link (kept from original) -->
+    <div class="login-link">
+      NEW HERE?&nbsp;&nbsp;
+      <a href="<?= $basePath ?>/auth/register">Create your account ✦</a>
+    </div>
+
+  </div>
+</div>
 
 <script>
-/* ── CUSTOM CURSOR ── */
-const cur  = document.getElementById('cur');
-const ring = document.getElementById('cur-ring');
-let mx=0,my=0,rx=0,ry=0;
-document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
-(function loop(){
-  rx+=(mx-rx)*.13;ry+=(my-ry)*.13;
-  cur.style.left=mx+'px';cur.style.top=my+'px';
-  ring.style.left=rx+'px';ring.style.top=ry+'px';
-  requestAnimationFrame(loop);
-})();
-document.querySelectorAll('a,button,input,select').forEach(el=>{
-  el.addEventListener('mouseenter',()=>{ring.style.width='52px';ring.style.height='52px';ring.style.opacity='.75'});
-  el.addEventListener('mouseleave',()=>{ring.style.width='32px';ring.style.height='32px';ring.style.opacity='.45'});
-});
+/* ── THREE.JS BACKGROUND LAYER 0 (exactly from new design) ── */
+(function(){
+  const cv = document.getElementById('canvas-bg');
+  const renderer = new THREE.WebGLRenderer({canvas:cv, alpha:false, antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setClearColor(0x1c0f30, 1);
 
-/* ── EYE TOGGLE ── */
-document.getElementById('eyeBtn').addEventListener('click',function(){
-  const p=document.getElementById('password'),show=p.type==='password';
-  p.type=show?'text':'password';
-  document.getElementById('eyeIco').innerHTML=show
-    ?`<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
-      <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
-      <line x1="1" y1="1" x2="23" y2="23"/>`
-    :`<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-      <circle cx="12" cy="12" r="3"/>`;
-});
+  const scene = new THREE.Scene();
+  const cam = new THREE.PerspectiveCamera(70, innerWidth/innerHeight, 0.1, 200);
+  cam.position.z = 30;
 
-/* ── THREE.JS ORB ── */
-window.onload = function() {
-  const container = document.getElementById('canvas-container');
-  if (!container || window.innerWidth <= 480) return;
+  const pal = [0xE6C7E6,0xA3779D,0x663399,0x4a1f7a,0xd4a8d4,0x9944cc,0xc490c4,0xbb66ee,0x7722bb];
 
-  const scene  = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(60, container.offsetWidth / container.offsetHeight, .1, 1000);
-  camera.position.z = 12;
-
-  const renderer = new THREE.WebGLRenderer({ alpha:true, antialias:true });
-  renderer.setSize(container.offsetWidth, container.offsetHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  container.appendChild(renderer.domElement);
-
-  const coreGroup = new THREE.Group();
-  coreGroup.position.x = 0;
-  scene.add(coreGroup);
-
-  /* Shader — 4-stop palette */
-  const vertexShader = `
-    varying vec3 vNormal;
-    varying vec3 vPosition;
-    void main(){
-      vNormal   = normalize(normalMatrix * normal);
-      vPosition = position;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0);
-    }`;
-
-  const fragmentShader = `
-    uniform float time;
-    uniform float intensity;
-    uniform vec3  interactColor;
-    uniform float interactMix;
-    varying vec3  vNormal;
-    varying vec3  vPosition;
-
-    vec3 orbPalette(float t){
-      vec3 c0=vec3(0.655,0.545,0.980);
-      vec3 c1=vec3(0.925,0.286,0.600);
-      vec3 c2=vec3(0.133,0.827,0.933);
-      vec3 c3=vec3(1.000,0.718,0.012);
-      float s=mod(t,1.0)*4.0;
-      if(s<1.0)return mix(c0,c1,s);
-      if(s<2.0)return mix(c1,c2,s-1.0);
-      if(s<3.0)return mix(c2,c3,s-2.0);
-               return mix(c3,c0,s-3.0);
-    }
-    void main(){
-      float fresnel=pow(1.0-max(dot(vNormal,vec3(0.0,0.0,1.0)),0.0),3.2);
-      float warp=sin(vPosition.x*1.8+time*0.9)*cos(vPosition.y*1.8+time*0.7)*sin(vPosition.z*1.4+time*0.5)*0.5+0.5;
-      vec3 base=orbPalette(time*0.10+warp*0.35);
-      vec3 haloColor=orbPalette(time*0.10+warp*0.35+0.20);
-      vec3 halo=haloColor*(1.0+fresnel*(intensity-1.0));
-      vec3 color=mix(base*0.55,halo,fresnel*0.70);
-      color=mix(color,interactColor*0.85,interactMix*0.45);
-      color=color/(color+vec3(0.55));
-      gl_FragColor=vec4(color,0.95);
-    }`;
-
-  const orbUniforms={
-    time:         {value:0.0},
-    intensity:    {value:1.9},
-    interactColor:{value:new THREE.Color(0xa78bfa)},
-    interactMix:  {value:0.0}
-  };
-
-  const coreMat  = new THREE.ShaderMaterial({uniforms:orbUniforms,vertexShader,fragmentShader,transparent:true});
-  const coreMesh = new THREE.Mesh(new THREE.SphereGeometry(2.4,64,64),coreMat);
-  coreGroup.add(coreMesh);
-
-  coreGroup.add(new THREE.Mesh(
-    new THREE.SphereGeometry(3.1,32,32),
-    new THREE.MeshBasicMaterial({color:0x7c3aed,transparent:true,opacity:0.055,side:THREE.BackSide})
-  ));
-
-  const wireMesh=new THREE.Mesh(
-    new THREE.IcosahedronGeometry(3.5,2),
-    new THREE.MeshBasicMaterial({color:0xc4b5fd,wireframe:true,transparent:true,opacity:0.09})
-  );
-  coreGroup.add(wireMesh);
-
-  function makeRing(radius,tube,rx,rz,color,opacity){
-    const m=new THREE.Mesh(
-      new THREE.TorusGeometry(radius,tube,16,120),
-      new THREE.MeshBasicMaterial({color,transparent:true,opacity})
-    );
-    m.rotation.x=rx;m.rotation.z=rz;coreGroup.add(m);return m;
+  const orbs=[];
+  for(let i=0;i<42;i++){
+    const r=Math.random()*1.7+0.35;
+    const col=pal[i%pal.length];
+    const mat=new THREE.MeshStandardMaterial({color:col, emissive:col, emissiveIntensity:0.55+Math.random()*0.35, transparent:true, opacity:Math.random()*0.55+0.18, roughness:0.1, metalness:0.25});
+    const m=new THREE.Mesh(new THREE.SphereGeometry(r,32,32),mat);
+    m.position.set((Math.random()-.5)*115,(Math.random()-.5)*75,(Math.random()-.5)*50-8);
+    m.userData={sp:Math.random()*.009+.003, ph:Math.random()*Math.PI*2, rs:(Math.random()-.5)*.013, bo:mat.opacity, bp:Math.random()*Math.PI*2};
+    scene.add(m); orbs.push(m);
   }
-  const ring1=makeRing(3.85,0.022,Math.PI*0.28,Math.PI*0.05,0xa78bfa,0.55);
-  const ring2=makeRing(4.40,0.016,Math.PI*0.50,Math.PI*0.32,0xec4899,0.42);
-  const ring3=makeRing(4.90,0.011,Math.PI*0.14,Math.PI*0.60,0x22d3ee,0.30);
-  const ring4=makeRing(5.30,0.008,Math.PI*0.65,Math.PI*0.20,0xffb703,0.22);
 
-  function makeCircleTex(size){
-    const c=document.createElement('canvas');c.width=c.height=size;
-    const ctx=c.getContext('2d');
-    const g=ctx.createRadialGradient(size/2,size/2,0,size/2,size/2,size/2);
-    g.addColorStop(0,'rgba(255,255,255,1.0)');g.addColorStop(0.4,'rgba(255,255,255,0.8)');g.addColorStop(1,'rgba(255,255,255,0.0)');
-    ctx.fillStyle=g;ctx.fillRect(0,0,size,size);
-    return new THREE.CanvasTexture(c);
+  const sp=new Float32Array(600*3); for(let i=0;i<600*3;i++) sp[i]=(Math.random()-.5)*250;
+  const sg=new THREE.BufferGeometry(); sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+  scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xE6C7E6,size:.22,transparent:true,opacity:.42})));
+
+  const bp2=new Float32Array(120*3); for(let i=0;i<120*3;i++) bp2[i]=(Math.random()-.5)*190;
+  const bg2=new THREE.BufferGeometry(); bg2.setAttribute('position',new THREE.BufferAttribute(bp2,3));
+  scene.add(new THREE.Points(bg2,new THREE.PointsMaterial({color:0xffffff,size:.36,transparent:true,opacity:.62})));
+
+  scene.add(new THREE.AmbientLight(0x6633aa,.85));
+  const pl1=new THREE.PointLight(0xaa44ff,4.5,115); pl1.position.set(-25,25,15); scene.add(pl1);
+  const pl2=new THREE.PointLight(0xE6C7E6,2.8,90);  pl2.position.set(25,-18,12); scene.add(pl2);
+  const pl3=new THREE.PointLight(0x9933ff,2.5,75);  pl3.position.set(0,10,22);  scene.add(pl3);
+  const pl4=new THREE.PointLight(0xff88ff,2.0,65);  pl4.position.set(15,20,-10); scene.add(pl4);
+
+  const rings=[];
+  for(let i=0;i<9;i++){
+    const col=pal[i%pal.length];
+    const mat=new THREE.MeshStandardMaterial({color:col,emissive:col,emissiveIntensity:.78,transparent:true,opacity:.22});
+    const m=new THREE.Mesh(new THREE.TorusGeometry(Math.random()*4+2,.13,16,80),mat);
+    m.position.set((Math.random()-.5)*80,(Math.random()-.5)*55,(Math.random()-.5)*28-18);
+    m.rotation.set(Math.random()*Math.PI,Math.random()*Math.PI,0);
+    m.userData={rx:(Math.random()-.5)*.006,ry:(Math.random()-.5)*.006};
+    scene.add(m); rings.push(m);
   }
-  const dotTex=makeCircleTex(64);
 
-  const starPos=new Float32Array(1800*3);
-  for(let i=0;i<starPos.length;i++)starPos[i]=(Math.random()-0.5)*50;
-  const starsGeo=new THREE.BufferGeometry();
-  starsGeo.setAttribute('position',new THREE.BufferAttribute(starPos,3));
-  const stars=new THREE.Points(starsGeo,new THREE.PointsMaterial({
-    size:0.18,map:dotTex,color:0xffffff,transparent:true,opacity:0.55,
-    blending:THREE.AdditiveBlending,depthWrite:false,alphaTest:0.01
-  }));
-  scene.add(stars);
+  let t=0, mx=0, my=0;
+  document.addEventListener('mousemove',e=>{mx=(e.clientX/innerWidth-.5)*2; my=(e.clientY/innerHeight-.5)*2;});
 
-  function makeSparkles(color,count,spread){
-    const p=new Float32Array(count*3);
-    for(let i=0;i<count*3;i++)p[i]=(Math.random()-0.5)*spread;
-    const g=new THREE.BufferGeometry();
-    g.setAttribute('position',new THREE.BufferAttribute(p,3));
-    const pts=new THREE.Points(g,new THREE.PointsMaterial({
-      size:0.14,map:dotTex,color,transparent:true,opacity:0.70,
-      blending:THREE.AdditiveBlending,depthWrite:false,alphaTest:0.01
-    }));
-    scene.add(pts);return pts;
-  }
-  const sp1=makeSparkles(0xa78bfa,220,24);
-  const sp2=makeSparkles(0xec4899,180,20);
-  const sp3=makeSparkles(0x22d3ee,160,22);
-  const sp4=makeSparkles(0xffb703,120,18);
-
-  scene.add(new THREE.AmbientLight(0xffffff,0.32));
-  const pl1=new THREE.PointLight(0xa78bfa,3.0,22);pl1.position.set(5,5,5);scene.add(pl1);
-  const pl2=new THREE.PointLight(0xec4899,2.5,18);pl2.position.set(-6,-3,4);scene.add(pl2);
-  const pl3=new THREE.PointLight(0x22d3ee,2.0,16);pl3.position.set(0,8,-4);scene.add(pl3);
-  const pl4=new THREE.PointLight(0xffb703,1.5,14);pl4.position.set(3,-6,3);scene.add(pl4);
-
-  let mouseX=0,mouseY=0;
-  let targetIntensity=1.9;
-  let targetInteractColor=new THREE.Color(0xa78bfa);
-  let targetInteractMix=0.0;
-
-  document.addEventListener('mousemove',e=>{
-    mouseX= (e.clientX/window.innerWidth )*2-1;
-    mouseY=-(e.clientY/window.innerHeight)*2+1;
-  });
-  window.addEventListener('touchmove',e=>{
-    mouseX= (e.touches[0].clientX/window.innerWidth )*2-1;
-    mouseY=-(e.touches[0].clientY/window.innerHeight)*2+1;
-  },{passive:true});
-
-  const emailEl =document.getElementById('email');
-  const passEl  =document.getElementById('password');
-  const submitEl=document.getElementById('submitBtn');
-
-  emailEl.addEventListener('focus', ()=>{targetInteractColor.set(0xffb703);targetInteractMix=1;targetIntensity=2.6});
-  emailEl.addEventListener('blur',  ()=>{targetInteractMix=0;targetIntensity=1.9});
-  passEl.addEventListener('focus',  ()=>{targetInteractColor.set(0x22d3ee);targetInteractMix=1;targetIntensity=2.6});
-  passEl.addEventListener('blur',   ()=>{targetInteractMix=0;targetIntensity=1.9});
-  submitEl.addEventListener('mouseenter',()=>{targetInteractColor.set(0xec4899);targetInteractMix=1;targetIntensity=3.2});
-  submitEl.addEventListener('mouseleave',()=>{targetInteractMix=0;targetIntensity=1.9});
-
-  const clock=new THREE.Clock();
-
-  function animate(){
-    requestAnimationFrame(animate);
-    const t=clock.getElapsedTime();
-
-    orbUniforms.time.value=t;
-    orbUniforms.intensity.value+=(targetIntensity-orbUniforms.intensity.value)*0.05;
-    orbUniforms.interactColor.value.lerp(targetInteractColor,0.08);
-    orbUniforms.interactMix.value+=(targetInteractMix-orbUniforms.interactMix.value)*0.07;
-
-    coreMesh.rotation.y +=0.004;
-    wireMesh.rotation.x +=0.0012;wireMesh.rotation.y-=0.0028;
-
-    ring1.rotation.z+=0.0060;
-    ring2.rotation.x+=0.0040;ring2.rotation.z-=0.0018;
-    ring3.rotation.y+=0.0035;ring3.rotation.x-=0.0012;
-    ring4.rotation.z-=0.0025;ring4.rotation.y+=0.0020;
-
-    sp1.rotation.y+=0.0006;sp1.rotation.x=Math.sin(t*0.18)*0.04;
-    sp2.rotation.y-=0.0005;sp2.rotation.z=Math.cos(t*0.22)*0.04;
-    sp3.rotation.z+=0.0004;
-    sp4.rotation.x-=0.0004;sp4.rotation.z=Math.sin(t*0.15)*0.03;
-
-    stars.rotation.y+=0.0002;
-
-    pl1.position.x=Math.sin(t*0.65)*7;pl1.position.y=Math.cos(t*0.50)*5;
-    pl2.position.x=Math.cos(t*0.40)*8;pl2.position.y=Math.sin(t*0.55)*5;
-    pl3.position.x=Math.sin(t*0.30)*6;pl3.position.z=Math.cos(t*0.45)*6;
-    pl4.position.y=Math.sin(t*0.70)*5;pl4.position.x=Math.cos(t*0.35)*5;
-
-    /* Gentle parallax inside the panel */
-    coreGroup.position.x+=(mouseX*1.4-coreGroup.position.x)*0.04;
-    coreGroup.position.y+=(mouseY*1.4-coreGroup.position.y)*0.04;
-
-    renderer.render(scene,camera);
-  }
-  animate();
+  (function loop(){
+    requestAnimationFrame(loop); t+=.012;
+    orbs.forEach(o=>{
+      o.position.y+=Math.sin(t*o.userData.sp*80+o.userData.ph)*.014;
+      o.position.x+=Math.cos(t*o.userData.sp*60+o.userData.ph)*.006;
+      o.rotation.x+=o.userData.rs; o.rotation.z+=o.userData.rs*.7;
+      o.material.opacity=o.userData.bo+Math.sin(t*1.3+o.userData.bp)*.09;
+      o.material.emissiveIntensity=.55+Math.sin(t*1.6+o.userData.bp)*.22;
+    });
+    rings.forEach(r=>{r.rotation.x+=r.userData.rx; r.rotation.y+=r.userData.ry;});
+    cam.position.x+=(mx*5-cam.position.x)*.025;
+    cam.position.y+=(-my*3.5-cam.position.y)*.025;
+    cam.lookAt(scene.position);
+    pl1.position.x=Math.sin(t*.5)*30; pl1.position.y=Math.cos(t*.4)*22;
+    pl2.position.x=Math.cos(t*.35)*26; pl2.position.y=Math.sin(t*.45)*18;
+    pl4.position.x=Math.sin(t*.28+1)*22; pl4.position.z=Math.cos(t*.3)*14;
+    renderer.render(scene,cam);
+  })();
 
   window.addEventListener('resize',()=>{
-    camera.aspect=container.offsetWidth/container.offsetHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(container.offsetWidth,container.offsetHeight);
-  });
-};  /* end window.onload */
-
-/* ── PAGE TRANSITIONS ── */
-(function(){
-  const veil  = document.getElementById('veil');
-  const shell = document.querySelector('.shell');
-
-  document.addEventListener('click', function(e){
-    const a = e.target.closest('a[href]');
-    if (!a) return;
-    const href = a.getAttribute('href');
-    if (!href || href.startsWith('#') || href.startsWith('mailto') ||
-        href.startsWith('http') || href.startsWith('//')) return;
-
-    e.preventDefault();
-    veil.classList.add('leaving');
-    shell.classList.add('is-leaving');
-    setTimeout(() => { window.location.href = href; }, 430);
+    cam.aspect=innerWidth/innerHeight; cam.updateProjectionMatrix();
+    renderer.setSize(innerWidth,innerHeight);
   });
 })();
+
+/* ── 2D OVERLAY LAYER (aurora, particles, shooting stars - kept from new design) ── */
+(function(){
+  const cv = document.getElementById('canvas-overlay');
+  const ctx = cv.getContext('2d');
+  let W, H;
+  function resize(){ W=cv.width=innerWidth; H=cv.height=innerHeight; }
+  resize();
+  window.addEventListener('resize', resize);
+
+  const COLS = ['#E6C7E6','#A3779D','#c084fc','#d4a8d4','#9944cc','#e9d5ff','#ffffff','#bb99dd'];
+
+  const pts = [];
+  for(let i=0;i<140;i++){
+    pts.push({x: Math.random()*innerWidth, y: Math.random()*innerHeight, r: Math.random()*2.4+0.4, col: COLS[i%COLS.length], vx: (Math.random()-.5)*.22, vy: -(Math.random()*.5+.14), a: Math.random()*.5+.12, wo: Math.random()*Math.PI*2, ws: Math.random()*.022+.007, pu: Math.random()*Math.PI*2, ps: Math.random()*.028+.01});
+  }
+
+  const auroras = [
+    {yf:.08, amp:35, freq:.0052, sp:.0055, col:[102,51,153], a:.10, th:70, ph:0.0},
+    {yf:.22, amp:28, freq:.0068, sp:.0080, col:[163,119,157], a:.08, th:52, ph:2.1},
+    {yf:.40, amp:42, freq:.0045, sp:.0048, col:[102,51,153], a:.09, th:65, ph:1.3},
+    {yf:.55, amp:25, freq:.0072, sp:.0095, col:[196,144,196], a:.07, th:44, ph:3.7},
+    {yf:.70, amp:38, freq:.0058, sp:.0060, col:[163,119,157], a:.08, th:58, ph:0.9},
+    {yf:.85, amp:22, freq:.0080, sp:.0110, col:[230,199,230], a:.06, th:36, ph:2.5},
+    {yf:.95, amp:18, freq:.0090, sp:.0070, col:[102,51,153], a:.05, th:28, ph:1.8},
+  ];
+
+  const shoots=[];
+  let lastShoot=-9999;
+  function spawnShoot(ts){
+    if(ts-lastShoot < 1800) return;
+    const count = Math.random()>.5 ? 2 : 1;
+    for(let c=0;c<count;c++){
+      const fromTop = Math.random()>.4;
+      const sx = fromTop ? Math.random()*W : (Math.random()>.5 ? -20 : W+20);
+      const sy = fromTop ? -20 : Math.random()*H*.5;
+      const ang = Math.PI*.22 + (Math.random()-.5)*.35;
+      const spd = Math.random()*16+10;
+      shoots.push({x:sx, y:sy, vx:Math.cos(ang)*spd*(sx<0?1:-1||1), vy:Math.sin(ang)*spd, len: Math.random()*140+70, life:1, decay:Math.random()*.022+.016, col: COLS[Math.floor(Math.random()*4)]});
+    }
+    lastShoot=ts;
+  }
+
+  const sparks=[];
+  for(let i=0;i<50;i++){
+    sparks.push({x: Math.random()*innerWidth, y: Math.random()*innerHeight, sz: Math.random()*3.5+1, col: COLS[i%COLS.length], a: Math.random(), ad: Math.random()>.5?1:-1, as: Math.random()*.018+.006});
+  }
+
+  function star4(x,y,r,col,a){
+    ctx.save(); ctx.globalAlpha=a; ctx.fillStyle=col;
+    ctx.beginPath();
+    for(let i=0;i<8;i++){
+      const ang=i/8*Math.PI*2, rr=i%2===0?r:r*.35;
+      i===0?ctx.moveTo(x+Math.cos(ang)*rr,y+Math.sin(ang)*rr):ctx.lineTo(x+Math.cos(ang)*rr,y+Math.sin(ang)*rr);
+    }
+    ctx.closePath(); ctx.fill(); ctx.restore();
+  }
+
+  function hexRGB(h){ const n=parseInt(h.replace('#',''),16); return [(n>>16)&255,(n>>8)&255,n&255]; }
+
+  let t=0;
+  function loop(ts){
+    requestAnimationFrame(loop);
+    ctx.clearRect(0,0,W,H);
+    t+=.014;
+
+    auroras.forEach(a=>{
+      a.ph += a.sp;
+      const cy = H*a.yf;
+      const grd=ctx.createLinearGradient(0,cy-a.th,0,cy+a.th);
+      const [r,g,b]=a.col;
+      grd.addColorStop(0, `rgba(${r},${g},${b},0)`);
+      grd.addColorStop(0.5,`rgba(${r},${g},${b},${a.a})`);
+      grd.addColorStop(1, `rgba(${r},${g},${b},0)`);
+      ctx.beginPath();
+      ctx.moveTo(0, cy+Math.sin(a.ph)*a.amp);
+      for(let x=0;x<=W;x+=5){
+        const yy=cy+Math.sin(x*a.freq+a.ph)*a.amp+Math.sin(x*a.freq*.65+a.ph*1.4)*a.amp*.38;
+        ctx.lineTo(x,yy);
+      }
+      ctx.lineTo(W,cy+a.th*2.5); ctx.lineTo(0,cy+a.th*2.5);
+      ctx.closePath(); ctx.fillStyle=grd; ctx.fill();
+    });
+
+    pts.forEach(p=>{
+      p.wo+=p.ws; p.pu+=p.ps;
+      p.x+=p.vx+Math.sin(p.wo)*.28; p.y+=p.vy;
+      if(p.y<-12){ p.y=H+12; p.x=Math.random()*W; }
+      if(p.x<-12) p.x=W+12;
+      if(p.x>W+12) p.x=-12;
+      const al=p.a*(.72+Math.sin(p.pu)*.28);
+      ctx.beginPath();
+      ctx.arc(p.x,p.y,p.r*(1+Math.sin(p.pu)*.18),0,Math.PI*2);
+      ctx.fillStyle=p.col; ctx.globalAlpha=al; ctx.fill();
+      ctx.globalAlpha=1;
+    });
+
+    spawnShoot(ts);
+    for(let i=shoots.length-1;i>=0;i--){
+      const s=shoots[i];
+      s.x+=s.vx; s.y+=s.vy; s.life-=s.decay;
+      if(s.life<=0){shoots.splice(i,1);continue;}
+      const steps=s.len/Math.sqrt(s.vx*s.vx+s.vy*s.vy);
+      const tx=s.x-s.vx*steps, ty=s.y-s.vy*steps;
+      const grd=ctx.createLinearGradient(s.x,s.y,tx,ty);
+      grd.addColorStop(0,`rgba(255,255,255,${(s.life*.95).toFixed(2)})`);
+      const [r,g,b]=hexRGB(s.col);
+      grd.addColorStop(0.4,`rgba(${r},${g},${b},${(s.life*.6).toFixed(2)})`);
+      grd.addColorStop(1,'rgba(102,51,153,0)');
+      ctx.save();
+      ctx.strokeStyle=grd; ctx.lineWidth=2.8*s.life; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(s.x,s.y); ctx.lineTo(tx,ty); ctx.stroke();
+      ctx.beginPath(); ctx.arc(s.x,s.y,3.5*s.life,0,Math.PI*2);
+      ctx.fillStyle=`rgba(255,255,255,${(s.life*.85).toFixed(2)})`; ctx.fill();
+      ctx.restore();
+    }
+
+    sparks.forEach(s=>{
+      s.a+=s.ad*s.as;
+      if(s.a>=.88||s.a<=.04) s.ad*=-1;
+      star4(s.x,s.y,s.sz,s.col,s.a);
+    });
+  }
+  requestAnimationFrame(loop);
+})();
+
+/* ── Eye toggle (kept exactly from original login.php) ── */
+document.getElementById('eyeBtn').addEventListener('click', function(){
+  const p = document.getElementById('password');
+  const show = p.type === 'password';
+  p.type = show ? 'text' : 'password';
+  this.textContent = show ? '🙈' : '👁';
+});
+
+/* ── Splash auto-hide (already handled by CSS animation) ── */
+setTimeout(() => {
+  const splash = document.getElementById('splash');
+  splash.classList.add('hidden');
+}, 3200);
 </script>
 </body>
 </html>
