@@ -130,6 +130,7 @@ class AuthController
         }
 
         $basePath = self::getBasePath();
+        
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!isset($_POST['csrf_token'], $_SESSION['csrf_token']) || $_POST['csrf_token'] !== $_SESSION['csrf_token']) {
@@ -167,6 +168,7 @@ class AuthController
         }
 
         $basePath = self::getBasePath();
+        $config = include __DIR__ . '/../config/database.php';
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (!isset($_POST['csrf_token'], $_SESSION['csrf_token']) || $_POST['csrf_token'] !== $_SESSION['csrf_token']) {
@@ -189,23 +191,44 @@ class AuthController
 
             $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
 
-            $user = UserModel::create([
-                'username' => $username,
-                'email' => $email,
-                'password_hash' => $hashedPassword,
-                'role' => 'parent', // Default role
-            ]);
+           $userId = UserModel::create([
+    'username' => $username,
+    'email' => $email,
+    'password_hash' => $hashedPassword,
+    'role' => 'parent',
+]);
 
-            if ($user) {
-                $_SESSION['register_success'] = 'Account created successfully. Please log in.';
-                header('Location: ' . $basePath . '/auth/login');
-                exit;
-            } else {
-                $_SESSION['register_error'] = 'Failed to create account. Please try again.';
-                $_SESSION['register_old'] = $_POST;
-                header('Location: ' . $basePath . '/auth/register');
-                exit;
-            }
+if ($userId) {
+    // Insert corresponding parent record
+    try {
+        $conn = new \mysqli(
+            $config['host'],
+            $config['username'],
+            $config['password'],
+            $config['database'],
+            $config['port']
+        );
+        if (!$conn->connect_error) {
+            $stmt = $conn->prepare("INSERT INTO parents (user_id) VALUES (?)");
+            $stmt->bind_param('i', $userId);
+            $stmt->execute();
+            $stmt->close();
+            $conn->close();
+        }
+    } catch (\Exception $e) {
+        // Log error but still proceed – the parent can still be used with the fallback in modeChose.php
+        error_log("Failed to create parents record for user $userId: " . $e->getMessage());
+    }
+
+    $_SESSION['register_success'] = 'Account created successfully. Please log in.';
+    header('Location: ' . $basePath . '/auth/login');
+    exit;
+} else {
+    $_SESSION['register_error'] = 'Failed to create account. Please try again.';
+    $_SESSION['register_old'] = $_POST;
+    header('Location: ' . $basePath . '/auth/register');
+    exit;
+}
         }
 
         include __DIR__ . '/../views/auth/register.php';

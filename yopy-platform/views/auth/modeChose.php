@@ -300,17 +300,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action'])) {
     // ── Delete a child profile ──────────────────────────────────
     if ($action === 'delete_child') {
         $childId = (int)($_POST['child_id'] ?? 0);
-        // Verify ownership
-        // Children (with DB emoji + theme + buddy)
-$st = $pdo->prepare("
-    SELECT c.child_id, c.nickname, c.age, c.emoji, c.theme, c.buddy
-    FROM   children c
-    JOIN   parents  p ON c.parent_id = p.parent_id
-    WHERE  p.user_id = ?
-    ORDER  BY c.created_at ASC
-");
-$st->execute([$userId]);
-$childRows = $st->fetchAll();
+
+        // Ownership check: verify this specific child belongs to the logged-in parent.
+        // Uses its own query with both child_id AND user_id — $st is never
+        // overwritten by unrelated data before the fetch() call.
+        $st = $pdo->prepare("
+            SELECT 1
+            FROM   children c
+            JOIN   parents  p ON c.parent_id = p.parent_id
+            WHERE  c.child_id = ?
+            AND    p.user_id  = ?
+            LIMIT  1
+        ");
+        $st->execute([$childId, $userId]);
 
         if ($st->fetch()) {
             $pdo->prepare("DELETE FROM children WHERE child_id = ?")->execute([$childId]);
