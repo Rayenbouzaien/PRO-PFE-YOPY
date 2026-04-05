@@ -1,4 +1,4 @@
-  /* ─── BUDDY SVGs ─── */
+/* ─── BUDDY SVGs ─── */
         const BIG = {
             joy: `<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg"><g>
 <ellipse cx="90" cy="30" rx="46" ry="24" fill="#38BDF8"/>
@@ -160,6 +160,7 @@
         };
 
         let difficulty = 'easy';
+        let sessionId  = null;          // DB session_id returned by ?action=start
         let first = null,
             lock = false;
         let pairs = 0,
@@ -279,9 +280,10 @@
     .then(r => r.json())
     .then(data => {
         if (data.status === 'success') {
-            console.log('%c[Behavior] Session created', 'color:#00F5FF');
+            sessionId = data.data?.session_id ?? null;   // save for submitScore()
+            console.log('%c[Session] Created id=' + sessionId, 'color:#00F5FF');
         } else {
-            console.warn('%c[Behavior] Start warning:', data.message, 'color:#FFAA00');
+            console.warn('%c[Session] Start warning:', data.message, 'color:#FFAA00');
         }
     })
     .catch(() => {}); // offline still works
@@ -352,79 +354,88 @@
         }
 
         /* ─── FLIP ─── */
-        function flip(card, val) {
-            if (lock || card.classList.contains('flipped') || card.classList.contains('matched')) return;
-            card.classList.add('flipped');
+       /* ─── FLIP (with latency & attempt/error tracking) ─── */
+let firstFlipTime = null;  // timestamp of the first card in a pair
 
-            // ── PARALLEL behavior detection ──
+function flip(card, val) {
+    if (lock || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+    card.classList.add('flipped');
+
+    // Record card click for raw data (optional, kept for raw_signals)
     if (collector) {
         collector.record('card_click', { value: val, ts: Date.now() });
     }
 
+    // --- First card of a pair ---
     if (!first) {
         first = { card, val };
+        firstFlipTime = Date.now();  // store timestamp for latency calculation
         return;
     }
 
-    // Second flip → pair attempt
+    // --- Second card → pair attempt ---
+    const now = Date.now();
+    const actionTime = now - firstFlipTime;   // latency for this pair attempt
+
     if (collector) {
-        collector.record('pair_attempt', { first: first.val, second: val, ts: Date.now() });
+        // Record the time taken to make this pair decision
+        collector.record('action_times', actionTime);
+        // Count this pair attempt
+        collector.record('attempts', 1);
     }
-            if (!first) {
-                first = {
-                    card,
-                    val
-                };
-                return;
-            }
 
-            if (first.val === val) {
-                if (collector) collector.record('match', { pair: val, ts: Date.now() });
-                /* MATCH */
-                card.classList.add('matched');
-                first.card.classList.add('matched');
-                pairs++;
+    // Check match
+    if (first.val === val) {
+        // MATCH
+        if (collector) collector.record('match', { pair: val, ts: now });
 
-                gsap.from([card, first.card], {
-                    scale: 1.15,
-                    duration: 0.4,
-                    ease: 'back.out(2)',
-                    stagger: 0.05
-                });
+        card.classList.add('matched');
+        first.card.classList.add('matched');
+        pairs++;
 
-                flashCombo();
-                spawnMatchParticles(card);
-                updateHUD();
-                updateProgress();
-                first = null;
+        gsap.from([card, first.card], {
+            scale: 1.15, duration: 0.4, ease: 'back.out(2)', stagger: 0.05
+        });
+        flashCombo();
+        spawnMatchParticles(card);
+        updateHUD();
+        updateProgress();
 
-            } else {
-                if (collector) collector.record('mismatch', { first: first.val, second: val, ts: Date.now() });
-                /* WRONG */
-                errors++;
-                card.classList.add('wrong');
-                first.card.classList.add('wrong');
-                lock = true;
-
-                gsap.to([card, first.card], {
-                    x: [-6, 6, -4, 4, 0],
-                    duration: 0.4,
-                    ease: 'none',
-                    keyframes: true,
-                    onComplete: () => {
-                        const prev = first;
-                        setTimeout(() => {
-                            card.classList.remove('flipped', 'wrong');
-                            prev.card.classList.remove('flipped', 'wrong');
-                            first = null;
-                            lock = false;
-                        }, 300);
-                    }
-                });
-
-                updateHUD();
-            }
+        // Reset pair state
+        first = null;
+        firstFlipTime = null;
+    } else {
+        // MISMATCH → error
+        if (collector) {
+            collector.record('mismatch', { first: first.val, second: val, ts: now });
+            collector.record('errors', 1);   // record one error per mismatch
         }
+
+        errors++;
+        card.classList.add('wrong');
+        first.card.classList.add('wrong');
+        lock = true;
+
+        gsap.to([card, first.card], {
+            x: [-6, 6, -4, 4, 0],
+            duration: 0.4,
+            ease: 'none',
+            keyframes: true,
+            onComplete: () => {
+                const prev = first;
+                setTimeout(() => {
+                    card.classList.remove('flipped', 'wrong');
+                    prev.card.classList.remove('flipped', 'wrong');
+                    // Reset pair state after animation
+                    first = null;
+                    firstFlipTime = null;
+                    lock = false;
+                }, 300);
+            }
+        });
+        updateHUD();
+    }
+}
 
         function flashCombo() {
             gsap.fromTo('#combo-flash', {
@@ -513,6 +524,7 @@
         }
 
         function showResult() {
+            submitScore();   // persist score + flush behavior before showing overlay
             document.getElementById('res-pairs').textContent = pairs;
             document.getElementById('res-time').textContent = `${time}s`;
             document.getElementById('res-errors').textContent = errors;
@@ -600,7 +612,54 @@
                 });
             }
         }
-// ── UPDATED goMenu (sends data to DB then quits) ──
+// ── submitScore ──────────────────────────────────────────────────────────────
+// Sends the completed game result to ?action=score.
+// Points formula (server validates range 0–10000):
+//   base    = pairs matched × 100
+//   penalty = errors × 15  +  elapsed seconds × 0.5
+//   final   = clamp(base − penalty, 0, 10000)
+// Also flushes BehaviorCollector data to the DB at the same time.
+// ─────────────────────────────────────────────────────────────────────────────
+function submitScore() {
+    const base    = pairs  * 100;
+    const penalty = errors * 15 + time * 0.5;
+    const points  = Math.min(10000, Math.max(0, Math.round(base - penalty)));
+    const completionTime = Math.max(3, time); // backend rejects < 3 s
+
+    const payload = {
+        session_id:      sessionId,     // null-safe — backend also reads $_SESSION
+        points:          points,
+        completion_time: completionTime,
+    };
+
+    console.log('%c[Score] Submitting →', 'color:#FFD700', payload);
+
+    fetch('../../../../games/memory_game/memory_game_backend.php?action=score', {
+        method:  'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body:    JSON.stringify(payload),
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.status === 'success') {
+            console.log('%c[Score] Saved ✓  points=' + data.data.points, 'color:#39FF14');
+            const elPts = document.getElementById('res-points');
+            if (elPts) elPts.textContent = data.data.points;
+        } else {
+            console.warn('%c[Score] Save failed:', 'color:#FF4444', data.message);
+        }
+    })
+    .catch(err => console.warn('[Score] Network error (score not saved):', err));
+
+    // Flush behavior data alongside score
+    if (collector) {
+        collector.flush()
+            .then(() => console.log('%c[Behavior] Flushed on game end', 'color:#00F5FF'))
+            .catch(() => {});
+    }
+}
+
+// ── goMenu ───────────────────────────────────────────────────────────────────
 function goMenu() {
     if (collector) {
         collector.flush()
