@@ -167,3 +167,7 @@ INSERT IGNORE INTO users (id, username, email, password_hash, role, plan, status
   (1, 'YOPY Admin', 'admin@yopy.app',
    '$2y$12$placeholder_change_this_before_going_live_xxxxxx',
    'admin', 'premium', 'active');
+ALTER TABLE children 
+ADD COLUMN IF NOT EXISTS buddy VARCHAR(20) DEFAULT NULL 
+COMMENT 'Selected buddy key: joy, sadness, anger, disgust, fear, anxiety' 
+AFTER theme;
