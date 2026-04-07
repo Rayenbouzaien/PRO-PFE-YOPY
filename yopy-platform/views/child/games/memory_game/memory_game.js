@@ -91,30 +91,21 @@
 
         /* ─── BUDDY META (mirrors menu.php BUDDY_META) ─── */
         const BUDDY_META = {
-            joy: {
-                color: '#FBBF24',
-                rgb: '251,191,36'
-            },
-            sadness: {
-                color: '#60A5FA',
-                rgb: '96,165,250'
-            },
-            anger: {
-                color: '#F87171',
-                rgb: '248,113,113'
-            },
-            disgust: {
-                color: '#4ADE80',
-                rgb: '74,222,128'
-            },
-            fear: {
-                color: '#C084FC',
-                rgb: '192,132,252'
-            },
-            anxiety: {
-                color: '#FB923C',
-                rgb: '251,146,60'
-            }
+            joy:     { color: '#FBBF24', rgb: '251,191,36'  },
+            sadness: { color: '#60A5FA', rgb: '96,165,250'  },
+            anger:   { color: '#F87171', rgb: '248,113,113' },
+            disgust: { color: '#4ADE80', rgb: '74,222,128'  },
+            fear:    { color: '#C084FC', rgb: '192,132,252' },
+            anxiety: { color: '#FB923C', rgb: '251,146,60'  }
+        };
+
+        /* ─── SIGNAL MAP — translates memory_game events to universal signals ─── */
+        const SIGNAL_MAP = {
+            card_flip:  'reaction',   // value = ms between first and second card tap
+            match:      'success',    // value = running pair count (streak proxy)
+            mismatch:   'error',      // value = null
+            hint_used:  'hint',       // reserved — not yet wired to UI
+            game_over:  'timeout',    // reserved — for future timed mode
         };
 
         /* ─── INJECT BUDDY AVATAR — read from sessionStorage like menu.php ─── */
@@ -125,57 +116,42 @@
                 if (raw) buddy = JSON.parse(raw);
             } catch (e) {}
 
-            /* fallback to PHP session value, then to joy */
             const id = (buddy && BIG[buddy.id]) ? buddy.id :
-                (BIG['<?= $buddyId ?>'] ? '<?= $buddyId ?>' :
-                    'joy');
+                (BIG['<?= $buddyId ?>'] ? '<?= $buddyId ?>' : 'joy');
 
             const avatarEl = document.getElementById('buddy-avatar');
             if (avatarEl) avatarEl.innerHTML = BIG[id];
 
-            /* apply buddy accent color to avatar ring */
-            const meta = BUDDY_META[id] || BUDDY_META.joy;
+            const meta  = BUDDY_META[id] || BUDDY_META.joy;
             const style = document.getElementById('buddy-avatar').style;
             style.borderColor = meta.color;
-            style.boxShadow = `0 0 18px rgba(${meta.rgb}, 0.55), 0 0 6px rgba(${meta.rgb}, 0.3)`;
+            style.boxShadow   = `0 0 18px rgba(${meta.rgb}, 0.55), 0 0 6px rgba(${meta.rgb}, 0.3)`;
         }
         initBuddyAvatar();
-        const ALL_CARDS = ['🐶', '🐱', '🐭', '🐹', '🦊', '🐻', '🐼', '🐸', '🐵', '🐔', '🐧', '🐦'];
+
+        const ALL_CARDS = ['🐶','🐱','🐭','🐹','🦊','🐻','🐼','🐸','🐵','🐔','🐧','🐦'];
         const DIFF = {
-            easy: {
-                cols: 4,
-                rows: 4,
-                pairs: 8
-            },
-            medium: {
-                cols: 5,
-                rows: 4,
-                pairs: 10
-            },
-            hard: {
-                cols: 6,
-                rows: 4,
-                pairs: 12
-            }
+            easy:   { cols: 4, rows: 4, pairs: 8  },
+            medium: { cols: 5, rows: 4, pairs: 10 },
+            hard:   { cols: 6, rows: 4, pairs: 12 },
         };
 
         let difficulty = 'easy';
-        let sessionId  = null;          // DB session_id returned by ?action=start
-        let first = null,
-            lock = false;
-        let pairs = 0,
-            errors = 0,
-            time = 0;
+        let sessionId  = null;
+        let first = null, lock = false;
+        let pairs = 0, errors = 0, time = 0;
         let timer = null;
-        let collector = null;
+       
+        /* ─── FIX 1: Create collector IMMEDIATELY (before any screen) ─── */
+let collector = new BehaviorCollector('memory_game', SIGNAL_MAP);
 
         /* ─── BACKGROUND PARTICLES ─── */
         const canvas = document.getElementById('bg-canvas');
-        const ctx = canvas.getContext('2d');
+        const ctx    = canvas.getContext('2d');
         let particles = [];
 
         function resizeCanvas() {
-            canvas.width = window.innerWidth;
+            canvas.width  = window.innerWidth;
             canvas.height = window.innerHeight;
         }
         resizeCanvas();
@@ -183,11 +159,11 @@
 
         function spawnParticle() {
             particles.push({
-                x: Math.random() * canvas.width,
-                y: canvas.height + 10,
-                vx: (Math.random() - 0.5) * 0.5,
-                vy: -(Math.random() * 0.8 + 0.3),
-                size: Math.random() * 2 + 0.5,
+                x:     Math.random() * canvas.width,
+                y:     canvas.height + 10,
+                vx:    (Math.random() - 0.5) * 0.5,
+                vy:    -(Math.random() * 0.8 + 0.3),
+                size:  Math.random() * 2 + 0.5,
                 alpha: Math.random() * 0.5 + 0.1,
                 color: Math.random() > 0.5 ? '#00F5FF' : '#FF00CC'
             });
@@ -198,8 +174,8 @@
             if (Math.random() < 0.3) spawnParticle();
             particles = particles.filter(p => p.y > -10 && p.alpha > 0.01);
             particles.forEach(p => {
-                p.x += p.vx;
-                p.y += p.vy;
+                p.x    += p.vx;
+                p.y    += p.vy;
                 p.alpha -= 0.003;
                 ctx.beginPath();
                 ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
@@ -211,110 +187,68 @@
         animateBg();
 
         /* ─── GSAP INTRO ─── */
-        gsap.from('.topbar', {
-            y: -80,
-            autoAlpha: 0,
-            duration: 0.8,
-            ease: 'power4.out',
-            clearProps: 'all'
-        });
-        gsap.from('.diff-title', {
-            y: 60,
-            autoAlpha: 0,
-            duration: 1,
-            delay: 0.2,
-            ease: 'power4.out',
-            clearProps: 'all'
-        });
-        gsap.from('.diff-subtitle', {
-            y: 30,
-            autoAlpha: 0,
-            duration: 0.8,
-            delay: 0.4,
-            ease: 'power3.out',
-            clearProps: 'all'
-        });
-        gsap.from('.diff-card', {
-            y: 50,
-            autoAlpha: 0,
-            duration: 0.7,
-            delay: 0.5,
-            stagger: 0.12,
-            ease: 'power3.out',
-            clearProps: 'all'
-        });
-        gsap.from('.btn-start', {
-            y: 30,
-            autoAlpha: 0,
-            duration: 0.7,
-            delay: 0.9,
-            ease: 'power3.out',
-            clearProps: 'all'
-        });
+        gsap.from('.topbar',       { y: -80, autoAlpha: 0, duration: 0.8, ease: 'power4.out', clearProps: 'all' });
+        gsap.from('.diff-title',   { y:  60, autoAlpha: 0, duration: 1,   delay: 0.2, ease: 'power4.out', clearProps: 'all' });
+        gsap.from('.diff-subtitle',{ y:  30, autoAlpha: 0, duration: 0.8, delay: 0.4, ease: 'power3.out', clearProps: 'all' });
+        gsap.from('.diff-card',    { y:  50, autoAlpha: 0, duration: 0.7, delay: 0.5, stagger: 0.12, ease: 'power3.out', clearProps: 'all' });
+        gsap.from('.btn-start',    { y:  30, autoAlpha: 0, duration: 0.7, delay: 0.9, ease: 'power3.out', clearProps: 'all' });
 
         /* ─── DIFFICULTY SELECT ─── */
         function selectDiff(el, d) {
             document.querySelectorAll('.diff-card').forEach(c => c.classList.remove('selected'));
             el.classList.add('selected');
             difficulty = d;
-            gsap.from(el, {
-                scale: 0.95,
-                duration: 0.3,
-                ease: 'back.out(2)'
-            });
+            gsap.from(el, { scale: 0.95, duration: 0.3, ease: 'back.out(2)' });
         }
 
         /* ─── START GAME ─── */
         function startGame() {
-    // ── PARALLEL: create session + init collector (now passes child_id) ──
-    const childId = window.CHILD_ID || 0;
+            const childId = window.CHILD_ID || 0;
 
-    fetch('../../../../games/memory_game/memory_game_backend.php?action=start', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
-            difficulty: difficulty,
-            child_id: childId                  // ← THIS FIXES THE 403
-        })
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (data.status === 'success') {
-            sessionId = data.data?.session_id ?? null;   // save for submitScore()
-            console.log('%c[Session] Created id=' + sessionId, 'color:#00F5FF');
-        } else {
-            console.warn('%c[Session] Start warning:', data.message, 'color:#FFAA00');
+            // Create DB session (stays game-specific — memory_game_backend handles start/score)
+            fetch('../../../../games/memory_game/memory_game_backend.php?action=start', {
+                method:  'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body:    JSON.stringify({ difficulty, child_id: childId })
+            })
+            .then(r => r.json())
+            .then(data => {
+    if (data.status === 'success') {
+        sessionId = data.data?.session_id ?? null;
+        console.log('%c[Session] Created id=' + sessionId, 'color:#00F5FF');
+        
+        // ←←← ADD THIS LINE
+        if (collector && sessionId) collector.setSessionId(sessionId);
+    } else {
+        console.warn('%c[Session] Start warning:', data.message, 'color:#FFAA00');
+    }
+})
+            .catch(() => {});
+
+           
+          
+
+            // Animate to game screen (100% unchanged)
+            const tl = gsap.timeline();
+            tl.to('#screen-difficulty', {
+                autoAlpha: 0,
+                y: -40,
+                duration: 0.5,
+                ease: 'power3.in',
+                onComplete: () => {
+                    document.getElementById('screen-difficulty').style.display = 'none';
+                    const gameScreen = document.getElementById('screen-game');
+                    gameScreen.style.display = 'flex';
+                    gsap.set(gameScreen, { autoAlpha: 1, y: 0 });
+                    buildGrid();
+                    timer = setInterval(() => { time++; updateTime(); }, 1000);
+                }
+            });
         }
-    })
-    .catch(() => {}); // offline still works
-
-    collector = new BehaviorCollector('memory_game');
-    collector.record('game_start', { difficulty: difficulty, ts: Date.now() });
-
-    // ── Original animation (100% unchanged) ──
-    const tl = gsap.timeline();
-    tl.to('#screen-difficulty', {
-        autoAlpha: 0,
-        y: -40,
-        duration: 0.5,
-        ease: 'power3.in',
-        onComplete: () => {
-            document.getElementById('screen-difficulty').style.display = 'none';
-            const gameScreen = document.getElementById('screen-game');
-            gameScreen.style.display = 'flex';
-            gsap.set(gameScreen, { autoAlpha: 1, y: 0 });
-            buildGrid();
-            timer = setInterval(() => {
-                time++;
-                updateTime();
-            }, 1000);
-        }
-    });
-}
 
         /* ─── BUILD GRID ─── */
         function buildGrid() {
-            const cfg = DIFF[difficulty];
+            const cfg  = DIFF[difficulty];
             const grid = document.getElementById('game-grid');
             grid.style.gridTemplateColumns = `repeat(${cfg.cols}, 1fr)`;
 
@@ -334,139 +268,106 @@
                 grid.appendChild(el);
             });
 
-            /* stagger entrance */
-            gsap.from('.game-wrapper', {
-                opacity: 0,
-                duration: 0.5,
-                ease: 'power2.out'
-            });
+            gsap.from('.game-wrapper', { opacity: 0, duration: 0.5, ease: 'power2.out' });
             gsap.from('.card', {
-                scale: 0,
-                opacity: 0,
-                duration: 0.5,
-                stagger: {
-                    amount: 0.6,
-                    from: 'random'
-                },
-                ease: 'back.out(1.5)',
-                delay: 0.2
+                scale: 0, opacity: 0, duration: 0.5,
+                stagger: { amount: 0.6, from: 'random' },
+                ease: 'back.out(1.5)', delay: 0.2
             });
         }
 
         /* ─── FLIP ─── */
-       /* ─── FLIP (with latency & attempt/error tracking) ─── */
-let firstFlipTime = null;  // timestamp of the first card in a pair
+        let firstFlipTime = null;
 
-function flip(card, val) {
-    if (lock || card.classList.contains('flipped') || card.classList.contains('matched')) return;
-    card.classList.add('flipped');
+        function flip(card, val) {
+            if (lock || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+            card.classList.add('flipped');
 
-    // Record card click for raw data (optional, kept for raw_signals)
-    if (collector) {
-        collector.record('card_click', { value: val, ts: Date.now() });
-    }
+            // First card of a pair — just record the timestamp
+            if (!first) {
+                first         = { card, val };
+                firstFlipTime = Date.now();
+                return;
+            }
 
-    // --- First card of a pair ---
-    if (!first) {
-        first = { card, val };
-        firstFlipTime = Date.now();  // store timestamp for latency calculation
-        return;
-    }
+            // Second card → measure reaction time for this pair attempt
+            const reactionMs = Date.now() - firstFlipTime;
 
-    // --- Second card → pair attempt ---
-    const now = Date.now();
-    const actionTime = now - firstFlipTime;   // latency for this pair attempt
+            if (first.val === val) {
+                // ── MATCH ──
+                // reaction: how long between card 1 and card 2 (decision speed)
+                // success:  value = running pair count (streak proxy for Python model)
+                if (collector) {
+                    collector.record('card_flip', reactionMs);  // → 'reaction'
+                    collector.record('match',     pairs + 1);   // → 'success'
+                }
 
-    if (collector) {
-        // Record the time taken to make this pair decision
-        collector.record('action_times', actionTime);
-        // Count this pair attempt
-        collector.record('attempts', 1);
-    }
+                card.classList.add('matched');
+                first.card.classList.add('matched');
+                pairs++;
 
-    // Check match
-    if (first.val === val) {
-        // MATCH
-        if (collector) collector.record('match', { pair: val, ts: now });
+                gsap.from([card, first.card], { scale: 1.15, duration: 0.4, ease: 'back.out(2)', stagger: 0.05 });
+                flashCombo();
+                spawnMatchParticles(card);
+                updateHUD();
+                updateProgress();
 
-        card.classList.add('matched');
-        first.card.classList.add('matched');
-        pairs++;
+                first         = null;
+                firstFlipTime = null;
 
-        gsap.from([card, first.card], {
-            scale: 1.15, duration: 0.4, ease: 'back.out(2)', stagger: 0.05
-        });
-        flashCombo();
-        spawnMatchParticles(card);
-        updateHUD();
-        updateProgress();
+            } else {
+                // ── MISMATCH ──
+                // reaction: how long before making the wrong choice
+                // error:    the mistake itself (null value — presence is the signal)
+                if (collector) {
+                    collector.record('card_flip',  reactionMs);  // → 'reaction'
+                    collector.record('mismatch',   null);        // → 'error'
+                }
 
-        // Reset pair state
-        first = null;
-        firstFlipTime = null;
-    } else {
-        // MISMATCH → error
-        if (collector) {
-            collector.record('mismatch', { first: first.val, second: val, ts: now });
-            collector.record('errors', 1);   // record one error per mismatch
+                errors++;
+                card.classList.add('wrong');
+                first.card.classList.add('wrong');
+                lock = true;
+
+                gsap.to([card, first.card], {
+                    x: [-6, 6, -4, 4, 0],
+                    duration: 0.4,
+                    ease: 'none',
+                    keyframes: true,
+                    onComplete: () => {
+                        const prev = first;
+                        setTimeout(() => {
+                            card.classList.remove('flipped', 'wrong');
+                            prev.card.classList.remove('flipped', 'wrong');
+                            first         = null;
+                            firstFlipTime = null;
+                            lock          = false;
+                        }, 300);
+                    }
+                });
+                updateHUD();
+            }
         }
 
-        errors++;
-        card.classList.add('wrong');
-        first.card.classList.add('wrong');
-        lock = true;
-
-        gsap.to([card, first.card], {
-            x: [-6, 6, -4, 4, 0],
-            duration: 0.4,
-            ease: 'none',
-            keyframes: true,
-            onComplete: () => {
-                const prev = first;
-                setTimeout(() => {
-                    card.classList.remove('flipped', 'wrong');
-                    prev.card.classList.remove('flipped', 'wrong');
-                    // Reset pair state after animation
-                    first = null;
-                    firstFlipTime = null;
-                    lock = false;
-                }, 300);
-            }
-        });
-        updateHUD();
-    }
-}
-
         function flashCombo() {
-            gsap.fromTo('#combo-flash', {
-                opacity: 0,
-                scale: 0.5,
-                y: 20
-            }, {
-                opacity: 1,
-                scale: 1,
-                y: 0,
-                duration: 0.25,
-                ease: 'back.out(2)',
-                onComplete: () => gsap.to('#combo-flash', {
-                    opacity: 0,
-                    y: -30,
-                    delay: 0.4,
-                    duration: 0.4
-                })
-            });
+            gsap.fromTo('#combo-flash',
+                { opacity: 0, scale: 0.5, y: 20 },
+                { opacity: 1, scale: 1,   y: 0,  duration: 0.25, ease: 'back.out(2)',
+                  onComplete: () => gsap.to('#combo-flash', { opacity: 0, y: -30, delay: 0.4, duration: 0.4 })
+                }
+            );
         }
 
         function spawnMatchParticles(card) {
-            const rect = card.getBoundingClientRect();
-            const cx = rect.left + rect.width / 2;
-            const cy = rect.top + rect.height / 2;
-            const colors = ['#00F5FF', '#FFD700', '#39FF14', '#FF00CC'];
+            const rect   = card.getBoundingClientRect();
+            const cx     = rect.left + rect.width  / 2;
+            const cy     = rect.top  + rect.height / 2;
+            const colors = ['#00F5FF','#FFD700','#39FF14','#FF00CC'];
 
             for (let i = 0; i < 18; i++) {
-                const p = document.createElement('div');
+                const p    = document.createElement('div');
                 p.className = 'particle';
-                const size = Math.random() * 8 + 4;
+                const size  = Math.random() * 8 + 4;
                 p.style.cssText = `
             width:${size}px; height:${size}px;
             left:${cx}px; top:${cy}px;
@@ -474,14 +375,12 @@ function flip(card, val) {
             box-shadow: 0 0 6px currentColor;
         `;
                 document.body.appendChild(p);
-
                 const angle = (i / 18) * Math.PI * 2 + Math.random() * 0.5;
-                const dist = 60 + Math.random() * 80;
+                const dist  = 60 + Math.random() * 80;
                 gsap.to(p, {
                     x: Math.cos(angle) * dist,
                     y: Math.sin(angle) * dist,
-                    opacity: 0,
-                    scale: 0,
+                    opacity: 0, scale: 0,
                     duration: 0.8 + Math.random() * 0.4,
                     ease: 'power2.out',
                     onComplete: () => p.remove()
@@ -495,16 +394,8 @@ function flip(card, val) {
             const eEl = document.getElementById('hud-errors');
             pEl.textContent = pairs;
             eEl.textContent = errors;
-            gsap.from(pEl, {
-                scale: 1.4,
-                duration: 0.3,
-                ease: 'back.out(2)'
-            });
-            gsap.from(eEl, {
-                scale: 1.4,
-                duration: 0.3,
-                ease: 'back.out(2)'
-            });
+            gsap.from(pEl, { scale: 1.4, duration: 0.3, ease: 'back.out(2)' });
+            gsap.from(eEl, { scale: 1.4, duration: 0.3, ease: 'back.out(2)' });
         }
 
         function updateTime() {
@@ -516,7 +407,6 @@ function flip(card, val) {
         function updateProgress() {
             const total = DIFF[difficulty].pairs;
             document.getElementById('progress-fill').style.width = (pairs / total * 100) + '%';
-
             if (pairs === total) {
                 clearInterval(timer);
                 setTimeout(showResult, 800);
@@ -524,62 +414,25 @@ function flip(card, val) {
         }
 
         function showResult() {
-            submitScore();   // persist score + flush behavior before showing overlay
-            document.getElementById('res-pairs').textContent = pairs;
-            document.getElementById('res-time').textContent = `${time}s`;
+            submitScore();
+            document.getElementById('res-pairs').textContent  = pairs;
+            document.getElementById('res-time').textContent   = `${time}s`;
             document.getElementById('res-errors').textContent = errors;
 
             const overlay = document.getElementById('result-overlay');
             overlay.classList.add('show');
 
-            /* Reset any lingering GSAP state before animating in */
-            gsap.set(['#result-frame', '.result-badge', '.result-title', '.result-sub', '.res-stat', '.btn-replay'], {
-                clearProps: 'all'
-            });
+            gsap.set(['#result-frame','.result-badge','.result-title','.result-sub','.res-stat','.btn-replay'], { clearProps: 'all' });
 
             const tl = gsap.timeline();
-            tl.from('#result-frame', {
-                    scale: 0.6,
-                    autoAlpha: 0,
-                    duration: 0.7,
-                    ease: 'back.out(2)'
-                })
-                .from('.result-badge', {
-                    y: -40,
-                    autoAlpha: 0,
-                    duration: 0.45,
-                    ease: 'bounce.out'
-                }, '-=0.3')
-                .from('.result-title', {
-                    y: 20,
-                    autoAlpha: 0,
-                    duration: 0.4,
-                    ease: 'power3.out'
-                }, '-=0.2')
-                .from('.result-sub', {
-                    y: 15,
-                    autoAlpha: 0,
-                    duration: 0.35,
-                    ease: 'power3.out'
-                }, '-=0.2')
-                .from('.res-stat', {
-                    y: 20,
-                    autoAlpha: 0,
-                    duration: 0.35,
-                    stagger: 0.08,
-                    ease: 'power3.out'
-                }, '-=0.1')
-                .from('.btn-replay', {
-                    y: 20,
-                    autoAlpha: 0,
-                    duration: 0.4,
-                    ease: 'back.out(1.5)'
-                }, '-=0.1')
-                .call(() => gsap.set('.btn-replay', {
-                    clearProps: 'all'
-                })); /* guarantee fully visible */
+            tl.from('#result-frame',   { scale: 0.6, autoAlpha: 0, duration: 0.7, ease: 'back.out(2)'   })
+              .from('.result-badge',   { y: -40,     autoAlpha: 0, duration: 0.45, ease: 'bounce.out'   }, '-=0.3')
+              .from('.result-title',   { y:  20,     autoAlpha: 0, duration: 0.4,  ease: 'power3.out'   }, '-=0.2')
+              .from('.result-sub',     { y:  15,     autoAlpha: 0, duration: 0.35, ease: 'power3.out'   }, '-=0.2')
+              .from('.res-stat',       { y:  20,     autoAlpha: 0, duration: 0.35, stagger: 0.08, ease: 'power3.out' }, '-=0.1')
+              .from('.btn-replay',     { y:  20,     autoAlpha: 0, duration: 0.4,  ease: 'back.out(1.5)' }, '-=0.1')
+              .call(() => gsap.set('.btn-replay', { clearProps: 'all' }));
 
-            /* Fireworks */
             for (let i = 0; i < 5; i++) {
                 setTimeout(() => {
                     spawnFirework(Math.random() * window.innerWidth, Math.random() * window.innerHeight * 0.5);
@@ -588,11 +441,11 @@ function flip(card, val) {
         }
 
         function spawnFirework(x, y) {
-            const colors = ['#00F5FF', '#FFD700', '#FF00CC', '#39FF14', '#ffffff'];
+            const colors = ['#00F5FF','#FFD700','#FF00CC','#39FF14','#ffffff'];
             for (let i = 0; i < 30; i++) {
-                const p = document.createElement('div');
+                const p    = document.createElement('div');
                 p.className = 'particle';
-                const size = Math.random() * 6 + 2;
+                const size  = Math.random() * 6 + 2;
                 p.style.cssText = `
             width:${size}px; height:${size}px;
             left:${x}px; top:${y}px;
@@ -600,75 +453,71 @@ function flip(card, val) {
         `;
                 document.body.appendChild(p);
                 const angle = Math.random() * Math.PI * 2;
-                const dist = 80 + Math.random() * 120;
+                const dist  = 80 + Math.random() * 120;
                 gsap.to(p, {
                     x: Math.cos(angle) * dist,
                     y: Math.sin(angle) * dist + 60,
-                    opacity: 0,
-                    scale: 0,
+                    opacity: 0, scale: 0,
                     duration: 1 + Math.random() * 0.5,
                     ease: 'power2.out',
                     onComplete: () => p.remove()
                 });
             }
         }
-// ── submitScore ──────────────────────────────────────────────────────────────
-// Sends the completed game result to ?action=score.
-// Points formula (server validates range 0–10000):
-//   base    = pairs matched × 100
-//   penalty = errors × 15  +  elapsed seconds × 0.5
-//   final   = clamp(base − penalty, 0, 10000)
-// Also flushes BehaviorCollector data to the DB at the same time.
-// ─────────────────────────────────────────────────────────────────────────────
-function submitScore() {
-    const base    = pairs  * 100;
-    const penalty = errors * 15 + time * 0.5;
-    const points  = Math.min(10000, Math.max(0, Math.round(base - penalty)));
-    const completionTime = Math.max(3, time); // backend rejects < 3 s
 
-    const payload = {
-        session_id:      sessionId,     // null-safe — backend also reads $_SESSION
-        points:          points,
-        completion_time: completionTime,
-    };
+        // ── submitScore ──────────────────────────────────────────────────────────
+        // score action stays on memory_game_backend.php (game-specific endpoint).
+        // behavior flush goes to /api/behavior_api.php (generic, via BehaviorCollector).
+        // ─────────────────────────────────────────────────────────────────────────
+        function submitScore() {
+            const base    = pairs  * 100;
+            const penalty = errors * 15 + time * 0.5;
+            const points  = Math.min(10000, Math.max(0, Math.round(base - penalty)));
+            const completionTime = Math.max(3, time);
 
-    console.log('%c[Score] Submitting →', 'color:#FFD700', payload);
+            const payload = {
+                session_id:      sessionId,
+                points:          points,
+                completion_time: completionTime,
+            };
 
-    fetch('../../../../games/memory_game/memory_game_backend.php?action=score', {
-        method:  'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body:    JSON.stringify(payload),
-    })
-    .then(r => r.json())
-    .then(data => {
-        if (data.status === 'success') {
-            console.log('%c[Score] Saved ✓  points=' + data.data.points, 'color:#39FF14');
-            const elPts = document.getElementById('res-points');
-            if (elPts) elPts.textContent = data.data.points;
-        } else {
-            console.warn('%c[Score] Save failed:', 'color:#FF4444', data.message);
-        }
-    })
-    .catch(err => console.warn('[Score] Network error (score not saved):', err));
+            console.log('%c[Score] Submitting →', 'color:#FFD700', payload);
 
-    // Flush behavior data alongside score
-    if (collector) {
-        collector.flush()
-            .then(() => console.log('%c[Behavior] Flushed on game end', 'color:#00F5FF'))
-            .catch(() => {});
-    }
-}
-
-// ── goMenu ───────────────────────────────────────────────────────────────────
-function goMenu() {
-    if (collector) {
-        collector.flush()
-            .then(() => {
-                console.log('%c[Behavior] Data saved to DB before menu', 'color:#00F5FF');
-                window.location.href = '../../game-menu/menu.php';
+            fetch('../../../../games/memory_game/memory_game_backend.php?action=score', {
+                method:  'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body:    JSON.stringify(payload),
             })
-            .catch(() => window.location.href = '../../game-menu/menu.php');
-    } else {
-        window.location.href = '../../game-menu/menu.php';
-    }
-}
+            .then(r => r.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    console.log('%c[Score] Saved ✓  points=' + data.data.points, 'color:#39FF14');
+                    const elPts = document.getElementById('res-points');
+                    if (elPts) elPts.textContent = data.data.points;
+                } else {
+                    console.warn('%c[Score] Save failed:', 'color:#FF4444', data.message);
+                }
+            })
+            .catch(err => console.warn('[Score] Network error:', err));
+
+            // Flush behavior data to /api/behavior_api.php via BehaviorCollector
+            if (collector) {
+                collector.flush()
+                    .then(() => console.log('%c[Behavior] Flushed on game end', 'color:#00F5FF'))
+                    .catch(() => {});
+            }
+        }
+
+        // ── goMenu ───────────────────────────────────────────────────────────────
+        function goMenu() {
+            if (collector) {
+                collector.flush()
+                    .then(() => {
+                        
+                        window.location.href = '../../game-menu/menu.php';
+                    })
+                    .catch(() => window.location.href = '../../game-menu/menu.php');
+            } else {
+                                window.location.href = '../../game-menu/menu.php';
+            }
+        }

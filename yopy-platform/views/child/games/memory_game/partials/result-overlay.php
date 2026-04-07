@@ -18,5 +18,6 @@
                 </div>
             </div>
             <button class="btn-replay" onclick="location.reload()">⟳ RETRY MISSION</button>
+            
         </div>
     </div>

@@ -74,35 +74,7 @@ CREATE TABLE IF NOT EXISTS games (
 	description TEXT
 ) ENGINE=InnoDB;
 
--- 6. Game Sessions Table
-CREATE TABLE IF NOT EXISTS game_sessions (
-	session_id INT AUTO_INCREMENT PRIMARY KEY,
-	child_id INT NOT NULL,
-	game_id INT NOT NULL,
-	start_time DATETIME NOT NULL,
-	end_time DATETIME DEFAULT NULL,
-	CONSTRAINT fk_sessions_child
-		FOREIGN KEY (child_id) REFERENCES children(child_id)
-		ON DELETE CASCADE,
-	CONSTRAINT fk_sessions_game
-		FOREIGN KEY (game_id) REFERENCES games(game_id)
-		ON DELETE RESTRICT,
-	INDEX idx_sessions_child (child_id),
-	INDEX idx_sessions_game (game_id)
-) ENGINE=InnoDB;
 
--- 7. Scores Table
-CREATE TABLE IF NOT EXISTS scores (
-	score_id INT AUTO_INCREMENT PRIMARY KEY,
-	session_id INT NOT NULL,
-	points INT NOT NULL,
-	completion_time INT NOT NULL,
-	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-	CONSTRAINT fk_scores_session
-		FOREIGN KEY (session_id) REFERENCES game_sessions(session_id)
-		ON DELETE CASCADE,
-	INDEX idx_scores_session (session_id)
-) ENGINE=InnoDB;
 
 -- 8. Password Resets Table
 CREATE TABLE IF NOT EXISTS password_resets (
@@ -116,18 +88,7 @@ CREATE TABLE IF NOT EXISTS password_resets (
 	INDEX idx_password_resets_selector (selector)
 ) ENGINE=InnoDB;
 
--- 9. Game Behaviors Table (NEW - raw + aggregated interaction data)
-CREATE TABLE IF NOT EXISTS game_behaviors (
-	behavior_id INT AUTO_INCREMENT PRIMARY KEY,
-	session_id INT NOT NULL,
-	signals JSON NOT NULL COMMENT 'Aggregated metrics (latency, error_rate, duration...)',
-	raw_signals JSON NULL COMMENT 'Full raw event log with timestamps - most effective data',
-	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-	CONSTRAINT fk_behaviors_session
-		FOREIGN KEY (session_id) REFERENCES game_sessions(session_id)
-		ON DELETE CASCADE,
-	INDEX idx_behaviors_session (session_id)
-) ENGINE=InnoDB;
+
 
 -- ── Backfill columns for existing databases ───────────────────────────────
 ALTER TABLE users
@@ -184,17 +145,7 @@ USE yopy_platform;
 --          Referenced by GameService::saveBehavior() but never
 --          defined in schema.sql or init.sql.
 -- ─────────────────────────────────────────────────────────────
-CREATE TABLE IF NOT EXISTS game_behaviors (
-    behavior_id  INT AUTO_INCREMENT PRIMARY KEY,
-    session_id   INT NOT NULL,
-    signals      JSON NOT NULL COMMENT 'Aggregated metrics (latency, error_rate, etc.)',
-    raw_signals  JSON NOT NULL COMMENT 'Full timestamped event log from BehaviorCollector',
-    created_at   TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_behaviors_session
-        FOREIGN KEY (session_id) REFERENCES game_sessions(session_id)
-        ON DELETE CASCADE,
-    INDEX idx_behaviors_session (session_id)
-) ENGINE=InnoDB;
+
 
 -- ─────────────────────────────────────────────────────────────
 -- FIX 2 : Add missing columns that the PHP code expects
@@ -204,8 +155,7 @@ CREATE TABLE IF NOT EXISTS game_behaviors (
 ALTER TABLE games
     ADD COLUMN IF NOT EXISTS is_active TINYINT(1) NOT NULL DEFAULT 1 AFTER description;
 
-ALTER TABLE game_sessions
-    ADD COLUMN IF NOT EXISTS difficulty VARCHAR(20) NOT NULL DEFAULT 'easy' AFTER game_id;
+    
 
 -- ─────────────────────────────────────────────────────────────
 -- FIX 3 : Insert all 15 YOPY games
@@ -229,26 +179,9 @@ INSERT IGNORE INTO games (name, category, difficulty, description, is_active) VA
 ('whack_a_mole',       'motor',      'easy',   'Tap or click the moles as they pop up to score points',                1),
 ('word_scramble',      'language',   'easy',   'Unscramble the mixed-up letters to form a valid word',                  1);
 
--- ─────────────────────────────────────────────────────────────
--- Verify results
--- ─────────────────────────────────────────────────────────────
-SELECT '✅ Patch applied!' AS message;
-SELECT game_id, name, category, is_active FROM games ORDER BY game_id;
-SELECT 'game_behaviors table exists' AS check_result
-FROM information_schema.tables
-WHERE table_schema = 'yopy_platform' AND table_name = 'game_behaviors';
--- ═══════════════════════════════════════════════════════════════
--- YOPY — Patch (append to patch_db_fixes.sql or run separately)
--- Adds the `buddy` column that modeChose.php expects on children
--- ═══════════════════════════════════════════════════════════════
-USE yopy_platform;
 
--- ─────────────────────────────────────────────────────────────
--- FIX: Add missing `buddy` column to children table.
---      modeChose.php selects c.buddy in two places (page render
---      and delete_child action) but the column was never defined
---      in schema.sql or init.sql → every children query crashed.
--- ─────────────────────────────────────────────────────────────
+
+
 ALTER TABLE children
     ADD COLUMN IF NOT EXISTS buddy VARCHAR(40) DEFAULT NULL
         COMMENT 'Chosen buddy/character slug (e.g. joy, sadness, anger)'
@@ -270,3 +203,48 @@ WHERE buddy IS NULL AND character_id IS NOT NULL;
 
 SELECT '✅ buddy column added and backfilled' AS message;
 SELECT child_id, nickname, character_id, buddy FROM children;
+CREATE TABLE IF NOT EXISTS game_events (
+    event_id   BIGINT AUTO_INCREMENT PRIMARY KEY,
+    session_id INT NOT NULL,
+    `signal`   ENUM(
+        'reaction',
+        'error',
+        'success',
+        'abandon',
+        'pace_change',
+        'retry',
+        'hint',
+        'timeout'
+    ) NOT NULL,
+    value      FLOAT  NULL,
+    ts         BIGINT NOT NULL,
+
+    INDEX idx_events_session_signal_ts (session_id, `signal`, ts),
+    INDEX idx_events_session_ts        (session_id, ts)
+
+    
+) ENGINE=InnoDB;
+
+CREATE TABLE game_behaviors (
+    session_id      INT AUTO_INCREMENT PRIMARY KEY,
+    child_id        INT NOT NULL,
+    game_id         INT NOT NULL,
+    start_time      DATETIME NOT NULL,
+    end_time        DATETIME DEFAULT NULL,
+    difficulty      VARCHAR(20) NOT NULL DEFAULT 'easy',
+    points          INT DEFAULT NULL,
+    completion_time INT DEFAULT NULL,
+    signals         JSON NOT NULL,
+    raw_signals     JSON NOT NULL,
+    created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_child_game (child_id, game_id),
+    INDEX idx_session  (session_id),
+
+    CONSTRAINT fk_behaviors_child
+        FOREIGN KEY (child_id) REFERENCES children(child_id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_behaviors_game
+        FOREIGN KEY (game_id) REFERENCES games(game_id)
+        ON DELETE RESTRICT
+) ENGINE=InnoDB;
