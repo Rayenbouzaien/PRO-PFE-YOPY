@@ -861,3 +861,15 @@
                 padding: 30px 24px;
             }
         }
+        .btn-menu {
+            position: absolute;
+            top: 12px;
+            right: 12px;
+            background: transparent;
+            border: none;
+            color: var(--text-dim);
+            font-family: var(--font-hud);
+            font-size: 10px;
+            letter-spacing: 2px;
+            cursor: pointer;
+        }

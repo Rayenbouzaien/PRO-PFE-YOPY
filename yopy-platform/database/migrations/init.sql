@@ -73,48 +73,11 @@ CREATE TABLE games (
     description TEXT
 ) ENGINE=InnoDB;
 
--- 6. Game Sessions Table
-CREATE TABLE game_sessions (
-    session_id INT AUTO_INCREMENT PRIMARY KEY,
-    child_id INT NOT NULL,
-    game_id INT NOT NULL,
-    start_time DATETIME NOT NULL,
-    end_time DATETIME DEFAULT NULL,
-    CONSTRAINT fk_sessions_child
-        FOREIGN KEY (child_id) REFERENCES children(child_id)
-        ON DELETE CASCADE,
-    CONSTRAINT fk_sessions_game
-        FOREIGN KEY (game_id) REFERENCES games(game_id)
-        ON DELETE RESTRICT,
-    INDEX idx_sessions_child (child_id),
-    INDEX idx_sessions_game (game_id)
-) ENGINE=InnoDB;
 
--- 7. Scores Table
-CREATE TABLE scores (
-    score_id INT AUTO_INCREMENT PRIMARY KEY,
-    session_id INT NOT NULL,
-    points INT NOT NULL,
-    completion_time INT NOT NULL,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_scores_session
-        FOREIGN KEY (session_id) REFERENCES game_sessions(session_id)
-        ON DELETE CASCADE,
-    INDEX idx_scores_session (session_id)
-) ENGINE=InnoDB;
 
--- 9. Game Behaviors Table (NEW)
-CREATE TABLE game_behaviors (
-	behavior_id INT AUTO_INCREMENT PRIMARY KEY,
-	session_id INT NOT NULL,
-	signals JSON NOT NULL COMMENT 'Aggregated metrics',
-	raw_signals JSON NULL COMMENT 'Full raw event log with timestamps',
-	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-	CONSTRAINT fk_behaviors_session
-		FOREIGN KEY (session_id) REFERENCES game_sessions(session_id)
-		ON DELETE CASCADE,
-	INDEX idx_behaviors_session (session_id)
-) ENGINE=InnoDB;
+
+
+
 
 -- 8. Password Resets Table (Fixed & Cleaned)
 CREATE TABLE password_resets (
