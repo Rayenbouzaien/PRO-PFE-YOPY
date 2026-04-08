@@ -76,36 +76,7 @@ CREATE TABLE IF NOT EXISTS games (
 	is_active TINYINT(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB;
 
--- 6. Game Sessions Table
-CREATE TABLE IF NOT EXISTS game_sessions (
-	session_id INT AUTO_INCREMENT PRIMARY KEY,
-	child_id INT NOT NULL,
-	game_id INT NOT NULL,
-	difficulty VARCHAR(20) NOT NULL DEFAULT 'easy',
-	start_time DATETIME NOT NULL,
-	end_time DATETIME DEFAULT NULL,
-	CONSTRAINT fk_sessions_child
-		FOREIGN KEY (child_id) REFERENCES children(child_id)
-		ON DELETE CASCADE,
-	CONSTRAINT fk_sessions_game
-		FOREIGN KEY (game_id) REFERENCES games(game_id)
-		ON DELETE RESTRICT,
-	INDEX idx_sessions_child (child_id),
-	INDEX idx_sessions_game (game_id)
-) ENGINE=InnoDB;
 
--- 7. Scores Table
-CREATE TABLE IF NOT EXISTS scores (
-	score_id INT AUTO_INCREMENT PRIMARY KEY,
-	session_id INT NOT NULL,
-	points INT NOT NULL,
-	completion_time INT NOT NULL,
-	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-	CONSTRAINT fk_scores_session
-		FOREIGN KEY (session_id) REFERENCES game_sessions(session_id)
-		ON DELETE CASCADE,
-	INDEX idx_scores_session (session_id)
-) ENGINE=InnoDB;
 
 -- 8. Behavior Signals Table
 CREATE TABLE IF NOT EXISTS behavior_signals (
@@ -167,6 +138,8 @@ CREATE TABLE IF NOT EXISTS password_resets (
 	INDEX idx_password_resets_email (email),
 	INDEX idx_password_resets_selector (selector)
 ) ENGINE=InnoDB;
+
+
 
 -- ── Backfill columns for existing databases ───────────────────────────────
 ALTER TABLE users
@@ -250,3 +223,123 @@ INSERT IGNORE INTO users (id, username, email, password_hash, role, plan, status
   (1, 'YOPY Admin', 'admin@yopy.app',
    '$2y$12$placeholder_change_this_before_going_live_xxxxxx',
    'admin', 'premium', 'active');
+ALTER TABLE children 
+ADD COLUMN IF NOT EXISTS buddy VARCHAR(20) DEFAULT NULL 
+COMMENT 'Selected buddy key: joy, sadness, anger, disgust, fear, anxiety' 
+AFTER theme;
+-- ═══════════════════════════════════════════════════════════════
+-- YOPY — Database Patch (run AFTER init.sql + schema.sql)
+-- Fixes:
+--   1. game_behaviors table missing from schema
+--   2. All 15 games inserted into games table
+-- ═══════════════════════════════════════════════════════════════
+USE yopy_platform;
+
+-- ─────────────────────────────────────────────────────────────
+-- FIX 1 : Create game_behaviors table (was missing entirely)
+--          Referenced by GameService::saveBehavior() but never
+--          defined in schema.sql or init.sql.
+-- ─────────────────────────────────────────────────────────────
+
+
+-- ─────────────────────────────────────────────────────────────
+-- FIX 2 : Add missing columns that the PHP code expects
+--          (is_active on games, difficulty on game_sessions).
+--          Uses IF NOT EXISTS so it is safe to re-run.
+-- ─────────────────────────────────────────────────────────────
+ALTER TABLE games
+    ADD COLUMN IF NOT EXISTS is_active TINYINT(1) NOT NULL DEFAULT 1 AFTER description;
+
+    
+
+-- ─────────────────────────────────────────────────────────────
+-- FIX 3 : Insert all 15 YOPY games
+--          Uses INSERT IGNORE so duplicates are skipped safely.
+-- ─────────────────────────────────────────────────────────────
+INSERT IGNORE INTO games (name, category, difficulty, description, is_active) VALUES
+('hangman_quest',      'language',   'medium', 'Guess the hidden word letter by letter before the hangman is complete', 1),
+('image_puzzle',       'cognitive',  'medium', 'Reassemble a scrambled image by sliding tiles into the correct order',  1),
+('math_sprint',        'math',       'hard',   'Solve arithmetic challenges as fast as possible before time runs out',   1),
+('maze_runner',        'motor',      'medium', 'Navigate a character through procedurally generated mazes',             1),
+('memory_game',        'cognitive',  'medium', 'Classic memory card matching game with cute animal emoji pairs',         1),
+('simon_says',         'memory',     'easy',   'Repeat the growing colour sequence shown by the game',                  1),
+('snake_retro',        'motor',      'medium', 'Classic snake — eat pellets, grow longer, avoid walls and yourself',    1),
+('spelling_bee',       'language',   'medium', 'Listen to a word and spell it correctly from the audio clue',           1),
+('sudoku_pro',         'logic',      'hard',   '9×9 number puzzle — fill every row, column and box with 1–9',          1),
+('synonym_challenge',  'language',   'medium', 'Pick the word that means the same as the one shown',                    1),
+('tetris_block',       'spatial',    'hard',   'Rotate and place falling blocks to complete full horizontal lines',     1),
+('tic_tac_toe',        'logic',      'easy',   'Classic noughts and crosses — beat the AI or play with a friend',      1),
+('tile_puzzle',        'cognitive',  'medium', 'Slide numbered tiles into the correct order with as few moves as possible', 1),
+('tower_blocks',       'spatial',    'medium', 'Stack blocks as high as possible without toppling the tower',           1),
+('whack_a_mole',       'motor',      'easy',   'Tap or click the moles as they pop up to score points',                1),
+('word_scramble',      'language',   'easy',   'Unscramble the mixed-up letters to form a valid word',                  1);
+
+
+
+
+ALTER TABLE children
+    ADD COLUMN IF NOT EXISTS buddy VARCHAR(40) DEFAULT NULL
+        COMMENT 'Chosen buddy/character slug (e.g. joy, sadness, anger)'
+        AFTER character_id;
+
+-- Backfill existing rows from character_id if available
+-- (maps character_id 1-6 to the buddy slugs used in JS)
+UPDATE children
+SET buddy = CASE character_id
+    WHEN 1 THEN 'joy'
+    WHEN 2 THEN 'anger'
+    WHEN 3 THEN 'anxiety'
+    WHEN 4 THEN 'fear'
+    WHEN 5 THEN 'sadness'
+    WHEN 6 THEN 'disgust'
+    ELSE NULL
+END
+WHERE buddy IS NULL AND character_id IS NOT NULL;
+
+SELECT '✅ buddy column added and backfilled' AS message;
+SELECT child_id, nickname, character_id, buddy FROM children;
+CREATE TABLE IF NOT EXISTS game_events (
+    event_id   BIGINT AUTO_INCREMENT PRIMARY KEY,
+    session_id INT NOT NULL,
+    `signal`   ENUM(
+        'reaction',
+        'error',
+        'success',
+        'abandon',
+        'pace_change',
+        'retry',
+        'hint',
+        'timeout'
+    ) NOT NULL,
+    value      FLOAT  NULL,
+    ts         BIGINT NOT NULL,
+
+    INDEX idx_events_session_signal_ts (session_id, `signal`, ts),
+    INDEX idx_events_session_ts        (session_id, ts)
+
+    
+) ENGINE=InnoDB;
+
+CREATE TABLE game_behaviors (
+    session_id      INT AUTO_INCREMENT PRIMARY KEY,
+    child_id        INT NOT NULL,
+    game_id         INT NOT NULL,
+    start_time      DATETIME NOT NULL,
+    end_time        DATETIME DEFAULT NULL,
+    difficulty      VARCHAR(20) NOT NULL DEFAULT 'easy',
+    points          INT DEFAULT NULL,
+    completion_time INT DEFAULT NULL,
+    signals         JSON NOT NULL,
+    raw_signals     JSON NOT NULL,
+    created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    INDEX idx_child_game (child_id, game_id),
+    INDEX idx_session  (session_id),
+
+    CONSTRAINT fk_behaviors_child
+        FOREIGN KEY (child_id) REFERENCES children(child_id)
+        ON DELETE CASCADE,
+    CONSTRAINT fk_behaviors_game
+        FOREIGN KEY (game_id) REFERENCES games(game_id)
+        ON DELETE RESTRICT
+) ENGINE=InnoDB;
