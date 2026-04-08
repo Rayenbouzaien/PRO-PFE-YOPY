@@ -22,6 +22,7 @@ spl_autoload_register(function (string $class): void {
         'Models\\AdminModuleUserModel'        => ROOT_PATH . '/models/AdminModuleUserModel.php',
         'Models\\AdminModuleChildModel'       => ROOT_PATH . '/models/AdminModuleChildModel.php',
         'Models\\AdminModuleCharacterModel'   => ROOT_PATH . '/models/AdminModuleCharacterModel.php',
+        'Models\\AdminModuleGameModel'        => ROOT_PATH . '/models/AdminModuleGameModel.php',
     ];
     if (isset($map[$class])) {
         require_once $map[$class];
@@ -75,6 +76,12 @@ $routes = [
     'characters.update'  => 'updateCharacter',
     'characters.delete'  => 'deleteCharacter',
     'characters.toggle'  => 'toggleCharacter',
+
+    // Games
+    'games'              => 'listGames',
+    'games.edit'         => 'editGame',
+    'games.update'       => 'updateGame',
+    'games.toggle'       => 'toggleGame',
 ];
 
 $handler = $routes[$action] ?? 'notFound';
