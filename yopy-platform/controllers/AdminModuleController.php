@@ -5,7 +5,6 @@ namespace Controllers;
 use Models\AdminModuleUserModel;
 use Models\AdminModuleChildModel;
 use Models\AdminModuleCharacterModel;
-use Models\AdminModuleGameModel;
 
 /**
  * YOPY — Admin Module Controller
@@ -16,7 +15,6 @@ class AdminModuleController
     private AdminModuleUserModel $userModel;
     private AdminModuleChildModel $childModel;
     private AdminModuleCharacterModel $characterModel;
-    private AdminModuleGameModel $gameModel;
     private string $basePath;
 
     public function __construct()
@@ -24,7 +22,6 @@ class AdminModuleController
         $this->userModel = new AdminModuleUserModel();
         $this->childModel = new AdminModuleChildModel();
         $this->characterModel = new AdminModuleCharacterModel();
-        $this->gameModel = new AdminModuleGameModel();
         $this->basePath = defined('BASE_PATH') ? BASE_PATH : '';
     }
 
@@ -133,14 +130,11 @@ class AdminModuleController
             'total_children' => $this->childModel->count(),
             'total_characters' => $this->characterModel->count(),
             'active_characters' => $this->characterModel->countActive(),
-            'total_games' => $this->gameModel->count(),
-            'active_games' => $this->gameModel->countActive(),
         ];
 
         $recentUsers = $this->userModel->findAll(5);
         $recentChildren = $this->childModel->findAll(5);
         $characters = $this->characterModel->findAll();
-        $games = $this->gameModel->findAll(8);
 
         $this->render('admin-dashboard', [
             'pageTitle' => 'Dashboard — ' . APP_NAME,
@@ -148,7 +142,6 @@ class AdminModuleController
             'recentUsers' => $recentUsers,
             'recentChildren' => $recentChildren,
             'characters' => $characters,
-            'games' => $games,
         ]);
     }
 
@@ -327,62 +320,6 @@ class AdminModuleController
         $this->redirect('children', ['type' => 'success', 'msg' => 'Child profile deleted.']);
     }
 
-    // ── Games ─────────────────────────────────────────────────────────────────
-
-    public function listGames(): void
-    {
-        $page = max(1, (int)($_GET['page'] ?? 1));
-        $limit = 20;
-        $offset = ($page - 1) * $limit;
-
-        $games = $this->gameModel->findAll($limit, $offset);
-        $total = $this->gameModel->count();
-        $pages = (int) ceil($total / $limit);
-
-        $this->render('manage-games', [
-            'pageTitle' => 'Game Library — ' . APP_NAME,
-            'games' => $games,
-            'total' => $total,
-            'page' => $page,
-            'pages' => $pages,
-            'csrf' => $this->csrfToken(),
-            'flash' => $this->popFlash(),
-        ]);
-    }
-
-    public function editGame(): void
-    {
-        $id = (int)($_GET['id'] ?? 0);
-        $game = $this->gameModel->findById($id);
-        if (!$game) {
-            $this->notFound();
-            return;
-        }
-
-        $this->render('game-form', [
-            'pageTitle' => 'Edit Game — ' . APP_NAME,
-            'game' => $game,
-            'csrf' => $this->csrfToken(),
-        ]);
-    }
-
-    public function updateGame(): void
-    {
-        $this->verifyCsrf();
-        $id = (int)($_POST['id'] ?? 0);
-        $data = $this->collectGamePost();
-        $this->gameModel->update($id, $data);
-        $this->redirect('games', ['type' => 'success', 'msg' => 'Game updated.']);
-    }
-
-    public function toggleGame(): void
-    {
-        $this->verifyCsrf();
-        $id = (int)($_POST['id'] ?? 0);
-        $this->gameModel->toggleActive($id);
-        $this->redirect('games', ['type' => 'success', 'msg' => 'Game visibility updated.']);
-    }
-
     // ── Characters ────────────────────────────────────────────────────────────
 
     public function listCharacters(): void
@@ -504,21 +441,6 @@ class AdminModuleController
             'image' => $this->sanitize($_POST['image'] ?? ''),
             'color' => $this->sanitize($_POST['color'] ?? '#9B59B6'),
             'is_active' => isset($_POST['is_active']) ? 1 : 0,
-        ];
-    }
-
-    private function collectGamePost(): array
-    {
-        $difficulty = strtolower($this->sanitize($_POST['difficulty'] ?? 'medium'));
-        if (!in_array($difficulty, ['easy', 'medium', 'hard'], true)) {
-            $difficulty = 'medium';
-        }
-
-        return [
-            'name' => $this->sanitize($_POST['name'] ?? ''),
-            'category' => $this->sanitize($_POST['category'] ?? ''),
-            'difficulty' => $difficulty,
-            'description' => $this->sanitize($_POST['description'] ?? ''),
         ];
     }
 }

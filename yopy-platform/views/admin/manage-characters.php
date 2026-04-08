@@ -1,6 +1,3 @@
-<?php
-require_once __DIR__ . '/../child/game-menu/data/buddies.php';
-?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -292,11 +289,6 @@ require_once __DIR__ . '/../child/game-menu/data/buddies.php';
       height: 100%;
       object-fit: cover;
     }
-    .char-img-box svg {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
     .char-img-box span {
       font-size: 0.65rem;
       color: #b8865b;
@@ -409,6 +401,13 @@ require_once __DIR__ . '/../child/game-menu/data/buddies.php';
         <div class="char-card-glow" style="background: linear-gradient(90deg, <?= htmlspecialchars($ch['color']) ?>, transparent);"></div>
 
         <div class="char-header">
+          <div class="char-img-box" style="border-color: <?= htmlspecialchars($ch['color']) ?>aa;">
+            <?php if (!empty($ch['image'])): ?>
+              <img src="<?= htmlspecialchars($ch['image']) ?>" alt="<?= htmlspecialchars($ch['name']) ?>" />
+            <?php else: ?>
+              <span>img</span>
+            <?php endif; ?>
+          </div>
           <div>
             <div class="char-name"><?= htmlspecialchars($ch['name']) ?></div>
             <div class="char-trait"><?= htmlspecialchars($ch['trait']) ?></div>
