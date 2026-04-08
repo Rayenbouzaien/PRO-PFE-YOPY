@@ -1,5 +1,35 @@
+<?php
+$config = include __DIR__ . '/../../../../config/database.php';
+
+$conn = new mysqli(
+    $config['host'],
+    $config['username'],
+    $config['password'],
+    $config['database'],
+    $config['port']
+);
+
+$gamesById = [];
+if (!$conn->connect_error) {
+    $result = $conn->query('SELECT game_id, name, category, difficulty, description, is_active FROM games');
+    if ($result) {
+        while ($row = $result->fetch_assoc()) {
+            $gamesById[(int) $row['game_id']] = $row;
+        }
+        $result->free();
+    }
+    $conn->close();
+}
+
+function esc($value)
+{
+    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+}
+?>
+
 <div id="cardsGrid">
 
+    <?php $game = $gamesById[1] ?? null; if ($game && (int) $game['is_active'] === 1): ?>
     <!-- ══ MEMORY MATCH ══ -->
     <div class="game-card"
         style="--gc:#818CF8;--gc-dark:#3730A3;--gc-rgb:129,140,248;--card-bg:linear-gradient(145deg,#0e0c2e 0%,#1e1b4b 60%,#0e0c2e 100%)"
@@ -16,7 +46,7 @@
         </svg>
         <div class="card-shine"></div>
         <div class="card-badge">
-            <div class="badge-dot"></div>Memory
+            <div class="badge-dot"></div><?= esc($game['category']) ?>
         </div>
         <div class="card-stars">⭐⭐⭐</div>
         <div class="card-icon-area">
@@ -40,14 +70,16 @@
                 <div class="mini-prog-fill" data-fill="65"></div>
             </div>
             <div class="skill-pills">
-                <span class="spill">🧠 Memory</span><span class="spill">⚡ Pattern</span><span class="spill">👀 Focus</span>
+                <span class="spill">🧠 <?= esc($game['category']) ?></span><span class="spill">⚡ <?= esc(ucfirst($game['difficulty'])) ?></span><span class="spill">👀 Focus</span>
             </div>
-            <p class="card-game-name">Memory Match</p>
-            <p class="card-game-desc">Flip cards and find matching pairs.</p>
+            <p class="card-game-name"><?= esc($game['name']) ?></p>
+            <p class="card-game-desc"><?= esc($game['description']) ?></p>
             <button class="play-btn" onclick="launchGame('../games/memory_game/memory_game.php','#4338CA')">▶ Play Now</button>
         </div>
     </div>
+    <?php endif; ?>
 
+    <?php $game = $gamesById[2] ?? null; if ($game && (int) $game['is_active'] === 1): ?>
     <!-- ══ SIMON SAYS ══ -->
     <div class="game-card"
         style="--gc:#4ADE80;--gc-dark:#166534;--gc-rgb:74,222,128;--card-bg:linear-gradient(145deg,#021209 0%,#052e16 60%,#021209 100%)"
@@ -65,7 +97,7 @@
         </svg>
         <div class="card-shine"></div>
         <div class="card-badge">
-            <div class="badge-dot"></div>Sequence
+            <div class="badge-dot"></div><?= esc($game['category']) ?>
         </div>
         <div class="card-stars">⭐⭐⭐</div>
         <div class="card-icon-area">
@@ -87,14 +119,16 @@
                 <div class="mini-prog-fill" data-fill="50"></div>
             </div>
             <div class="skill-pills">
-                <span class="spill">🎲 Sequence</span><span class="spill">⚡ Reaction</span><span class="spill">👀 Focus</span>
+                <span class="spill">🎲 <?= esc($game['category']) ?></span><span class="spill">⚡ <?= esc(ucfirst($game['difficulty'])) ?></span><span class="spill">👀 Focus</span>
             </div>
-            <p class="card-game-name">Simon Says</p>
-            <p class="card-game-desc">Watch the colour pattern and repeat it back </p>
+            <p class="card-game-name"><?= esc($game['name']) ?></p>
+            <p class="card-game-desc"><?= esc($game['description']) ?></p>
             <button class="play-btn" onclick="launchGame('../games/simon_says/simon_says.php','#166534')">▶ Play Now</button>
         </div>
     </div>
+    <?php endif; ?>
 
+    <?php $game = $gamesById[3] ?? null; if ($game && (int) $game['is_active'] === 1): ?>
     <!-- ══ SUDOKU ══ -->
     <div class="game-card"
         style="--gc:#38BDF8;--gc-dark:#0c4a6e;--gc-rgb:56,189,248;--card-bg:linear-gradient(145deg,#020a18 0%,#0c2a4a 60%,#020a18 100%)"
@@ -115,7 +149,7 @@
         </svg>
         <div class="card-shine"></div>
         <div class="card-badge">
-            <div class="badge-dot"></div>Logic
+            <div class="badge-dot"></div><?= esc($game['category']) ?>
         </div>
         <div class="card-stars">⭐⭐⭐</div>
         <div class="card-icon-area">
@@ -142,14 +176,16 @@
                 <div class="mini-prog-fill" data-fill="40"></div>
             </div>
             <div class="skill-pills">
-                <span class="spill">🧠 Logic</span><span class="spill">⚡ Deduction</span><span class="spill">👀 Focus</span>
+                <span class="spill">🧠 <?= esc($game['category']) ?></span><span class="spill">⚡ <?= esc(ucfirst($game['difficulty'])) ?></span><span class="spill">👀 Focus</span>
             </div>
-            <p class="card-game-name">Sudoku</p>
-            <p class="card-game-desc">Fill the grid — every row, column and box 1–9 🎯</p>
+            <p class="card-game-name"><?= esc($game['name']) ?></p>
+            <p class="card-game-desc"><?= esc($game['description']) ?></p>
             <button class="play-btn" onclick="launchGame('../games/sudoku_pro/sudoku_pro.php','#0c4a6e')">▶ Play Now</button>
         </div>
     </div>
+    <?php endif; ?>
 
+    <?php $game = $gamesById[4] ?? null; if ($game && (int) $game['is_active'] === 1): ?>
     <!-- ══ TIC-TAC-TOE ══ -->
     <div class="game-card"
         style="--gc:#F472B6;--gc-dark:#831843;--card-bg:linear-gradient(145deg,#1a0514 0%,#3b0a28 60%,#1a0514 100%)"
@@ -168,7 +204,7 @@
 
         <div class="card-shine"></div>
         <div class="card-badge">
-            <div class="badge-dot"></div>Strategy
+            <div class="badge-dot"></div><?= esc($game['category']) ?>
         </div>
         <div class="card-stars">&#11088;&#11088;&#11088;</div>
 
@@ -195,18 +231,20 @@
                 <div class="mini-prog-fill" data-fill="55"></div>
             </div>
             <div class="skill-pills">
-                <span class="spill">&#9889; Strategy</span>
-                <span class="spill">&#129504; Planning</span>
+                <span class="spill">&#9889; <?= esc($game['category']) ?></span>
+                <span class="spill">&#129504; <?= esc(ucfirst($game['difficulty'])) ?></span>
                 <span class="spill">&#128064; Focus</span>
             </div>
-            <p class="card-game-name">Tic-Tac-Toe</p>
-            <p class="card-game-desc">Beat the bot — 3 in a row wins!&nbsp;&#10060;&#11093;</p>
+            <p class="card-game-name"><?= esc($game['name']) ?></p>
+            <p class="card-game-desc"><?= esc($game['description']) ?></p>
             <button class="play-btn" onclick="launchGame('../games/tic_tac_toe/tic_tac_toe.php','#831843')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
     </div>
+    <?php endif; ?>
 
+    <?php $game = $gamesById[5] ?? null; if ($game && (int) $game['is_active'] === 1): ?>
     <!-- ══ WHACK-A-MOLE ══ -->
     <div class="game-card"
         style="--gc:#4ade80;--gc-dark:#14532d;--card-bg:linear-gradient(145deg,#052e16 0%,#166534 60%,#052e16 100%)"
@@ -226,7 +264,7 @@
 
         <div class="card-shine"></div>
         <div class="card-badge">
-            <div class="badge-dot"></div>Reaction
+            <div class="badge-dot"></div><?= esc($game['category']) ?>
         </div>
         <div class="card-stars">&#11088;&#11088;&#11088;</div>
 
@@ -263,18 +301,20 @@
                 <div class="mini-prog-fill" data-fill="70"></div>
             </div>
             <div class="skill-pills">
-                <span class="spill">&#9889; Reaction</span>
-                <span class="spill">&#128064; Focus</span>
+                <span class="spill">&#9889; <?= esc($game['category']) ?></span>
+                <span class="spill">&#128064; <?= esc(ucfirst($game['difficulty'])) ?></span>
                 <span class="spill">&#127919; Precision</span>
             </div>
-            <p class="card-game-name">Whack-a-Mole</p>
-            <p class="card-game-desc">Whack the moles, dodge the bombs!&nbsp;&#128062;</p>
+            <p class="card-game-name"><?= esc($game['name']) ?></p>
+            <p class="card-game-desc"><?= esc($game['description']) ?></p>
             <button class="play-btn" onclick="launchGame('../games/whack_a_mole/whack_a_mole.php','#166534')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
     </div>
+    <?php endif; ?>
 
+    <?php $game = $gamesById[6] ?? null; if ($game && (int) $game['is_active'] === 1): ?>
     <!-- ══ SNAKE RETRO ══ -->
     <div class="game-card"
         style="--gc:#c1121f;--gc-dark:#780000;--card-bg:linear-gradient(145deg,#000814 0%,#001d3d 60%,#000814 100%)"
@@ -294,22 +334,18 @@
 
         <div class="card-shine"></div>
         <div class="card-badge">
-            <div class="badge-dot"></div>Retro
+            <div class="badge-dot"></div><?= esc($game['category']) ?>
         </div>
         <div class="card-stars">&#11088;&#11088;&#11088;</div>
 
         <div class="card-icon-area">
-            <!-- ORIGINAL Snake Retro SVG -->
             <svg class="card-icon-svg" viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg">
-                <!-- grid bg -->
                 <rect x="15" y="15" width="130" height="130" rx="8" fill="#000814" stroke="#001d3d" stroke-width="1.5" />
-                <!-- snake body segments -->
                 <rect x="30" y="75" width="18" height="18" rx="5" fill="#c1121f" opacity=".7" />
                 <rect x="52" y="75" width="18" height="18" rx="5" fill="#c1121f" opacity=".8" />
                 <rect x="74" y="75" width="18" height="18" rx="5" fill="#c1121f" opacity=".9" />
                 <rect x="74" y="53" width="18" height="18" rx="5" fill="#c1121f" opacity=".9" />
                 <rect x="74" y="31" width="18" height="18" rx="5" fill="#780000" />
-                <!-- head gradient -->
                 <defs>
                     <linearGradient id="headG" x1="0%" y1="0%" x2="100%" y2="100%">
                         <stop offset="0%" stop-color="#780000" />
@@ -317,12 +353,9 @@
                     </linearGradient>
                 </defs>
                 <rect x="74" y="31" width="18" height="18" rx="5" fill="url(#headG)" />
-                <!-- eyes -->
                 <circle cx="79" cy="36" r="2" fill="#ffc300" />
                 <circle cx="87" cy="36" r="2" fill="#ffc300" />
-                <!-- food -->
                 <rect x="108" y="53" width="18" height="18" rx="5" fill="#ee9b00" stroke="#e76f51" stroke-width="1.5" />
-                <!-- sparkle -->
                 <text x="120" y="30" font-size="14" opacity=".8">&#10024;</text>
                 <text x="22" y="140" font-size="13" opacity=".6">&#11088;</text>
             </svg>
@@ -333,19 +366,20 @@
                 <div class="mini-prog-fill" data-fill="60"></div>
             </div>
             <div class="skill-pills">
-                <span class="spill">&#9889; Reaction</span>
-                <span class="spill">&#129504; Planning</span>
+                <span class="spill">&#9889; <?= esc($game['category']) ?></span>
+                <span class="spill">&#129504; <?= esc(ucfirst($game['difficulty'])) ?></span>
                 <span class="spill">&#127919; Precision</span>
             </div>
-            <p class="card-game-name">Snake Retro</p>
-            <p class="card-game-desc">Eat, grow, survive — classic arcade fun!&nbsp;&#128013;</p>
+            <p class="card-game-name"><?= esc($game['name']) ?></p>
+            <p class="card-game-desc"><?= esc($game['description']) ?></p>
             <button class="play-btn" onclick="launchGame('../games/snake_retro/snake_retro.php','#780000')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
     </div>
+    <?php endif; ?>
 
-    <!-- ══ MATH SPRINT ══ -->
+    <?php $game = $gamesById[7] ?? null; if ($game && (int) $game['is_active'] === 1): ?>
     <div class="game-card"
         style="--gc:#4AACFF;--gc-dark:#1e40af;--card-bg:linear-gradient(145deg,#030e1f 0%,#0c2461 60%,#030e1f 100%)"
         data-href="../games/math_sprint/math_sprint.php"
@@ -365,7 +399,7 @@
 
         <div class="card-shine"></div>
         <div class="card-badge">
-            <div class="badge-dot"></div>Math
+            <div class="badge-dot"></div><?= esc($game['category']) ?>
         </div>
         <div class="card-stars">&#11088;&#11088;&#11088;</div>
 
@@ -395,18 +429,20 @@
                 <div class="mini-prog-fill" data-fill="65"></div>
             </div>
             <div class="skill-pills">
-                <span class="spill">&#129504; Math</span>
-                <span class="spill">&#9889; Speed</span>
+                <span class="spill">&#129504; <?= esc($game['category']) ?></span>
+                <span class="spill">&#9889; <?= esc(ucfirst($game['difficulty'])) ?></span>
                 <span class="spill">&#128064; Focus</span>
             </div>
-            <p class="card-game-name">Math Sprint</p>
-            <p class="card-game-desc">True or False? Race the clock on multiplication!&nbsp;&#128161;</p>
+            <p class="card-game-name"><?= esc($game['name']) ?></p>
+            <p class="card-game-desc"><?= esc($game['description']) ?></p>
             <button class="play-btn" onclick="launchGame('../games/math_sprint/math_sprint.php','#1e40af')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
     </div>
+    <?php endif; ?>
 
+    <?php $game = $gamesById[8] ?? null; if ($game && (int) $game['is_active'] === 1): ?>
     <!-- ══ WORD SCRAMBLE ══ -->
     <div class="game-card"
         style="--gc:#f59e0b;--gc-dark:#78350f;--card-bg:linear-gradient(145deg,#1c0f03 0%,#451a03 60%,#1c0f03 100%)"
@@ -427,7 +463,7 @@
 
         <div class="card-shine"></div>
         <div class="card-badge">
-            <div class="badge-dot"></div>Language
+            <div class="badge-dot"></div><?= esc($game['category']) ?>
         </div>
         <div class="card-stars">&#11088;&#11088;&#11088;</div>
 
@@ -457,18 +493,20 @@
                 <div class="mini-prog-fill" data-fill="60"></div>
             </div>
             <div class="skill-pills">
-                <span class="spill">&#128218; Language</span>
-                <span class="spill">&#129504; Memory</span>
+                <span class="spill">&#128218; <?= esc($game['category']) ?></span>
+                <span class="spill">&#129504; <?= esc(ucfirst($game['difficulty'])) ?></span>
                 <span class="spill">&#9889; Speed</span>
             </div>
-            <p class="card-game-name">Word Scramble</p>
-            <p class="card-game-desc">Unscramble the letters before time runs out!&nbsp;&#128224;</p>
+            <p class="card-game-name"><?= esc($game['name']) ?></p>
+            <p class="card-game-desc"><?= esc($game['description']) ?></p>
             <button class="play-btn" onclick="launchGame('../games/word_scramble/word_scramble.php','#78350f')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
     </div>
+    <?php endif; ?>
 
+    <?php $game = $gamesById[9] ?? null; if ($game && (int) $game['is_active'] === 1): ?>
     <!-- ══ SPELLING BEE ══ -->
     <div class="game-card"
         style="--gc:#f59e0b;--gc-dark:#78350f;--card-bg:linear-gradient(145deg,#1c1003 0%,#451a03 60%,#1c1003 100%)"
@@ -488,7 +526,7 @@
 
         <div class="card-shine"></div>
         <div class="card-badge">
-            <div class="badge-dot"></div>Language
+            <div class="badge-dot"></div><?= esc($game['category']) ?>
         </div>
         <div class="card-stars">&#11088;&#11088;&#11088;</div>
 
@@ -525,18 +563,20 @@
                 <div class="mini-prog-fill" data-fill="55"></div>
             </div>
             <div class="skill-pills">
-                <span class="spill">&#128218; Spelling</span>
-                <span class="spill">&#128250; Listening</span>
+                <span class="spill">&#128218; <?= esc($game['category']) ?></span>
+                <span class="spill">&#128250; <?= esc(ucfirst($game['difficulty'])) ?></span>
                 <span class="spill">&#129504; Memory</span>
             </div>
-            <p class="card-game-name">Spelling Bee</p>
-            <p class="card-game-desc">Hear the word, spell it right!&nbsp;&#128226;</p>
+            <p class="card-game-name"><?= esc($game['name']) ?></p>
+            <p class="card-game-desc"><?= esc($game['description']) ?></p>
             <button class="play-btn" onclick="launchGame('../games/spelling_bee/spelling_bee.php','#78350f')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
     </div>
+    <?php endif; ?>
 
+    <?php $game = $gamesById[10] ?? null; if ($game && (int) $game['is_active'] === 1): ?>
     <!-- ══ TETRIS ══ -->
     <div class="game-card"
         style="--gc:#a855f7;--gc-dark:#3b0764;--card-bg:linear-gradient(145deg,#0d0d1a 0%,#1e0a3c 60%,#0d0d1a 100%)"
@@ -556,7 +596,7 @@
 
         <div class="card-shine"></div>
         <div class="card-badge">
-            <div class="badge-dot"></div>Classic
+            <div class="badge-dot"></div><?= esc($game['category']) ?>
         </div>
         <div class="card-stars">&#11088;&#11088;&#11088;</div>
 
@@ -594,18 +634,20 @@
                 <div class="mini-prog-fill" data-fill="70"></div>
             </div>
             <div class="skill-pills">
-                <span class="spill">&#129504; Strategy</span>
-                <span class="spill">&#9889; Reaction</span>
+                <span class="spill">&#129504; <?= esc($game['category']) ?></span>
+                <span class="spill">&#9889; <?= esc(ucfirst($game['difficulty'])) ?></span>
                 <span class="spill">&#128064; Focus</span>
             </div>
-            <p class="card-game-name">Tetris</p>
-            <p class="card-game-desc">Stack blocks, clear lines, level up!&nbsp;&#129148;</p>
+            <p class="card-game-name"><?= esc($game['name']) ?></p>
+            <p class="card-game-desc"><?= esc($game['description']) ?></p>
             <button class="play-btn" onclick="launchGame('../games/tetris_block/tetris_block.php','#3b0764')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
     </div>
+    <?php endif; ?>
 
+    <?php $game = $gamesById[11] ?? null; if ($game && (int) $game['is_active'] === 1): ?>
     <!-- ══ MAZE RUNNER ══ -->
     <div class="game-card"
         style="--gc:#4ECDC4;--gc-dark:#0e4d49;--card-bg:linear-gradient(145deg,#021a18 0%,#0a3330 60%,#021a18 100%)"
@@ -626,7 +668,7 @@
 
         <div class="card-shine"></div>
         <div class="card-badge">
-            <div class="badge-dot"></div>Strategy
+            <div class="badge-dot"></div><?= esc($game['category']) ?>
         </div>
         <div class="card-stars">&#11088;&#11088;&#11088;</div>
 
@@ -662,18 +704,20 @@
                 <div class="mini-prog-fill" data-fill="65"></div>
             </div>
             <div class="skill-pills">
-                <span class="spill">&#129504; Strategy</span>
-                <span class="spill">&#9889; Speed</span>
+                <span class="spill">&#129504; <?= esc($game['category']) ?></span>
+                <span class="spill">&#9889; <?= esc(ucfirst($game['difficulty'])) ?></span>
                 <span class="spill">&#128064; Focus</span>
             </div>
-            <p class="card-game-name">Maze Runner</p>
-            <p class="card-game-desc">Navigate the maze from 🔑 to 🏠 — fastest wins!&nbsp;&#128518;</p>
+            <p class="card-game-name"><?= esc($game['name']) ?></p>
+            <p class="card-game-desc"><?= esc($game['description']) ?></p>
             <button class="play-btn" onclick="launchGame('../games/maze_runner/maze_runner.php','#0e4d49')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
     </div>
+    <?php endif; ?>
 
+    <?php $game = $gamesById[12] ?? null; if ($game && (int) $game['is_active'] === 1): ?>
     <!-- ══ TILE PUZZLE ══ -->
     <div class="game-card"
         style="--gc:#9D3FFF;--gc-dark:#3b0764;--card-bg:linear-gradient(145deg,#0d0320 0%,#1e0a3c 60%,#0d0320 100%)"
@@ -693,7 +737,7 @@
 
         <div class="card-shine"></div>
         <div class="card-badge">
-            <div class="badge-dot"></div>Cognitive
+            <div class="badge-dot"></div><?= esc($game['category']) ?>
         </div>
         <div class="card-stars">&#11088;&#11088;&#11088;</div>
 
@@ -729,18 +773,20 @@
                 <div class="mini-prog-fill" data-fill="60"></div>
             </div>
             <div class="skill-pills">
-                <span class="spill">&#129504; Cognitive</span>
-                <span class="spill">&#9889; Strategy</span>
+                <span class="spill">&#129504; <?= esc($game['category']) ?></span>
+                <span class="spill">&#9889; <?= esc(ucfirst($game['difficulty'])) ?></span>
                 <span class="spill">&#127919; Planning</span>
             </div>
-            <p class="card-game-name">Tile Puzzle</p>
-            <p class="card-game-desc">Slide tiles to solve — A* hints when stuck!&nbsp;&#129513;</p>
+            <p class="card-game-name"><?= esc($game['name']) ?></p>
+            <p class="card-game-desc"><?= esc($game['description']) ?></p>
             <button class="play-btn" onclick="launchGame('../games/tile_puzzle/tile_puzzle.php','#3b0764')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
     </div>
+    <?php endif; ?>
 
+    <?php $game = $gamesById[13] ?? null; if ($game && (int) $game['is_active'] === 1): ?>
     <!-- ══ HANGMAN QUEST ══ -->
     <div class="game-card"
         style="--gc:#FF8FBC;--gc-dark:#831843;--card-bg:linear-gradient(145deg,#1f0813 0%,#4a0e2d 60%,#1f0813 100%)"
@@ -761,7 +807,7 @@
 
         <div class="card-shine"></div>
         <div class="card-badge">
-            <div class="badge-dot"></div>Word
+            <div class="badge-dot"></div><?= esc($game['category']) ?>
         </div>
         <div class="card-stars">&#11088;&#11088;&#11088;</div>
 
@@ -794,18 +840,20 @@
                 <div class="mini-prog-fill" data-fill="45"></div>
             </div>
             <div class="skill-pills">
-                <span class="spill">&#128218; Vocabulary</span>
-                <span class="spill">&#129504; Spelling</span>
+                <span class="spill">&#128218; <?= esc($game['category']) ?></span>
+                <span class="spill">&#129504; <?= esc(ucfirst($game['difficulty'])) ?></span>
                 <span class="spill">&#9889; Logic</span>
             </div>
-            <p class="card-game-name">Hangman Quest</p>
-            <p class="card-game-desc">Guess the word letter by letter — use hints when stuck!&nbsp;&#128140;</p>
+            <p class="card-game-name"><?= esc($game['name']) ?></p>
+            <p class="card-game-desc"><?= esc($game['description']) ?></p>
             <button class="play-btn" onclick="launchGame('../games/hangman_quest/hangman_quest.php','#831843')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
     </div>
+    <?php endif; ?>
 
+    <?php $game = $gamesById[14] ?? null; if ($game && (int) $game['is_active'] === 1): ?>
     <!-- ══ SYNONYM CHALLENGE ══ -->
     <div class="game-card"
         style="--gc:#4AACFF;--gc-dark:#1e3a8a;--card-bg:linear-gradient(145deg,#08131f 0%,#0e2d4a 60%,#08131f 100%)"
@@ -825,7 +873,7 @@
 
         <div class="card-shine"></div>
         <div class="card-badge">
-            <div class="badge-dot"></div>English
+            <div class="badge-dot"></div><?= esc($game['category']) ?>
         </div>
         <div class="card-stars">&#11088;&#11088;</div>
 
@@ -851,15 +899,17 @@
                 <div class="mini-prog-fill" data-fill="65"></div>
             </div>
             <div class="skill-pills">
-                <span class="spill">✍️ Writing</span>
-                <span class="spill">📖 Words</span>
+                <span class="spill">✍️ <?= esc($game['category']) ?></span>
+                <span class="spill">📖 <?= esc(ucfirst($game['difficulty'])) ?></span>
             </div>
-            <p class="card-game-name">Synonym Challenge</p>
-            <p class="card-game-desc">Match the meanings to win! High-speed vocabulary training.</p>
+            <p class="card-game-name"><?= esc($game['name']) ?></p>
+            <p class="card-game-desc"><?= esc($game['description']) ?></p>
             <button class="play-btn" onclick="launchGame('../games/synonym_challenge/synonym_challenge.php','#1e3a8a')">▶ Play Now</button>
         </div>
     </div>
+    <?php endif; ?>
 
+    <?php $game = $gamesById[15] ?? null; if ($game && (int) $game['is_active'] === 1): ?>
     <!-- ══ TOWER BLOCKS ══ -->
     <div class="game-card"
         style="--gc:#4AACFF;--gc-dark:#1e3a8a;--card-bg:linear-gradient(145deg,#08131f 0%,#0e2d4a 60%,#08131f 100%)"
@@ -879,7 +929,7 @@
 
         <div class="card-shine"></div>
         <div class="card-badge">
-            <div class="badge-dot"></div>reaction
+            <div class="badge-dot"></div><?= esc($game['category']) ?>
         </div>
         <div class="card-stars">&#11088;&#11088;</div>
 
@@ -909,14 +959,16 @@
             </div>
             <div class="skill-pills">
                 <span class="spill">timing</span>
-                <span class="spill">reaction</span>
+                <span class="spill"><?= esc(ucfirst($game['difficulty'])) ?></span>
             </div>
-            <p class="card-game-name">Tower Blocks</p>
-            <p class="card-game-desc">Stack blocks as high as you can! Click or tap at the right moment.</p>
+            <p class="card-game-name"><?= esc($game['name']) ?></p>
+            <p class="card-game-desc"><?= esc($game['description']) ?></p>
             <button class="play-btn" onclick="launchGame('../games/tower_blocks/tower_blocks.php','#1e3a8a')">▶ Play Now</button>
         </div>
     </div>
+    <?php endif; ?>
 
+    <?php $game = $gamesById[16] ?? null; if ($game && (int) $game['is_active'] === 1): ?>
     <!-- ══ IMAGE PUZZLE ══ -->
     <div class="game-card"
         style="--gc:#d946ef;--gc-dark:#701a75;--card-bg:linear-gradient(145deg,#2e1065 0%,#4a044e 60%,#2e1065 100%)"
@@ -937,7 +989,7 @@
 
         <div class="card-shine"></div>
         <div class="card-badge">
-            <div class="badge-dot"></div>Puzzle
+            <div class="badge-dot"></div><?= esc($game['category']) ?>
         </div>
         <div class="card-stars">&#11088;&#11088;&#11088;</div>
 
@@ -962,16 +1014,17 @@
                 <div class="mini-prog-fill" data-fill="45"></div>
             </div>
             <div class="skill-pills">
-                <span class="spill">&#129513; Puzzle</span>
-                <span class="spill">&#128064; Vision</span>
+                <span class="spill">&#129513; <?= esc($game['category']) ?></span>
+                <span class="spill">&#128064; <?= esc(ucfirst($game['difficulty'])) ?></span>
                 <span class="spill">&#129504; Logic</span>
             </div>
-            <p class="card-game-name">Image Puzzle</p>
-            <p class="card-game-desc">Rebuild the scattered image pieces!&nbsp;&#128444;</p>
+            <p class="card-game-name"><?= esc($game['name']) ?></p>
+            <p class="card-game-desc"><?= esc($game['description']) ?></p>
             <button class="play-btn" onclick="launchGame('../games/image_puzzle/image_puzzle.php','#701a75')">
                 &#9654;&nbsp; Play Now
             </button>
         </div>
     </div>
+    <?php endif; ?>
 
 </div><!-- /cardsGrid -->
