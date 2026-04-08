@@ -1,4 +1,4 @@
-yopy-platform/views/auth/login.php
+
 <?php
 session_start();
 if (!isset($_SESSION['csrf_token'])) {
