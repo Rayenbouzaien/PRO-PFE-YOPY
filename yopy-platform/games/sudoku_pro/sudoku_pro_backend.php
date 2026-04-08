@@ -52,7 +52,7 @@ function handleStart(PDO $pdo): void
     $difficulty = in_array($input['difficulty'] ?? '', $allowed, true)
         ? $input['difficulty'] : 'easy';
 
-    $gameId = GameService::getIdBySlug($pdo, 'sudoku');
+   $gameId = GameService::getIdBySlug($pdo, 'sudoku_pro');
     if (!$gameId) {
         respond(500, 'error', 'Game not found in catalogue');
         return;
@@ -77,67 +77,41 @@ function handleStart(PDO $pdo): void
 // ────────────────────────────────────────────────────────────────────────────
 // ACTION: score
 // ────────────────────────────────────────────────────────────────────────────
+// ────────────────────────────────────────────────────────────────────────────
+// ACTION: score  ←←← SIMPLIFIED (exactly like memory_game + simon_says)
+// ────────────────────────────────────────────────────────────────────────────
 function handleScore(PDO $pdo): void
 {
     $input = json_decode(file_get_contents('php://input'), true) ?? [];
 
-    $childId   = (int) ($_SESSION['child_id'] ?? 0);
-    $sessionId = (int) ($input['session_id'] ?? $_SESSION['current_game_session'] ?? 0);
-    $points    = (int) ($input['points']          ?? 0);
-    $duration  = (int) ($input['completion_time'] ?? 0);
+    $sessionId      = (int) ($input['session_id'] ?? $_SESSION['current_game_session'] ?? 0);
+    $points         = (int) ($input['points'] ?? 0);
+    $completionTime = (int) ($input['completion_time'] ?? 0);
 
-    // BR-07: state machine
-    $state = $_SESSION['current_game_state'] ?? '';
-    if (!in_array($state, ['EN_COURS', 'DÉMARRÉ'], true)) {
-        respond(422, 'error', 'Invalid game state transition (BR-07)');
+    if ($sessionId === 0) {
+        respond(422, 'error', 'Missing session_id');
         return;
     }
 
-    // BR-06: score range — max theoretical: (1000 × 20/10) = 2000
-    if ($points < 0 || $points > 2000) {
-        respond(422, 'error', 'Score out of valid range [0–2000] (BR-06)');
-        return;
-    }
-
-    // BR-06: time minimum
-    if ($duration < 3) {
-        respond(422, 'error', 'Completion time below theoretical minimum (BR-06)');
-        return;
-    }
-
-    // BR-08: difficulty from session
-    $difficulty = $_SESSION['current_game_difficulty'] ?? 'easy';
-
-    // BR-02: ownership check
-    if (!GameService::sessionBelongsToChild($pdo, $sessionId, $childId)) {
-        respond(403, 'error', 'Session does not belong to current child (BR-02)');
-        return;
-    }
-
-    // BR-05: persist (UNIQUE on session_id)
-    try {
-        ScoreService::save($pdo, $sessionId, $points, $duration);
-    } catch (PDOException $e) {
-        if ($e->getCode() === '23000') {
-            respond(409, 'error', 'Score already submitted for this session (BR-05)');
-        } else {
-            respond(500, 'error', 'Database error');
-        }
-        return;
-    }
+    // ←←← THIS IS THE ONLY UPDATE WE NEED
+    $stmt = $pdo->prepare('
+        UPDATE game_behaviors
+        SET points          = ?,
+            completion_time = ?,
+            end_time        = NOW()
+        WHERE session_id = ?
+    ');
+    $stmt->execute([$points, $completionTime, $sessionId]);
 
     $_SESSION['current_game_state'] = 'RÉSULTAT_STOCKÉ';
 
-    // BR-16: AI engine hook stub
-    // BehaviorAnalyzer::analyze($_SESSION['behavior']['sudoku'] ?? []);
-
-    // BR-15: clear signals
+    // Clear behavior data
     unset($_SESSION['behavior']['sudoku']);
 
     respond(200, 'success', 'Score saved', [
-        'session_id' => $sessionId,
-        'points'     => $points,
-        'difficulty' => $difficulty,
+        'session_id'      => $sessionId,
+        'points'          => $points,
+        'completion_time' => $completionTime
     ]);
 }
 

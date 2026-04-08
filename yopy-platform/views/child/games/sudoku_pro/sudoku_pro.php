@@ -30,8 +30,8 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
 <div class="submitting-badge" id="submitting-badge">⏳ SAVING SCORE...</div>
 
 <!-- Shared scripts -->
-<script src="../../../public/js/games/BehaviorCollector.js"></script>
-<script src="../../../public/js/games/GameEngine.js"></script>
+<script src="../../../../public/js/games/BehaviorCollector.js"></script>
+
 
 <!-- PHP → JS bridge -->
 <script>
