@@ -166,7 +166,6 @@ $BUDDY_META = [
     'bubble' => "It's okay if it's hard. Just try your best 💧",
     'element' => '💧 Water Spirit'
   ],
-  // Add all other buddies (anger, disgust, fear, anxiety) with their data
    'anger'=>['color'=>'#F87171',
    'rgb'=>'248,113,113',
    'orb'=>'rgba(248,113,113,.15)',

@@ -187,6 +187,20 @@ class AuthController
                 exit;
             }
 
+            if ($email !== '' && UserModel::findByEmail($email)) {
+                $_SESSION['register_error'] = 'Email is already registered. Please log in or use another email.';
+                $_SESSION['register_old'] = $_POST;
+                header('Location: ' . $basePath . '/auth/register');
+                exit;
+            }
+
+            if ($username !== '' && UserModel::findByUsername($username)) {
+                $_SESSION['register_error'] = 'Username is already taken. Please choose another.';
+                $_SESSION['register_old'] = $_POST;
+                header('Location: ' . $basePath . '/auth/register');
+                exit;
+            }
+
             $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
 
             $user = UserModel::create([

@@ -31,6 +31,19 @@ class UserModel
         return $user;
     }
 
+    public static function findByUsername($username)
+    {
+        $conn = self::getDbConnection();
+        $stmt = $conn->prepare('SELECT * FROM users WHERE username = ? LIMIT 1');
+        $stmt->bind_param('s', $username);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $user = $result->fetch_assoc();
+        $stmt->close();
+        $conn->close();
+        return $user;
+    }
+
     public static function create($data)
     {
         $conn = self::getDbConnection();
