@@ -232,7 +232,7 @@ AFTER theme;
 -- Fixes:
 --   1. game_behaviors table missing from schema
 --   2. All 15 games inserted into games table
--- ═══════════════════════════════════════════════════════════════
+-- ═════════════════════
 USE yopy_platform;
 
 -- ─────────────────────────────────────────────────────────────
