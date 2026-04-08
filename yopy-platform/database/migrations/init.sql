@@ -61,7 +61,7 @@ CREATE TABLE games (
 
 
 
--- 8. Password Resets Table (Fixed & Cleaned)
+-- 8. Password Resets Table (Fixed & Cleaned).............
 CREATE TABLE password_resets (
     reset_id INT AUTO_INCREMENT PRIMARY KEY,
     email VARCHAR(100) NOT NULL,
