@@ -1,6 +1,8 @@
 
 <?php
-session_start();
+if (session_status() === PHP_SESSION_NONE) {
+  session_start();
+}
 if (!isset($_SESSION['csrf_token'])) {
   $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
@@ -31,7 +33,7 @@ $success = $_SESSION['login_success'] ?? '';
 unset($_SESSION['old_email'], $_SESSION['login_error'], $_SESSION['login_success']);
 ?>
 
-?>
+
 <!DOCTYPE html>
 <html lang="en">
 

@@ -11,8 +11,7 @@ header('Content-Type: application/json; charset=utf-8');
 // Auth guard
 if (
     !isset($_SESSION['user_id']) ||
-    ($_SESSION['chosen_mode'] ?? '') !== 'child' ||
-    empty($_SESSION['child_id'])
+    ($_SESSION['chosen_mode'] ?? '') !== 'child' || empty($_SESSION['child_id'])
 ) {
     http_response_code(401);
     echo json_encode(['status' => 'error', 'message' => 'Unauthorized', 'code' => 401]);
