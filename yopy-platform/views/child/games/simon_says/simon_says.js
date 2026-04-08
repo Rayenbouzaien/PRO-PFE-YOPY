@@ -1,19 +1,31 @@
 // ----- PHP SESSION DATA -----
-        let gameState = 'INIT';
-        let difficulty = 'easy';
-        let pattern = [];
-        let playerIndex = 0;
-        let level = 1;
-        let score = 0;
-        let errors = 0;
-        let highScore = 0;
-        let isShowingSeq = false;
-        let startTimestamp = null;
-        let collector = null;
+        // ----- PHP SESSION DATA -----
+let gameState = 'INIT';
+let difficulty = 'easy';
+let pattern = [];
+let playerIndex = 0;
+let level = 1;
+let score = 0;
+let errors = 0;
+let highScore = 0;
+let isShowingSeq = false;
+let startTimestamp = null;
+let gameStartTime = null;      // ← NEW: total game duration
+let lastReactionTime = null;   // ← NEW: reaction time between clicks
+let serverSessionId = '<?php echo $sessionId ?? ""; ?>';
 
-        // 2. Then declare constants and PHP-injected variables
-        const SESSION_ID = '<?php echo $sessionId; ?>';
-        let serverSessionId = SESSION_ID;
+// ─────────────────────────────────────────────────────────────
+// NEW: SIGNAL_MAP + BehaviorCollector (MUST be before collector)
+// ─────────────────────────────────────────────────────────────
+/* ─── SIGNAL MAP — specific to Simon Says (exactly like memory_game.js) ─── */
+const SIGNAL_MAP = {
+    player_input: 'reaction',   // reaction time between taps
+    correct:      'success',    // successful sequence step
+    wrong:        'error'       // wrong color
+};
+
+/* ─── FIX 1: Create collector IMMEDIATELY (same pattern as memory_game.js) ─── */
+let collector = new BehaviorCollector('simon_says', SIGNAL_MAP);
         /* ─── BUDDY SVGs ─── */
         const BIG = {
             joy: `<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg"><g>
@@ -279,58 +291,56 @@
         }
 
         // ----- START GAME -----
-        async function startGame() {
-            if (gameState !== 'INIT') return;
+       // ----- START GAME -----
+async function startGame() {
+    if (gameState !== 'INIT') return;
 
-            // Backend session (optionnel)
-            try {
-                const res = await fetch(`../../../games/simon_says/simon_says_backend.php?action=start`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        difficulty
-                    })
-                });
-                const data = await res.json();
-                if (data.status === 'success') serverSessionId = data.data.session_id;
-            } catch (e) {}
+    // ←←← FIXED: same relative path as memory_game.js (this was causing the HTML/JSON error)
+    try {
+        const res = await fetch('../../../../games/simon_says/simon_says_backend.php?action=start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ difficulty })
+        });
 
-            gameState = 'PLAYING';
+        const data = await res.json();
 
-            collector = (typeof BehaviorCollector !== 'undefined') ?
-                new BehaviorCollector(GAME_ID) :
-                {
-                    record: () => {},
-                    flush: async () => {}
-                };
-
-            document.getElementById('screen-difficulty').style.display = 'none';
-            const gameScreen = document.getElementById('screen-game');
-            gameScreen.style.display = 'flex';
-            gsap.from(gameScreen, {
-                opacity: 0,
-                y: 30,
-                duration: 0.5,
-                ease: 'power2.out'
-            });
-
-            loadHighScore();
-
-            pattern = [];
-            playerIndex = 0;
-            level = 1;
-            score = 0;
-            errors = 0;
-            startTimestamp = Date.now();
-            updateHUD();
-
-            playGameStartSound();
-
-            await nextRound();
+        if (data.status === 'success') {
+            serverSessionId = data.data.session_id;
+            console.log('%c[Session] Created id=' + serverSessionId, 'color:#00F5FF');
+            
+            // ←←← CRITICAL: link collector to this session
+            if (collector && serverSessionId) {
+                collector.setSessionId(serverSessionId);
+            }
+        } else {
+            console.warn('%c[Session] Backend warning:', data.message, 'color:#FFAA00');
         }
+    } catch (e) {
+        console.warn('%c[Session] Start failed (using fallback)', e);
+    }
 
+    gameState = 'PLAYING';
+
+    document.getElementById('screen-difficulty').style.display = 'none';
+    const gameScreen = document.getElementById('screen-game');
+    gameScreen.style.display = 'flex';
+    gsap.from(gameScreen, { opacity: 0, y: 30, duration: 0.5, ease: 'power2.out' });
+
+    loadHighScore();
+
+    pattern = [];
+    playerIndex = 0;
+    level = 1;
+    score = 0;
+    errors = 0;
+gameStartTime = Date.now();     // ← fixed total game time
+lastReactionTime = Date.now();  // initial value for reactions
+    updateHUD();
+
+    playGameStartSound();
+    await nextRound();
+}
         // ----- NEXT ROUND -----
         async function nextRound() {
             playerIndex = 0;
@@ -370,47 +380,52 @@
         }
 
         // ----- PLAYER CLICK -----
-        function onPlayerClick(color) {
-            if (isShowingSeq || gameState !== 'PLAYING') return;
+       function onPlayerClick(color) {
+    if (isShowingSeq || gameState !== 'PLAYING') return;
 
-            const el = document.getElementById(`btn-${color}`);
-            el.classList.add('pressed');
-            setTimeout(() => el.classList.remove('pressed'), 150);
-            playButtonSound(color);
+    const el = document.getElementById(`btn-${color}`);
+    el.classList.add('pressed');
+    setTimeout(() => el.classList.remove('pressed'), 150);
+    playButtonSound(color);
 
-            if (collector && startTimestamp) {
-                collector.record('action_times', Date.now() - startTimestamp);
-                startTimestamp = Date.now();
-            }
+    // ── BEHAVIOR RECORDING (now fully working) ──
+  // ── BEHAVIOR RECORDING ──
+if (collector) {
+    const reactionMs = lastReactionTime 
+        ? Date.now() - lastReactionTime 
+        : 0;
+    
+    collector.record('player_input', reactionMs);   // → 'reaction'
+    lastReactionTime = Date.now();                  // ← only reset reaction time
+}
 
-            if (color === pattern[playerIndex]) {
-                playerIndex++;
-                if (playerIndex === pattern.length) {
-                    const cfg = DIFF_CONFIG[difficulty];
-                    score += level * cfg.mult;
-                    level++;
-                    saveHighScore(score);
-                    updateHUD();
-                    setStatus(`✨ Parfait ! +${level-1 * cfg.mult} points ✨`);
-                    if (collector) collector.record('matches', 1);
+    if (color === pattern[playerIndex]) {
+        playerIndex++;
+        if (playerIndex === pattern.length) {
+            const cfg = DIFF_CONFIG[difficulty];
+            score += level * cfg.mult;
+            level++;
+            saveHighScore(score);
+            updateHUD();
+            setStatus(`✨ Parfait ! +${level-1 * cfg.mult} points ✨`);
 
-                    playCorrectSound();
-                    flashCombo();
+            if (collector) collector.record('correct', level);   // → 'success'
 
-                    disableBtns();
-                    setTimeout(() => nextRound(), 800);
-                }
-            } else {
-                errors++;
-                if (collector) {
-                    collector.record('errors', 1);
-                    collector.record('attempts', 1);
-                }
-                playWrongSound();
-                updateHUD();
-                endGame();
-            }
+            playCorrectSound();
+            flashCombo();
+
+            disableBtns();
+            setTimeout(() => nextRound(), 800);
         }
+    } else {
+        errors++;
+        if (collector) collector.record('wrong', null);   // → 'error'
+
+        playWrongSound();
+        updateHUD();
+        endGame();
+    }
+}
 
         function flashCombo() {
             gsap.fromTo('#combo-flash', {
@@ -455,25 +470,37 @@
                 ease: 'back.out(2)'
             });
 
-            await submitScore(score, Math.floor((Date.now() - startTimestamp) / 1000));
+          await submitScore(score, Math.floor((Date.now() - gameStartTime) / 1000));
         }
 
-        async function submitScore(points, completionTime) {
-            try {
-                await fetch(`../../../games/simon_says/simon_says_backend.php?action=score`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        session_id: serverSessionId,
-                        points: points,
-                        completion_time: completionTime,
-                        difficulty: difficulty
-                    })
-                });
-            } catch (e) {}
+        // ── submitScore ──────────────────────────────────────────────────────────
+async function submitScore(points, completionTime) {
+    const payload = {
+        session_id:      serverSessionId,
+        points:          points,
+        completion_time: completionTime
+    };
+
+    console.log('%c[Score] Submitting →', 'color:#FFD700', payload);
+
+    try {
+        const res = await fetch('../../../../games/simon_says/simon_says_backend.php?action=score', {
+            method:  'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body:    JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+
+        if (data.status === 'success') {
+            console.log('%c[Score] Saved ✓  points=' + data.data.points + ' | time=' + data.data.completion_time, 'color:#39FF14');
+        } else {
+            console.warn('%c[Score] Save failed:', data.message, 'color:#FF4444');
         }
+    } catch (err) {
+        console.error('%c[Score] Network error:', err);
+    }
+}
 
         // ----- NAVIGATION -----
         function resetToMenu() {

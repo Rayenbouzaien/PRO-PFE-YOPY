@@ -54,6 +54,17 @@ class UserModel
         $conn->close();
         return $success;
     }
+   public static function create($data)
+{
+    $conn = self::getDbConnection();
+    $stmt = $conn->prepare('INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)');
+    $stmt->bind_param('ssss', $data['username'], $data['email'], $data['password_hash'], $data['role']);
+    $success = $stmt->execute();
+    $newId = $success ? $conn->insert_id : false;
+    $stmt->close();
+    $conn->close();
+    return $newId; // returns the inserted user ID or false
+}
 
     public static function updatePasswordByEmail($email, $passwordHash)
     {

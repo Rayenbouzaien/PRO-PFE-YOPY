@@ -1,211 +1,68 @@
 <?php
-/**
- * games/memory_game/memory_game_backend.php
- * YOPY Memory Game — Backend API
- *
- * Handles:
- *   ?action=start  — creates a game_session row, returns session_id
- *   ?action=score  — validates & persists score (BR-05, BR-06, BR-08)
- *   ?action=behavior — merges JS behavior signals into $_SESSION (REQ-01, BR-15)
- *
- * SRS coverage : REQ-13, REQ-14, REQ-15, REQ-18
- * BR coverage  : BR-05, BR-06, BR-07, BR-08, BR-15, BR-16
- */
-
+// games/memory_game/memory_game_backend.php
 session_start();
 header('Content-Type: application/json');
 
-// ── Auth guard ──────────────────────────────────────────────────────────────
-if (!isset($_SESSION['user_id']) || ($_SESSION['chosen_mode'] ?? '') !== 'child') {
-    http_response_code(401);
-    echo json_encode(['status' => 'error', 'message' => 'Unauthorized', 'code' => 401]);
-    exit;
-}
-
 require_once '../../config/database.php';
-require_once '../../services/GameService.php';
-require_once '../../services/ScoreService.php';
+require_once '../../services/GameService.php'; // si vous voulez garder certaines helpers
 
 $action = $_GET['action'] ?? '';
-$pdo    = Database::connect();
 
-// ── Route ───────────────────────────────────────────────────────────────────
-match ($action) {
-    'start'    => handleStart($pdo),
-    'score'    => handleScore($pdo),
-    'behavior' => handleBehavior(),
-    default    => respond(404, 'error', 'Unknown action'),
-};
+if ($action === 'start') {
+    $input = json_decode(file_get_contents('php://input'), true);
+    $difficulty = $input['difficulty'] ?? 'easy';
+    $childId    = (int) ($input['child_id'] ?? $_SESSION['child_id'] ?? 0);
 
-// ────────────────────────────────────────────────────────────────────────────
-// ACTION: start
-// Creates a game_session. Locks in difficulty (BR-08).
-// State: INITIALISÉ → DÉMARRÉ
-// ────────────────────────────────────────────────────────────────────────────
-function handleStart(PDO $pdo): void
-{
-    $input = json_decode(file_get_contents('php://input'), true) ?? [];
-
-    $childId = (int) ($_SESSION['child_id'] ?? 0);
-    if ($childId === 0) {
-        respond(403, 'error', 'No child profile in session');
-        return;
+    if (!$childId) {
+        echo json_encode(['status' => 'error', 'message' => 'Missing child_id']);
+        exit;
     }
 
-    // Validate difficulty (BR-08: difficulty locked at start)
-    $allowed    = ['easy', 'medium', 'hard'];
-    $difficulty = in_array($input['difficulty'] ?? '', $allowed, true)
-        ? $input['difficulty']
-        : 'easy';
-
-    // Resolve game_id from slug
-    $gameId = GameService::getIdBySlug($pdo, 'memory_game');
+    // Récupérer l'ID du jeu "memory_game"
+    $pdo = Database::connect();
+    $stmt = $pdo->prepare('SELECT game_id FROM games WHERE name = ?');
+    $stmt->execute(['memory_game']);
+    $gameId = $stmt->fetchColumn();
     if (!$gameId) {
-        respond(500, 'error', 'Game not found in catalogue');
-        return;
+        echo json_encode(['status' => 'error', 'message' => 'Game not found']);
+        exit;
     }
 
-    // Create session row
-    $sessionId = GameService::createSession($pdo, $childId, $gameId, $difficulty);
+    // Créer une nouvelle session dans game_behaviors
+    $signals = '{}';
+    $raw     = '[]';
+    $stmt = $pdo->prepare('
+        INSERT INTO game_behaviors (child_id, game_id, start_time, difficulty, signals, raw_signals)
+        VALUES (?, ?, NOW(), ?, ?, ?)
+    ');
+    $stmt->execute([$childId, $gameId, $difficulty, $signals, $raw]);
+    $sessionId = $pdo->lastInsertId();
+
+    $_SESSION['current_game_session'] = $sessionId;
+
+    echo json_encode(['status' => 'success', 'data' => ['session_id' => $sessionId]]);
+}
+elseif ($action === 'score') {
+    $input = json_decode(file_get_contents('php://input'), true);
+    $sessionId = (int) ($input['session_id'] ?? 0);
+    $points    = (int) ($input['points'] ?? 0);
+    $completionTime = (int) ($input['completion_time'] ?? 0);
+
     if (!$sessionId) {
-        respond(500, 'error', 'Could not create game session');
-        return;
+        echo json_encode(['status' => 'error', 'message' => 'Missing session_id']);
+        exit;
     }
 
-    // Persist in PHP session for cross-request validation
-    $_SESSION['current_game_session']   = $sessionId;
-    $_SESSION['current_game_difficulty'] = $difficulty; // BR-08: immutable
-    $_SESSION['current_game_state']      = 'DÉMARRÉ';
+    $pdo = Database::connect();
+    $stmt = $pdo->prepare('
+        UPDATE game_behaviors
+        SET points = ?, completion_time = ?, end_time = NOW()
+        WHERE session_id = ?
+    ');
+    $stmt->execute([$points, $completionTime, $sessionId]);
 
-    // Initialise behavior bucket (REQ-01)
-    if (!isset($_SESSION['behavior'])) {
-        $_SESSION['behavior'] = [];
-    }
-    $_SESSION['behavior']['memory_game'] = [];
-
-    respond(201, 'success', 'Session created', ['session_id' => $sessionId]);
+    echo json_encode(['status' => 'success', 'data' => ['points' => $points]]);
 }
-
-// ────────────────────────────────────────────────────────────────────────────
-// ACTION: score
-// Validates and persists the game score.
-// BR-05 : UNIQUE session_id → HTTP 409 on duplicate
-// BR-06 : invalid points/time → HTTP 422, no DB write
-// BR-07 : state machine — must have been EN_COURS
-// BR-08 : difficulty taken from session, not client
-// BR-16 : AI engine called only here (end of session)
-// ────────────────────────────────────────────────────────────────────────────
-function handleScore(PDO $pdo): void
-{
-    $input = json_decode(file_get_contents('php://input'), true) ?? [];
-
-    $childId    = (int) ($_SESSION['child_id'] ?? 0);
-    $sessionId  = (int) ($input['session_id'] ?? $_SESSION['current_game_session'] ?? 0);
-    $points     = (int) ($input['points']          ?? 0);
-    $duration   = (int) ($input['completion_time'] ?? 0);
-
-    // ── BR-07: enforce state machine (must have played) ──────────────────
-    $state = $_SESSION['current_game_state'] ?? '';
-    if (!in_array($state, ['EN_COURS', 'DÉMARRÉ'], true)) {
-        respond(422, 'error', 'Invalid game state transition (BR-07)');
-        return;
-    }
-
-    // ── BR-06: validate score range (REQ-18) ──────────────────────────────
-    if ($points < 0 || $points > 10000) {
-        respond(422, 'error', 'Score out of valid range [0–10000] (BR-06)');
-        return;
-    }
-
-    // ── BR-06: validate completion_time ───────────────────────────────────
-    // Minimum theoretical time: at least 3 s (impossible to complete faster)
-    if ($duration < 3) {
-        respond(422, 'error', 'Completion time below theoretical minimum (BR-06)');
-        return;
-    }
-
-    // ── BR-08: use server-side difficulty, ignore client value ─────────────
-    $difficulty = $_SESSION['current_game_difficulty'] ?? 'easy';
-
-    // ── Ownership check (BR-02) ────────────────────────────────────────────
-    if (!GameService::sessionBelongsToChild($pdo, $sessionId, $childId)) {
-        respond(403, 'error', 'Session does not belong to current child (BR-02)');
-        return;
-    }
-
-    // ── BR-05: persist score (UNIQUE constraint on session_id) ────────────
-    try {
-        ScoreService::save($pdo, $sessionId, $points, $duration);
-    } catch (PDOException $e) {
-        if ($e->getCode() === '23000') {
-            // Duplicate entry — UNIQUE constraint violation
-            respond(409, 'error', 'Score already submitted for this session (BR-05)');
-        } else {
-            respond(500, 'error', 'Database error');
-        }
-        return;
-    }
-
-    // ── Update state machine ───────────────────────────────────────────────
-    $_SESSION['current_game_state'] = 'RÉSULTAT_STOCKÉ';
-
-    // ── BR-16: AI engine hook (end of session only) ────────────────────────
-    // Phase 2 stub — BehaviorAnalyzer will be called here when implemented
-    // BehaviorAnalyzer::analyze($_SESSION['behavior']['memory_game'] ?? []);
-
-    // ── BR-15: clear raw signals after use ────────────────────────────────
-    unset($_SESSION['behavior']['memory_game']);
-
-    respond(200, 'success', 'Score saved', [
-        'session_id' => $sessionId,
-        'points'     => $points,
-        'difficulty' => $difficulty,
-    ]);
-}
-
-// ────────────────────────────────────────────────────────────────────────────
-// ACTION: behavior
-// Merges JS BehaviorCollector signals into $_SESSION['behavior'].
-// REQ-01, BR-15: signals NEVER written to database.
-// ────────────────────────────────────────────────────────────────────────────
-function handleBehavior(): void
-{
-    $data = json_decode(file_get_contents('php://input'), true);
-
-    if (!$data || !isset($data['game_id'], $data['signals'])) {
-        respond(422, 'error', 'Invalid payload');
-        return;
-    }
-
-    // Sanitise game_id (NF-S7: no command execution)
-    $gid = preg_replace('/[^a-z0-9_]/', '', strtolower($data['game_id']));
-
-    if (!isset($_SESSION['behavior'])) {
-        $_SESSION['behavior'] = [];
-    }
-
-    // Merge signals — BR-15: stays in session, never touches MySQL
-    $_SESSION['behavior'][$gid] = array_merge(
-        $_SESSION['behavior'][$gid] ?? [],
-        (array) $data['signals']
-    );
-
-    respond(200, 'success', 'Signals stored', [
-        'stored' => count((array) $data['signals']),
-    ]);
-}
-
-// ────────────────────────────────────────────────────────────────────────────
-// Helper: JSON response (standard YOPY envelope)
-// ────────────────────────────────────────────────────────────────────────────
-function respond(int $code, string $status, string $message, array $data = []): void
-{
-    http_response_code($code);
-    echo json_encode([
-        'status'  => $status,
-        'message' => $message,
-        'data'    => $data,
-        'code'    => $code,
-    ]);
-    exit;
+else {
+    echo json_encode(['status' => 'error', 'message' => 'Invalid action']);
 }

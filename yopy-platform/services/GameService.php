@@ -5,6 +5,8 @@
  *
  * SRS: REQ-13, REQ-14, REQ-18 | BR-07, BR-08
  * ARCH-03: Repository pattern — all SQL lives here, never in controllers.
+ *
+ * Version unifiée : utilise game_behaviors comme table unique (session + score + comportement)
  */
 class GameService
 {
@@ -23,7 +25,7 @@ class GameService
     }
 
     /**
-     * Create a new game_session row.
+     * Create a new game session (stored in game_behaviors).
      * Difficulty is locked here and stored server-side (BR-08).
      * Returns the new session_id or null on failure.
      */
@@ -39,8 +41,8 @@ class GameService
         }
 
         $stmt = $pdo->prepare(
-            'INSERT INTO game_sessions (child_id, game_id, difficulty, start_time)
-             VALUES (:child_id, :game_id, :difficulty, NOW())'
+            'INSERT INTO game_behaviors (child_id, game_id, difficulty, start_time, signals, raw_signals)
+             VALUES (:child_id, :game_id, :difficulty, NOW(), \'{}\', \'[]\')'
         );
         $stmt->execute([
             ':child_id'   => $childId,
@@ -54,18 +56,32 @@ class GameService
 
     /**
      * Mark a session as finished and record end_time.
+     * Also updates points and completion_time if provided.
      * Called by the score handler after a successful save.
      */
-    public static function closeSession(PDO $pdo, int $sessionId): void
+    public static function closeSession(PDO $pdo, int $sessionId, ?int $points = null, ?int $completionTime = null): void
     {
-        $stmt = $pdo->prepare(
-            'UPDATE game_sessions SET end_time = NOW() WHERE session_id = :sid'
-        );
-        $stmt->execute([':sid' => $sessionId]);
+        if ($points !== null && $completionTime !== null) {
+            $stmt = $pdo->prepare(
+                'UPDATE game_behaviors 
+                 SET end_time = NOW(), points = :points, completion_time = :completion_time
+                 WHERE session_id = :sid'
+            );
+            $stmt->execute([
+                ':sid'             => $sessionId,
+                ':points'          => $points,
+                ':completion_time' => $completionTime,
+            ]);
+        } else {
+            $stmt = $pdo->prepare(
+                'UPDATE game_behaviors SET end_time = NOW() WHERE session_id = :sid'
+            );
+            $stmt->execute([':sid' => $sessionId]);
+        }
     }
 
     /**
-     * Verify that a game_session belongs to the given child (BR-02).
+     * Verify that a game session belongs to the given child (BR-02).
      * Returns false → caller should respond HTTP 403.
      */
     public static function sessionBelongsToChild(
@@ -74,7 +90,7 @@ class GameService
         int $childId
     ): bool {
         $stmt = $pdo->prepare(
-            'SELECT 1 FROM game_sessions
+            'SELECT 1 FROM game_behaviors
              WHERE session_id = :sid AND child_id = :cid LIMIT 1'
         );
         $stmt->execute([':sid' => $sessionId, ':cid' => $childId]);
@@ -88,9 +104,49 @@ class GameService
     public static function getSessionDifficulty(PDO $pdo, int $sessionId): string
     {
         $stmt = $pdo->prepare(
-            'SELECT difficulty FROM game_sessions WHERE session_id = :sid LIMIT 1'
+            'SELECT difficulty FROM game_behaviors WHERE session_id = :sid LIMIT 1'
         );
         $stmt->execute([':sid' => $sessionId]);
         return $stmt->fetchColumn() ?: 'easy';
+    }
+
+    /**
+     * Save or merge behavioral data (signals and raw events) into an existing session.
+     * This is called by behavior_api.php (or can be used by games directly).
+     * Uses JSON_MERGE_PATCH to accumulate partial flushes.
+     */
+    public static function saveBehavior(
+        PDO $pdo,
+        int $sessionId,
+        array $aggregated,
+        array $rawSignals
+    ): void {
+        $stmt = $pdo->prepare(
+            'UPDATE game_behaviors
+             SET signals = JSON_MERGE_PATCH(signals, :signals),
+                 raw_signals = JSON_MERGE_PATCH(COALESCE(raw_signals, \'[]\'), :raw_signals)
+             WHERE session_id = :sid'
+        );
+        $stmt->execute([
+            ':sid'         => $sessionId,
+            ':signals'     => json_encode($aggregated, JSON_UNESCAPED_UNICODE),
+            ':raw_signals' => json_encode($rawSignals, JSON_UNESCAPED_UNICODE),
+        ]);
+    }
+
+    /**
+     * Get all data for a session (including points, times, signals) for reporting.
+     */
+    public static function getSessionData(PDO $pdo, int $sessionId): ?array
+    {
+        $stmt = $pdo->prepare(
+            'SELECT session_id, child_id, game_id, start_time, end_time,
+                    difficulty, points, completion_time, signals, raw_signals
+             FROM game_behaviors
+             WHERE session_id = :sid LIMIT 1'
+        );
+        $stmt->execute([':sid' => $sessionId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row ?: null;
     }
 }

@@ -36,7 +36,8 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
     window.BUDDY_ID   = '<?= $buddyId ?>';
     window.NICKNAME   = '<?= $nickname ?>';
 </script>
-
+<!-- BehaviorCollector -->
+<script src="../../../../public/js/games/BehaviorCollector.js"></script>
 <!-- Modular JS (loaded in correct order) -->
 <script src="simon_says.js"></script>
 
