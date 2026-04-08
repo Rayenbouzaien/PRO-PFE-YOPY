@@ -57,7 +57,6 @@
     .badge { display: inline-block; padding: 2px 10px; border-radius: 20px; font-size: 0.7rem; border: 1px solid transparent; }
     .badge-amber { background: #5a3e1a80; border-color: #c9a03d; color: #f3deba; }
     .badge-green { background: #2d4a2a80; border-color: #6b9e5c; color: #cbe5b9; }
-    .badge-grey { background: #3a2a2080; border-color: #7a553b; color: #d2c1ab; }
 
     /* Buttons */
     .btn { display: inline-block; padding: 8px 18px; border-radius: 40px; font-family: 'Cinzel', serif; font-size: 0.7rem; text-decoration: none; border: 1px solid #8b5a3a; cursor: pointer; }
@@ -168,38 +167,6 @@
             <span class="badge <?= $ch['is_active'] ? 'badge-green' : 'badge-grey' ?>" style="font-size:0.6rem;"><?= $ch['is_active'] ? 'Live' : 'Hidden' ?></span>
           </div>
         <?php endforeach; ?>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-title">
-        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 12h18M5 7h14M7 17h10"/></svg>
-        Game Library
-      </div>
-      <div class="table-wrap">
-        <table class="mini-table">
-          <thead><tr><th>Game</th><th>Category</th><th>Status</th></tr></thead>
-          <tbody>
-            <?php if (empty($games)): ?>
-              <tr>
-                <td colspan="3" style="color:#b8865b; text-align:center;">No games found.</td>
-              </tr>
-            <?php else: foreach ($games as $g): ?>
-              <tr>
-                <td><?= htmlspecialchars($g['name']) ?></td>
-                <td><?= htmlspecialchars($g['category']) ?></td>
-                <td>
-                  <span class="badge <?= (int)$g['is_active'] === 1 ? 'badge-green' : 'badge-grey' ?>">
-                    <?= (int)$g['is_active'] === 1 ? 'Live' : 'Hidden' ?>
-                  </span>
-                </td>
-              </tr>
-            <?php endforeach; endif; ?>
-          </tbody>
-        </table>
-      </div>
-      <div style="margin-top:16px; text-align:right;">
-        <a href="<?= $basePath ?>/admin.php?action=games" class="btn btn-primary">Manage Games →</a>
       </div>
     </div>
 
