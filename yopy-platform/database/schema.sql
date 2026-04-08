@@ -78,54 +78,9 @@ CREATE TABLE IF NOT EXISTS games (
 
 
 
--- 8. Behavior Signals Table
-CREATE TABLE IF NOT EXISTS behavior_signals (
-	signal_id INT AUTO_INCREMENT PRIMARY KEY,
-	session_id INT NOT NULL,
-	session_duration_ms INT NOT NULL DEFAULT 0,
-	avg_latency_ms INT NOT NULL DEFAULT 0,
-	latency_std_ms INT NOT NULL DEFAULT 0,
-	speed_trend_ms INT NOT NULL DEFAULT 0,
-	error_rate DECIMAL(6,4) NOT NULL DEFAULT 0,
-	repeated_pair_errors INT NOT NULL DEFAULT 0,
-	max_error_streak INT NOT NULL DEFAULT 0,
-	total_flips INT NOT NULL DEFAULT 0,
-	excess_flips_ratio DECIMAL(6,4) NOT NULL DEFAULT 0,
-	hesitation_count INT NOT NULL DEFAULT 0,
-	clicks_per_minute DECIMAL(6,2) NOT NULL DEFAULT 0,
-	help_requests INT NOT NULL DEFAULT 0,
-	matched_pairs INT NOT NULL DEFAULT 0,
-	total_attempts INT NOT NULL DEFAULT 0,
-	extra_signals JSON NULL,
-	created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-	updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-	UNIQUE KEY uniq_behavior_session (session_id),
-	CONSTRAINT fk_behavior_session
-		FOREIGN KEY (session_id) REFERENCES game_sessions(session_id)
-		ON DELETE CASCADE,
-	INDEX idx_behavior_session (session_id)
-) ENGINE=InnoDB;
 
--- 9. Emotional States Table
-CREATE TABLE IF NOT EXISTS emotional_states (
-	state_id INT AUTO_INCREMENT PRIMARY KEY,
-	session_id INT NOT NULL,
-	signal_id INT NOT NULL,
-	dominant_state ENUM('calm','focused','confident','impulsive','frustrated','anxious','fatigued') NOT NULL,
-	confidence DECIMAL(6,4) NOT NULL,
-	dimension_scores JSON NOT NULL,
-	summary_note VARCHAR(255) NOT NULL,
-	analysed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-	UNIQUE KEY uniq_emotion_session (session_id),
-	CONSTRAINT fk_emotion_session
-		FOREIGN KEY (session_id) REFERENCES game_sessions(session_id)
-		ON DELETE CASCADE,
-	CONSTRAINT fk_emotion_signal
-		FOREIGN KEY (signal_id) REFERENCES behavior_signals(signal_id)
-		ON DELETE CASCADE,
-	INDEX idx_emotion_session (session_id),
-	INDEX idx_emotion_analysed (analysed_at)
-) ENGINE=InnoDB;
+
+
 
 -- 8. Password Resets Table
 CREATE TABLE IF NOT EXISTS password_resets (
@@ -168,8 +123,6 @@ ALTER TABLE games
 	ADD COLUMN IF NOT EXISTS slug VARCHAR(100) NOT NULL DEFAULT '',
 	ADD COLUMN IF NOT EXISTS is_active TINYINT(1) NOT NULL DEFAULT 1;
 
-ALTER TABLE game_sessions
-	ADD COLUMN IF NOT EXISTS difficulty VARCHAR(20) NOT NULL DEFAULT 'easy';
 
 UPDATE games SET slug = 'memory_game' WHERE name = 'Memory Match' AND (slug IS NULL OR slug = '');
 UPDATE games SET slug = 'simon_says' WHERE name = 'Simon Says' AND (slug IS NULL OR slug = '');
