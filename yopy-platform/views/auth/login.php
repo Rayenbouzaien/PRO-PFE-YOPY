@@ -31,7 +31,7 @@ $success = $_SESSION['login_success'] ?? '';
 unset($_SESSION['old_email'], $_SESSION['login_error'], $_SESSION['login_success']);
 ?>
 
-?>
+
 <!DOCTYPE html>
 <html lang="en">
 
