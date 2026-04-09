@@ -7,8 +7,8 @@ define('DB_PASS', '');          // Default XAMPP password (empty)
 define('DB_NAME', 'unicef_news_db');
 
 // Python script paths (adjust for Windows)
-define('PYTHON_EXTRACTOR', 'C:\\xampp\\htdocs\\unicef_indexation\\python\\extract_news.py');
-define('PYTHON_INDEXER', 'C:\\xampp\\htdocs\\unicef_indexation\\python\\indexation_engine.py');
+define('PYTHON_EXTRACTOR', 'C:\xampp\htdocs\pfa\PRO-PFE-YOPY\yopy-platform\views\parent\dashboard\unicef_indexation\python\extract_news.py');
+define('PYTHON_INDEXER', 'C:\xampp\htdocs\pfa\PRO-PFE-YOPY\yopy-platform\views\parent\dashboard\unicef_indexation\python\indexation_engine.py');
 
 // Application configuration
 define('SITE_NAME', 'UNICEF News Indexation System');
