@@ -1,5 +1,3 @@
-
-// ── PHP values ──
 const GAME_ID    = 'snake_retro';
 const SESSION_ID = '<?= $sessionId ?>';
 const BUDDY_ID   = '<?= $buddyId ?>';
@@ -9,30 +7,22 @@ document.getElementById('buddy-avatar').textContent = BUDDY_EMOJIS[BUDDY_ID] || 
 
 // ── State machine ──
 const STATE = { INIT:'INITIALISÉ', WAITING:'EN_ATTENTE', PLAYING:'EN_COURS', DONE:'TERMINÉ', SAVED:'RÉSULTAT_STOCKÉ' };
-let gameState = STATE.INIT;
 
-// ── Difficulty config (speed = frames per second equivalent) ──
-const DIFF_CONFIG = {
-    easy:   { speed: 5,  mult: 1, label: 'Easy'   },
-    medium: { speed: 8,  mult: 2, label: 'Medium'  },
-    hard:   { speed: 12, mult: 3, label: 'Hard'    },
+// ── BEHAVIOR COLLECTOR (must be declared early) ──
+const SIGNAL_MAP = {
+    move:      'reaction',   // every direction input
+    eat:       'success',    // ate food
+    collision: 'error'       // game over
 };
 
-// ── Grid ──
-const GRID = 18;  // 18×18 cells matching original
+let collector = new BehaviorCollector('snake_retro', SIGNAL_MAP);
 
-// ── Canvas setup ──
-const canvas  = document.getElementById('board');
-const ctx     = canvas.getContext('2d');
-const CELL_PX = Math.floor(Math.min(window.innerWidth * 0.8, 440) / GRID);
-canvas.width  = CELL_PX * GRID;
-canvas.height = CELL_PX * GRID;
-
-// ── Game state ──
+// ── MUTABLE GLOBALS (declared BEFORE any function uses them) ──
+let gameState       = STATE.INIT;
 let difficulty      = 'easy';
 let inputDir        = { x: 0, y: 0 };
-let nextDir         = { x: 0, y: 0 };  // buffered input
-let directionLocked = false;             // fix 4: one direction change per tick
+let nextDir         = { x: 0, y: 0 };
+let directionLocked = false;
 let snakeArr        = [{ x: 9, y: 9 }];
 let food            = { x: 4, y: 4 };
 let score           = 0;
@@ -40,12 +30,27 @@ let bestScore       = 0;
 let lastPaintTime   = 0;
 let rafId           = null;
 let serverSessionId = SESSION_ID;
-let collector       = null;
-let gameStarted     = false;  // true once first arrow pressed
+let gameStarted     = false;
 let elapsed         = 0;
 let startTimestamp  = null;
+let accumulator     = 0;
 
-// ── Load best score from sessionStorage ──
+// ── Difficulty config ──
+const DIFF_CONFIG = {
+    easy:   { speed: 5,  mult: 1, label: 'Easy'   },
+    medium: { speed: 8,  mult: 2, label: 'Medium'  },
+    hard:   { speed: 12, mult: 3, label: 'Hard'    },
+};
+
+// ── Grid & Canvas ──
+const GRID = 18;
+const canvas  = document.getElementById('board');
+const ctx     = canvas.getContext('2d');
+const CELL_PX = Math.floor(Math.min(window.innerWidth * 0.8, 440) / GRID);
+canvas.width  = CELL_PX * GRID;
+canvas.height = CELL_PX * GRID;
+
+// ── Load best score ──
 function loadBest() {
     try { bestScore = parseInt(sessionStorage.getItem('snake_best') || '0') || 0; } catch(e) {}
     updateBestDisplay();
@@ -82,24 +87,27 @@ function selectDiff(el, diff) {
     difficulty = diff;
 }
 
-// ── Start session ──
+// ── START GAME (fixed path + collector) ──
 async function startGame() {
     if (gameState !== STATE.INIT) return;
 
     try {
-        const res = await fetch(`../../../games/snake_retro/snake_retro_backend.php?action=start`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+        const res = await fetch('../../../../games/snake_retro/snake_retro_backend.php?action=start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ difficulty })
         });
         const data = await res.json();
-        if (data.status === 'success') serverSessionId = data.data.session_id;
-    } catch(e) {}
+        if (data.status === 'success') {
+            serverSessionId = data.data.session_id;
+            console.log('%c[Session] Created id=' + serverSessionId, 'color:#00F5FF');
+            if (collector) collector.setSessionId(serverSessionId);
+        }
+    } catch(e) {
+        console.warn('[Session] Start failed', e);
+    }
 
     gameState = STATE.WAITING;
-    collector = (typeof BehaviorCollector !== 'undefined')
-        ? new BehaviorCollector(GAME_ID)
-        : { record: () => {}, flush: async () => {} };
-
     document.getElementById('screen-difficulty').style.display = 'none';
     const gs = document.getElementById('screen-game');
     gs.style.display = 'flex';
@@ -107,17 +115,15 @@ async function startGame() {
 
     loadBest();
     resetBoard();
-    drawFrame();   // draw initial state
-    playSound('snd-music', false);  // start background music
+    drawFrame();
+    playSound('snd-music', false);
 
-    // Start the rAF loop (it won't move until first key pressed)
     rafId = requestAnimationFrame(gameLoop);
 }
 
-// ── Reset snake + food ──
+// ── Reset board ──
 function resetBoard() {
     snakeArr   = [{ x: 9, y: 9 }];
-    // Fix 3: reset adaptive speed to base for selected difficulty
     DIFF_CONFIG[difficulty].speed = ({ easy:5, medium:8, hard:12 })[difficulty];
     inputDir   = { x: 0, y: 0 };
     nextDir    = { x: 0, y: 0 };
@@ -126,21 +132,18 @@ function resetBoard() {
     gameStarted = false;
     startTimestamp = null;
     elapsed    = 0;
-    accumulator    = 0;
-    lastPaintTime  = 0;  // reset so first-keypress performance.now() sync is clean
+    accumulator = 0;
+    lastPaintTime = 0;
     updateScoreDisplay();
     showOverlay('Ready?', 'Press any arrow to begin', '↑ ↓ ← →  or use the D-pad');
 }
 
-// ── Game loop ──
-let accumulator = 0;
-
+// ── Game loop (unchanged) ──
 function gameLoop(ctime) {
     rafId = requestAnimationFrame(gameLoop);
     if (gameState !== STATE.WAITING && gameState !== STATE.PLAYING) return;
     if (!gameStarted) { drawFrame(); return; }
 
-    // Fix 2: fixed-timestep accumulator for deterministic, device-independent speed
     const delta = (ctime - lastPaintTime) / 1000;
     lastPaintTime = ctime;
     accumulator += delta;
@@ -149,50 +152,38 @@ function gameLoop(ctime) {
     while (accumulator >= step) {
         tick();
         accumulator -= step;
-        // Stop ticking if game ended mid-accumulator burst
         if (gameState !== STATE.PLAYING) break;
     }
-
     drawFrame();
 }
 
-// ── One game tick ──
+// ── Tick ──
 function tick() {
-    // Fix 4: unlock direction for this tick
     directionLocked = false;
-
-    // Fix 1: compute new head BEFORE moving, then collide-check with new position
     inputDir = { ...nextDir };
-    const newHead = {
-        x: snakeArr[0].x + inputDir.x,
-        y: snakeArr[0].y + inputDir.y,
-    };
+    const newHead = { x: snakeArr[0].x + inputDir.x, y: snakeArr[0].y + inputDir.y };
 
     if (isCollide(newHead)) {
         handleGameOver();
         return;
     }
 
-    // Move snake: prepend new head (canonical unshift approach, no index loop needed)
     snakeArr.unshift(newHead);
 
-    // Eat food
     if (newHead.x === food.x && newHead.y === food.y) {
         const cfg = DIFF_CONFIG[difficulty];
         score += cfg.mult;
         updateScoreDisplay();
         saveBest();
         playSound('snd-food');
-        if (collector) collector.record('matches', 1);
+        if (collector) collector.record('eat', score);   // success
 
-        // Fix 3: adaptive speed — increase every 5 points (capped at 30)
         if (score % 5 === 0) {
             cfg.speed = Math.min(cfg.speed + 0.5, 30);
         }
-
-        food = randomFood(); // grow: no pop, tail stays
+        food = randomFood();
     } else {
-        snakeArr.pop(); // normal move: remove tail
+        snakeArr.pop();
     }
 }
 
@@ -328,12 +319,13 @@ window.addEventListener('keydown', e => {
 
     if (moved && !directionLocked) {
         directionLocked = true;
+        if (collector) collector.record('move', null);
+
         e.preventDefault();
         if (!gameStarted) {
             gameStarted    = true;
             startTimestamp = Date.now();
             gameState      = STATE.PLAYING;
-            // Reset timing so the accumulator doesn't burst-fire on first tick
             lastPaintTime  = performance.now();
             accumulator    = 0;
             hideOverlay();
@@ -342,7 +334,6 @@ window.addEventListener('keydown', e => {
     }
 });
 
-// ── Input — mobile D-pad ──
 function dpadPress(dir) {
     if (gameState !== STATE.WAITING && gameState !== STATE.PLAYING) return;
     let moved = true;
@@ -355,6 +346,8 @@ function dpadPress(dir) {
     }
     if (moved && !directionLocked) {
         directionLocked = true;
+        if (collector) collector.record('move', null);
+
         if (!gameStarted) {
             gameStarted    = true;
             startTimestamp = Date.now();
@@ -367,17 +360,21 @@ function dpadPress(dir) {
     }
 }
 
-// ── Game over ──
+// ── Game over (with collision signal + flush) ──
 async function handleGameOver() {
-    if (gameState === STATE.DONE || gameState === STATE.SAVED) return; // Fix 5: guard re-entry
+    if (gameState === STATE.DONE || gameState === STATE.SAVED) return;
     gameState = STATE.DONE;
     cancelAnimationFrame(rafId);
     stopSound('snd-music');
     playSound('snd-gameover');
     saveBest();
 
+    if (collector) {
+        collector.record('collision', null);
+        await collector.flush();
+    }
+
     elapsed = startTimestamp ? Math.max(3, Math.floor((Date.now() - startTimestamp) / 1000)) : 3;
-    if (collector) await collector.flush();
 
     const cfg    = DIFF_CONFIG[difficulty];
     const length = snakeArr.length;
@@ -390,37 +387,45 @@ async function handleGameOver() {
     document.getElementById('result-emoji').textContent        = emoji;
     document.getElementById('result-title').textContent        = title;
     document.getElementById('result-score-display').textContent = `Score: ${score}`;
-    document.getElementById('result-detail').textContent =
-        `Length: ${length} · Best: ${bestScore} · ${cfg.label}`;
+    document.getElementById('result-detail').textContent = `Length: ${length} · Best: ${bestScore} · ${cfg.label}`;
     document.getElementById('result-overlay').classList.add('show');
 
     await submitScore(score, elapsed);
-    // Only mark SAVED if the player hasn't already started a new game.
-    // Without this guard, the async await above can complete AFTER playAgain()
-    // has already set STATE.PLAYING, silently killing the new game loop.
     if (gameState === STATE.DONE) gameState = STATE.SAVED;
 }
 
-// ── Submit ──
+// ── Submit score (correct path + logs) ──
 async function submitScore(points, completionTime) {
-    const badge = document.getElementById('submitting-badge');
-    badge.classList.add('show');
+    console.log('%c[Score] Submitting →', 'color:#FFD700', { points, completionTime });
+
     try {
-        await fetch(`../../../games/snake_retro/snake_retro_backend.php?action=score`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ session_id: serverSessionId, points, completion_time: completionTime, difficulty })
+        const res = await fetch('../../../../games/snake_retro/snake_retro_backend.php?action=score', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                session_id: serverSessionId,
+                points: points,
+                completion_time: completionTime
+            })
         });
-    } catch(e) {}
-    finally { badge.classList.remove('show'); }
+        const data = await res.json();
+
+        if (data.status === 'success') {
+            console.log('%c[Score] Saved ✓ points=' + data.data.points + ' | time=' + data.data.completion_time, 'color:#39FF14');
+        } else {
+            console.warn('%c[Score] Save failed:', data.message, 'color:#FF4444');
+        }
+    } catch (err) {
+        console.error('%c[Score] Network error:', err);
+    }
 }
 
-// ── Play again (same difficulty) ──
+// ── Play again & goMenu (unchanged) ──
 function playAgain() {
     document.getElementById('result-overlay').classList.remove('show');
-    // Cancel any lingering RAF from the previous game before starting fresh
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     gameState = STATE.WAITING;
-    resetBoard();   // also resets lastPaintTime=0 and accumulator=0
+    resetBoard();
     drawFrame();
     playSound('snd-music', false);
     rafId = requestAnimationFrame(gameLoop);
@@ -432,6 +437,7 @@ function updateScoreDisplay() {
     document.getElementById('hud-score').textContent   = score;
     document.getElementById('strip-score').textContent = score;
 }
+
 
 // ── Particle canvas ──
 (function particles() {

@@ -49,43 +49,37 @@ function handleStart(PDO $pdo): void {
 
     respond(201,'success','Session created',['session_id'=>$sessionId]);
 }
+function handleScore(PDO $pdo): void
+{
+    $input = json_decode(file_get_contents('php://input'), true) ?? [];
 
-function handleScore(PDO $pdo): void {
-    $input     = json_decode(file_get_contents('php://input'), true) ?? [];
-    $childId   = (int)($_SESSION['child_id'] ?? 0);
-    $sessionId = (int)($input['session_id'] ?? $_SESSION['current_game_session'] ?? 0);
-    $points    = (int)($input['points'] ?? 0);
-    $duration  = (int)($input['completion_time'] ?? 0);
+    $sessionId      = (int) ($input['session_id'] ?? $_SESSION['current_game_session'] ?? 0);
+    $points         = (int) ($input['points'] ?? 0);
+    $completionTime = (int) ($input['completion_time'] ?? 0);
 
-    $state = $_SESSION['current_game_state'] ?? '';
-    if (!in_array($state, ['EN_COURS','DÉMARRÉ'], true)) {
-        respond(422,'error','Invalid game state (BR-07)'); return;
-    }
-    // Max grid 18×18 = 324 cells; hard mult ×3 → 324×3 = 972; cap 1500
-    if ($points < 0 || $points > 1500) {
-        respond(422,'error','Score out of range (BR-06)'); return;
-    }
-    if ($duration < 3) {
-        respond(422,'error','Completion time too short (BR-06)'); return;
-    }
-
-    $difficulty = $_SESSION['current_game_difficulty'] ?? 'easy';
-
-    if (!GameService::sessionBelongsToChild($pdo, $sessionId, $childId)) {
-        respond(403,'error','Session ownership error (BR-02)'); return;
-    }
-
-    try {
-        ScoreService::save($pdo, $sessionId, $points, $duration);
-    } catch (PDOException $e) {
-        $code = $e->getCode() === '23000' ? 409 : 500;
-        respond($code,'error',$code===409?'Duplicate score (BR-05)':'DB error');
+    if ($sessionId === 0) {
+        respond(422, 'error', 'Missing session_id');
         return;
     }
 
+    // ←←← Direct update on game_behaviors (same as the other 3 games)
+    $stmt = $pdo->prepare('
+        UPDATE game_behaviors
+        SET points          = ?,
+            completion_time = ?,
+            end_time        = NOW()
+        WHERE session_id = ?
+    ');
+    $stmt->execute([$points, $completionTime, $sessionId]);
+
     $_SESSION['current_game_state'] = 'RÉSULTAT_STOCKÉ';
     unset($_SESSION['behavior']['snake_retro']);
-    respond(200,'success','Score saved',['session_id'=>$sessionId,'points'=>$points,'difficulty'=>$difficulty]);
+
+    respond(200, 'success', 'Score saved', [
+        'session_id'      => $sessionId,
+        'points'          => $points,
+        'completion_time' => $completionTime
+    ]);
 }
 
 function handleBehavior(): void {

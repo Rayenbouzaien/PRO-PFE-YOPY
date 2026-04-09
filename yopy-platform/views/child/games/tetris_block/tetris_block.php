@@ -29,8 +29,8 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
 <!-- ── Result overlay ── -->
 <?php include './partials/result-overlay.php'; ?>
 
-<script src="../../../public/js/games/BehaviorCollector.js"></script>
-<script src="../../../public/js/games/GameEngine.js"></script>
+<script src="../../../../public/js/games/BehaviorCollector.js"></script>
+
 
 <script>
     window.GAME_ID    = 'tetris_block';

@@ -37,6 +37,7 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
 <?php include 'partials/game-screen.php'; ?>
 <?php include 'partials/result_overlay.php'; ?>
 
+
 <div class="submitting-badge" id="submitting-badge">⏳ Saving score…</div>
 
 <!-- PHP → JS bridge -->
@@ -46,131 +47,148 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
     window.BUDDY_ID   = '<?= $buddyId ?>';
     window.NICKNAME   = '<?= $nickname ?>';
 </script>
+<script src="../../../../public/js/games/BehaviorCollector.js"></script>
     <script>
-        // ==================== Constants & Setup ====================
-        const GAME_ID    = 'tower_blocks';
-        const SESSION_ID = '<?= $sessionId ?>';
-        const BUDDY_ID   = '<?= $buddyId ?>';
-        const BUDDY_EMOJIS = {joy:'😊',sadness:'😢',anger:'😠',disgust:'🤢',fear:'😨',anxiety:'😰'};
-        document.getElementById('buddy-av').textContent = BUDDY_EMOJIS[BUDDY_ID]||'😊';
+  
+    // ==================== PHP → JS Bridge + Standard BehaviorCollector ====================
+    const GAME_ID      = 'tower_blocks';
+    const SESSION_ID   = '<?= $sessionId ?>';
+    const BUDDY_ID     = '<?= $buddyId ?>';
 
-        let selectedDifficulty = 'easy';
-        let towerGameInstance = null;
-        let gameStartTime = 0;
-        let gameTimerInterval = null;
+    const BUDDY_EMOJIS = {joy:'😊',sadness:'😢',anger:'😠',disgust:'🤢',fear:'😨',anxiety:'😰'};
+    document.getElementById('buddy-av').textContent = BUDDY_EMOJIS[BUDDY_ID] || '😊';
 
-        // ==================== Behavior Collector ====================
-        class BehaviorCollector {
-            constructor(gameId, options = {}) {
-                this.gameId = gameId;
-                this.signals = {};
-                this.startTime = Date.now();
-                this.flushInterval = options.flushInterval || 0;
-                this.endpoint = options.endpoint || '/game/session/behavior';
-                this.timer = null;
-                if (this.flushInterval > 0) this.timer = setInterval(() => this.flush(), this.flushInterval);
+    // ── Standard BehaviorCollector (same as all other games) ──
+    const SIGNAL_MAP = {
+        move:      'reaction',   // block is moving
+        place:     'success',    // successfully placed block
+        miss:      'error',      // missed / chopped block
+        game_over: 'error'
+    };
+
+    let collector = new BehaviorCollector(GAME_ID, SIGNAL_MAP);
+
+    let selectedDifficulty = 'easy';
+    let towerGameInstance = null;
+    let gameStartTime = 0;
+    let gameTimerInterval = null;
+    let serverSessionId = SESSION_ID;   // will be updated by backend
+
+    // ==================== UI Functions ====================
+    function selectDiff(el, diff) {
+        document.querySelectorAll('.diff-card').forEach(c => c.classList.remove('selected'));
+        el.classList.add('selected');
+        selectedDifficulty = diff;
+    }
+
+    async function startGame() {
+    document.getElementById('screen-difficulty').style.display = 'none';
+    document.getElementById('container').style.display = 'block';
+
+    // Create session + get real session_id
+    try {
+        const res = await fetch('../../../../games/tower_blocks/tower_blocks_backend.php?action=start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ difficulty: selectedDifficulty })
+        });
+
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+            console.warn('[Session] Unexpected response type:', contentType);
+        } else {
+            const data = await res.json();
+            if (data.status === 'success') {
+                serverSessionId = data.data.session_id;
+                console.log('%c[Session] Created id=' + serverSessionId, 'color:#00F5FF');
+                if (collector) collector.setSessionId(serverSessionId);
             }
-            record(signalName, value) {
-                if (!this.signals[signalName]) this.signals[signalName] = [];
-                this.signals[signalName].push({ value: value, timestamp: Date.now() });
-            }
-            aggregate() {
-                const agg = { session_duration: (Date.now() - this.startTime) / 1000 };
-                const errors = this.signals.errors?.length || 0;
-                const attempts = this.signals.attempts?.length || 0;
-                if (attempts > 0) agg.error_rate = errors / attempts;
-                if (this.signals.move_count) agg.move_count = this.signals.move_count.length;
-                if (this.signals.final_score?.length) agg.final_score = this.signals.final_score[this.signals.final_score.length - 1].value;
-                return agg;
-            }
-            async flush() {
-                if (Object.keys(this.signals).length === 0) return;
-                const payload = { game_id: this.gameId, signals: this.aggregate(), raw_count: Object.keys(this.signals).reduce((acc, key) => acc + this.signals[key].length, 0) };
-                try { await fetch(this.endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); } catch(e) {}
-            }
-            destroy() { if (this.timer) clearInterval(this.timer); this.timer = null; }
         }
-        
-        const collector = new BehaviorCollector(GAME_ID);
+    } catch(e) {
+        console.warn('[Session] Start failed', e);
+    }
 
-        // ==================== UI & State Management ====================
-        function selectDiff(el, diff) {
-            document.querySelectorAll('.diff-card').forEach(c=>c.classList.remove('selected'));
-            el.classList.add('selected');
-            selectedDifficulty = diff;
-        }
+    stopTimer();
+    startTimer();
 
-        async function startGame() {
-            document.getElementById('screen-difficulty').style.display = 'none';
-            document.getElementById('container').style.display = 'block';
-            
-            try {
-                await fetch(`../../../games/tower_blocks/tower_blocks_backend.php?action=start`, {
-                    method:'POST', headers:{'Content-Type':'application/json'},
-                    body: JSON.stringify({difficulty: selectedDifficulty})
-                });
-            } catch(e) {}
+    if (!towerGameInstance) {
+        towerGameInstance = new Game();
+    } else {
+        towerGameInstance.restartGame();
+    }
+    towerGameInstance.startGame();
+}
 
-            // Reset timer before starting new game
-            stopTimer();
-            startTimer();
+    function resetGame() {
+        stopTimer();
+        startTimer();
+        if (towerGameInstance) towerGameInstance.restartGame();
+    }
 
-            if(!towerGameInstance) {
-                towerGameInstance = new Game();
-            } else {
-                towerGameInstance.restartGame();
-            }
-            towerGameInstance.startGame();  // startGame will set state to PLAYING without adding extra block
-        }
+    function restartGame() {
+        document.getElementById('game-overlay').classList.remove('show');
+        resetGame();
+    }
 
-        function resetGame() {
-            stopTimer();
-            startTimer();
-            if (towerGameInstance) towerGameInstance.restartGame();
-        }
+    function backToMenu() {
+        stopTimer();
+        document.getElementById('game-overlay').classList.remove('show');
+        document.getElementById('container').style.display = 'none';
+        document.getElementById('screen-difficulty').style.display = 'flex';
+    }
 
-        function restartGame() {
-            document.getElementById('game-overlay').classList.remove('show');
-            resetGame();
-        }
-
-        function backToMenu() {
-            stopTimer();
-            document.getElementById('container').style.display = 'none';
-            document.getElementById('screen-difficulty').style.display = 'flex';
-        }
-
-        function startTimer() {
-            gameStartTime = Date.now();
+    function startTimer() {
+        gameStartTime = Date.now();
+        const timerEl = document.getElementById('hud-timer');
+        if (timerEl) timerEl.innerText = '0s';
+        if (gameTimerInterval) clearInterval(gameTimerInterval);
+        gameTimerInterval = setInterval(() => {
+            const seconds = Math.floor((Date.now() - gameStartTime) / 1000);
             const timerEl = document.getElementById('hud-timer');
-            if(timerEl) timerEl.innerText = '0s';
-            if(gameTimerInterval) clearInterval(gameTimerInterval);
-            gameTimerInterval = setInterval(() => {
-                const seconds = Math.floor((Date.now() - gameStartTime) / 1000);
-                const timerEl = document.getElementById('hud-timer');
-                if(timerEl) timerEl.innerText = seconds + 's';
-            }, 1000);
+            if (timerEl) timerEl.innerText = seconds + 's';
+        }, 1000);
+    }
+
+    function stopTimer() {
+        if (gameTimerInterval) clearInterval(gameTimerInterval);
+        gameTimerInterval = null;
+    }
+
+    // ==================== STANDARD SCORE SUBMISSION ====================
+   async function submitScore(points, completionTime) {
+    console.log('%c[Score] Submitting →', 'color:#FFD700', { points, completionTime });
+    const badge = document.getElementById('submitting-badge');
+    if (badge) badge.classList.add('show');
+
+    try {
+        const res = await fetch('../../../../games/tower_blocks/tower_blocks_backend.php?action=score', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                session_id: serverSessionId,
+                points: points,
+                completion_time: completionTime
+            })
+        });
+
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+            console.warn('[Score] Unexpected response type:', contentType);
+            return;
         }
 
-        function stopTimer() {
-            if(gameTimerInterval) {
-                clearInterval(gameTimerInterval);
-                gameTimerInterval = null;
-            }
+        const data = await res.json();
+        if (data.status === 'success') {
+            console.log('%c[Score] Saved ✓ points=' + data.data.points + ' | time=' + data.data.completion_time, 'color:#39FF14');
+        } else {
+            console.warn('%c[Score] Save failed:', data.message, 'color:#FF4444');
         }
-
-        async function submitScore(points, completionTime, blocks) {
-            const badge = document.getElementById('submitting-badge');
-            if(badge) badge.classList.add('show');
-            try {
-                await fetch(`../../../games/tower_blocks/tower_blocks_backend.php?action=score`, {
-                    method:'POST', headers:{'Content-Type':'application/json'},
-                    body: JSON.stringify({ session_id: SESSION_ID, points, completion_time: completionTime, blocks, difficulty: selectedDifficulty })
-                });
-            } catch(e) {}
-            finally { if(badge) badge.classList.remove('show'); }
-        }
-
+    } catch (err) {
+        console.error('%c[Score] Network error:', err);
+    } finally {
+        if (badge) badge.classList.remove('show');
+    }
+}
         // ==================== Three.js Game Engine ====================
         var Stage = /** @class */ (function () {
             function Stage() {
@@ -255,8 +273,8 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
                 this.direction = this.speed;
                 
                 var geometry = new THREE.BoxGeometry(this.dimension.width, this.dimension.height, this.dimension.depth);
-                geometry.applyMatrix(new THREE.Matrix4().makeTranslation(this.dimension.width / 2, this.dimension.height / 2, this.dimension.depth / 2));
-                this.material = new THREE.MeshToonMaterial({ color: this.color, shading: THREE.FlatShading });
+                geometry.applyMatrix4(new THREE.Matrix4().makeTranslation(this.dimension.width / 2, this.dimension.height / 2, this.dimension.depth / 2));
+                this.material = new THREE.MeshToonMaterial({ color: this.color, flatShading: true });
                 this.mesh = new THREE.Mesh(geometry, this.material);
                 this.mesh.position.set(this.position.x, this.position.y + (this.state == this.STATES.ACTIVE ? 0 : 0), this.position.z);
                 if (this.state == this.STATES.ACTIVE) {
@@ -283,10 +301,10 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
                     choppedDimensions[this.workingDimension] -= overlap;
                     this.dimension[this.workingDimension] = overlap;
                     var placedGeometry = new THREE.BoxGeometry(this.dimension.width, this.dimension.height, this.dimension.depth);
-                    placedGeometry.applyMatrix(new THREE.Matrix4().makeTranslation(this.dimension.width / 2, this.dimension.height / 2, this.dimension.depth / 2));
+                    placedGeometry.applyMatrix4(new THREE.Matrix4().makeTranslation(this.dimension.width / 2, this.dimension.height / 2, this.dimension.depth / 2));
                     var placedMesh = new THREE.Mesh(placedGeometry, this.material);
                     var choppedGeometry = new THREE.BoxGeometry(choppedDimensions.width, choppedDimensions.height, choppedDimensions.depth);
-                    choppedGeometry.applyMatrix(new THREE.Matrix4().makeTranslation(choppedDimensions.width / 2, choppedDimensions.height / 2, choppedDimensions.depth / 2));
+                    choppedGeometry.applyMatrix4(new THREE.Matrix4().makeTranslation(choppedDimensions.width / 2, choppedDimensions.height / 2, choppedDimensions.depth / 2));
                     var choppedMesh = new THREE.Mesh(choppedGeometry, this.material);
                     var choppedPosition = { x: this.position.x, y: this.position.y, z: this.position.z };
                     if (this.position[this.workingPlane] < this.targetBlock.position[this.workingPlane]) {
@@ -314,47 +332,47 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
             };
             return Block;
         }());
+var Game = /** @class */ (function () {
+    function Game() {
+        var _this = this;
+        this.STATES = { 'LOADING': 'loading', 'PLAYING': 'playing', 'READY': 'ready', 'ENDED': 'ended', 'RESETTING': 'resetting' };
+        this.blocks = [];
+        this.state = this.STATES.LOADING;
+        this.stage = new Stage();
+        this.mainContainer = document.getElementById('container');
+        this.scoreContainer = document.getElementById('score');
+        this.instructions = document.getElementById('instructions');
+        this.scoreContainer.innerHTML = '0';
+        this.newBlocks = new THREE.Group();
+        this.placedBlocks = new THREE.Group();
+        this.choppedBlocks = new THREE.Group();
+        this.stage.add(this.newBlocks);
+        this.stage.add(this.placedBlocks);
+        this.stage.add(this.choppedBlocks);
 
-        var Game = /** @class */ (function () {
-            function Game() {
-                var _this = this;
-                this.STATES = { 'LOADING': 'loading', 'PLAYING': 'playing', 'READY': 'ready', 'ENDED': 'ended', 'RESETTING': 'resetting' };
-                this.blocks = [];
-                this.state = this.STATES.LOADING;
-                this.stage = new Stage();
-                this.mainContainer = document.getElementById('container');
-                this.scoreContainer = document.getElementById('score');
-                this.instructions = document.getElementById('instructions');
-                this.scoreContainer.innerHTML = '0';
-                this.newBlocks = new THREE.Group();
-                this.placedBlocks = new THREE.Group();
-                this.choppedBlocks = new THREE.Group();
-                this.stage.add(this.newBlocks);
-                this.stage.add(this.placedBlocks);
-                this.stage.add(this.choppedBlocks);
-                // Create base block (stopped) and store its mesh reference
-                var baseBlock = new Block(null);
-                this.baseBlockMesh = baseBlock.mesh;
-                this.placedBlocks.add(this.baseBlockMesh);
-                this.blocks.push(baseBlock);
-                // Create first moving block
-                this.addBlock();
-                this.tick();
-                this.updateState(this.STATES.READY);
-                
-                document.addEventListener('keydown', function (e) { if (e.keyCode == 32) _this.onAction(); });
-                document.addEventListener('click', function (e) { 
-                    if(!e.target.closest('.ctrl-btns') && !e.target.closest('.topbar') && !e.target.closest('#screen-difficulty')) {
-                        _this.onAction(); 
-                    }
-                });
-                document.addEventListener('touchstart', function (e) { 
-                    if(!e.target.closest('.ctrl-btns') && !e.target.closest('.topbar') && !e.target.closest('#screen-difficulty')) {
-                        e.preventDefault(); 
-                        _this.onAction();
-                    }
-                }, {passive: false});
+        var baseBlock = new Block(null);
+        this.baseBlockMesh = baseBlock.mesh;
+        this.placedBlocks.add(this.baseBlockMesh);
+        this.blocks.push(baseBlock);
+
+        this.addBlock();
+        this.tick();
+
+        this.updateState(this.STATES.READY);
+
+        document.addEventListener('keydown', function (e) { if (e.keyCode == 32) _this.onAction(); });
+        document.addEventListener('click', function (e) { 
+            if(!e.target.closest('.ctrl-btns') && !e.target.closest('.topbar') && !e.target.closest('#screen-difficulty')) {
+                _this.onAction(); 
             }
+        });
+        document.addEventListener('touchstart', function (e) { 
+            if(!e.target.closest('.ctrl-btns') && !e.target.closest('.topbar') && !e.target.closest('#screen-difficulty') && !e.target.closest('.game-overlay')) {
+                e.preventDefault(); 
+                _this.onAction();
+            }
+        }, {passive: false});
+    }
             Game.prototype.updateState = function (newState) {
                 for (var key in this.STATES) this.mainContainer.classList.remove(this.STATES[key]);
                 this.mainContainer.classList.add(newState);
@@ -406,14 +424,20 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
                 this.addBlock();
                 setTimeout(function () { _this.startGame(); }, cameraMoveSpeed * 1000);
             };
-            Game.prototype.placeBlock = function () {
-                var _this = this;
-                var currentBlock = this.blocks[this.blocks.length - 1];
-                var newBlocks = currentBlock.place();
-                this.newBlocks.remove(currentBlock.mesh);
-                if (newBlocks.placed) this.placedBlocks.add(newBlocks.placed);
-                if (newBlocks.chopped) {
-                    this.choppedBlocks.add(newBlocks.chopped);
+      Game.prototype.placeBlock = function () {
+            var _this = this;
+            var currentBlock = this.blocks[this.blocks.length - 1];
+            var newBlocks = currentBlock.place();
+
+            this.newBlocks.remove(currentBlock.mesh);
+
+            if (newBlocks.placed) {
+                this.placedBlocks.add(newBlocks.placed);
+                if (collector) collector.record('place', null);   // SUCCESS
+            }
+            if (newBlocks.chopped) {
+                this.choppedBlocks.add(newBlocks.chopped);
+                if (collector) collector.record('miss', null);    // ERROR
                     var positionParams = { y: '-=30', ease: Power1.easeIn, onComplete: function () { return _this.choppedBlocks.remove(newBlocks.chopped); } };
                     var rotateRandomness = 10;
                     var rotationParams = { delay: 0.05, x: newBlocks.plane == 'z' ? ((Math.random() * rotateRandomness) - (rotateRandomness / 2)) : 0.1, z: newBlocks.plane == 'x' ? ((Math.random() * rotateRandomness) - (rotateRandomness / 2)) : 0.1, y: Math.random() * 0.1 };
@@ -428,47 +452,53 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
                 this.addBlock();
             };
             Game.prototype.addBlock = function () {
-                var lastBlock = this.blocks[this.blocks.length - 1];
-                if (lastBlock && lastBlock.state == lastBlock.STATES.MISSED) {
-                    return this.endGame();
-                }
-                
-                let blockCount = this.blocks.length - 1; // exclude base block
-                this.scoreContainer.innerHTML = String(blockCount);
-                
-                // Update HUD
-                let multiplier = selectedDifficulty === 'hard' ? 40 : (selectedDifficulty === 'medium' ? 20 : 10);
-                let finalScore = blockCount * multiplier;
-                const blocksEl = document.getElementById('hud-blocks');
-                if(blocksEl) blocksEl.innerText = blockCount;
-                const scoreEl = document.getElementById('tb-score');
-                if(scoreEl) scoreEl.innerText = finalScore;
+        var lastBlock = this.blocks[this.blocks.length - 1];
+        if (lastBlock && lastBlock.state == lastBlock.STATES.MISSED) {
+            return this.endGame();
+        }
 
-                var newKidOnTheBlock = new Block(lastBlock);
-                this.newBlocks.add(newKidOnTheBlock.mesh);
-                this.blocks.push(newKidOnTheBlock);
-                this.stage.setCamera(this.blocks.length * 2);
-                if (this.blocks.length >= 5) this.instructions.classList.add('hide');
-                
-                collector.record('move_count', blockCount);
-            };
-            Game.prototype.endGame = function () {
-                this.updateState(this.STATES.ENDED);
-                stopTimer();
-                
-                let blockCount = this.blocks.length - 2; // -2 because the last one missed and base block excluded
-                if(blockCount < 0) blockCount = 0;
-                
-                let multiplier = selectedDifficulty === 'hard' ? 40 : (selectedDifficulty === 'medium' ? 20 : 10);
-                let finalScore = blockCount * multiplier;
-                let completionTime = Math.floor((Date.now() - gameStartTime) / 1000);
-                
-                document.getElementById('final-score-msg').innerHTML = `Vous avez posé ${blockCount} bloc${blockCount>1?'s':''} !<br>Score : ${finalScore}`;
-                document.getElementById('final-time-msg').innerText = `Temps : ${completionTime}s`;
-                document.getElementById('game-overlay').classList.add('show');
-                
-                submitScore(finalScore, completionTime, blockCount);
-            };
+        let blockCount = this.blocks.length - 1;
+        this.scoreContainer.innerHTML = String(blockCount);
+
+        let multiplier = selectedDifficulty === 'hard' ? 40 : (selectedDifficulty === 'medium' ? 20 : 10);
+        let finalScore = blockCount * multiplier;
+
+        const blocksEl = document.getElementById('hud-blocks');
+        if(blocksEl) blocksEl.innerText = blockCount;
+        const scoreEl = document.getElementById('tb-score');
+        if(scoreEl) scoreEl.innerText = finalScore;
+
+        if (collector) collector.record('move', blockCount);
+
+        var newKidOnTheBlock = new Block(lastBlock);
+        this.newBlocks.add(newKidOnTheBlock.mesh);
+        this.blocks.push(newKidOnTheBlock);
+        this.stage.setCamera(this.blocks.length * 2);
+        if (this.blocks.length >= 5) this.instructions.classList.add('hide');
+    };
+
+    Game.prototype.endGame = function () {
+            this.updateState(this.STATES.ENDED);
+            stopTimer();
+
+            let blockCount = this.blocks.length - 2;
+            if (blockCount < 0) blockCount = 0;
+
+            let multiplier = selectedDifficulty === 'hard' ? 40 : (selectedDifficulty === 'medium' ? 20 : 10);
+            let finalScore = blockCount * multiplier;
+            let completionTime = Math.floor((Date.now() - gameStartTime) / 1000);
+
+            document.getElementById('final-score-msg').innerHTML = `Vous avez posé ${blockCount} bloc${blockCount>1?'s':''} !<br>Score : ${finalScore}`;
+            document.getElementById('final-time-msg').innerText = `Temps : ${completionTime}s`;
+            document.getElementById('game-overlay').classList.add('show');
+
+            if (collector) {
+                collector.record('game_over', finalScore);
+                collector.flush();
+            }
+
+            submitScore(finalScore, completionTime);
+        };
             Game.prototype.tick = function () {
                 var _this = this;
                 this.blocks[this.blocks.length - 1].tick();
