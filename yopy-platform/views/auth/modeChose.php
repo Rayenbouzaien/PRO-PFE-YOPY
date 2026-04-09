@@ -188,7 +188,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action'])) {
         if ($row && $row['pin_hash'] && password_verify($pin, $row['pin_hash'])) {
             $_SESSION['chosen_mode'] = 'parent';
             echo json_encode(['success' => true,
-                              'redirect' => '../parent/dashboard/index.php']);
+                              'redirect' => '../parent/dashboard/unicef_indexation/njareb/index.php']);
         } else {
             // If no PIN is set yet, any 4-digit code fails gracefully
             echo json_encode(['success' => false, 'message' => 'Incorrect PIN']);
@@ -1297,12 +1297,13 @@ const themeDotsMap = {
 };
 // Fallback rotation for newly added children (before DB returns emoji)
 const fallbackConfigs = [
+    { emoji: "🐼", theme: "theme-amber" },
+  { emoji: "🐨", theme: "theme-mint"  },
+  { emoji: "🐙", theme: "theme-sky"   },
   { emoji: "🦊", theme: "theme-rose"  },
   { emoji: "🐸", theme: "theme-teal"  },
   { emoji: "🦄", theme: "theme-blue"  },
-  { emoji: "🐼", theme: "theme-amber" },
-  { emoji: "🐨", theme: "theme-mint"  },
-  { emoji: "🐙", theme: "theme-sky"   },
+
 ];
 
 let currentPin    = "";
