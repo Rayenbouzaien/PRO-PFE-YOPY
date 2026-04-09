@@ -1,0 +1,988 @@
+
+
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="description" content="Sentiment Hub — Track your children's emotional wellbeing with real-time analytics and AI-powered insights."/>
+  <title>Sentiment Hub | Children's Emotional Dashboard</title>
+
+  <!-- Bootstrap 5 -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet"/>
+  <!-- Chart.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <!-- Three.js -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- App CSS -->
+  <link rel="stylesheet" href="style.css"/>
+  <link rel="stylesheet" href="guide.css"/>
+</head>
+<body>
+
+<!-- THREE.JS CANVAS -->
+<canvas id="bg-three" aria-hidden="true"></canvas>
+
+<!-- ═══════════════════════════════════════════════════════════ CONFIRM DIALOG -->
+<div class="confirm-overlay" id="confirmOverlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="confirm-box">
+    <div class="confirm-icon">⚠️</div>
+    <div class="confirm-title" id="confirmTitle">Are you sure?</div>
+    <div class="confirm-desc" id="confirmDesc">This action cannot be undone.</div>
+    <div class="confirm-actions">
+      <button class="btn btn-ghost" id="confirmCancel">Cancel</button>
+      <button class="btn btn-danger" id="confirmOk">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ LIBRARY MODAL -->
+<div class="modal-overlay" id="libraryModal" role="dialog" aria-modal="true" aria-labelledby="libraryModalTitle">
+  <div class="modal-box" style="max-width:780px">
+    <div class="modal-header">
+      <h2 id="libraryModalTitle">📚 News Library</h2>
+      <button class="icon-btn" id="closeLibraryModal" aria-label="Close library">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+    <div class="modal-body" id="libraryModalBody"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ EDIT CHILD MODAL -->
+<div class="modal-overlay" id="editChildModal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>Edit Child Profile</h2>
+      <button class="icon-btn" id="closeEditModal" aria-label="Close"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editChildId"/>
+      <div class="form-group">
+        <label class="form-label" for="editChildName">Full Name</label>
+        <input class="form-input" id="editChildName" type="text" placeholder="Child's name"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="editChildBirthdate">Birth Date</label>
+        <input class="form-input" id="editChildBirthdate" type="date"/>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="editChildMood">Current Mood</label>
+        <select class="form-input" id="editChildMood">
+          <option>Energetic</option><option>Calm</option><option>Withdrawn</option><option>Happy</option><option>Focused</option>
+        </select>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="document.getElementById('editChildModal').classList.remove('active')">Cancel</button>
+      <button class="btn btn-primary" id="saveEditChild">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ ARTICLE MODAL -->
+<div class="modal-overlay" id="articleModal" role="dialog" aria-modal="true">
+  <div class="modal-box" style="max-width:640px">
+    <div class="modal-header">
+      <h2 id="articleModalTitle">Article</h2>
+      <button class="icon-btn" id="closeArticleModal" aria-label="Close"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <div class="modal-body" id="articleModalBody"></div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="document.getElementById('articleModal').classList.remove('active')">Close</button>
+      <button class="btn btn-primary" onclick="showToast('Saved to reading list!','success');document.getElementById('articleModal').classList.remove('active')">
+        <span class="material-symbols-outlined" style="font-size:16px">bookmark</span> Save
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ EDIT PROFILE MODAL -->
+<div class="modal-overlay" id="editProfileModal" role="dialog" aria-modal="true">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h2>Edit Profile</h2>
+      <button class="icon-btn" id="closeEditProfile" aria-label="Close"><span class="material-symbols-outlined">close</span></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group"><label class="form-label" for="editName">Full Name</label><input class="form-input" id="editName" type="text"/></div>
+      <div class="form-group"><label class="form-label" for="editEmail">Email</label><input class="form-input" id="editEmail" type="email"/></div>
+      <div class="form-group"><label class="form-label" for="editPhone">Phone</label><input class="form-input" id="editPhone" type="tel"/></div>
+      <div class="form-group"><label class="form-label" for="editLocation">Location</label><input class="form-input" id="editLocation" type="text"/></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="document.getElementById('editProfileModal').classList.remove('active')">Cancel</button>
+      <button class="btn btn-primary" id="saveEditProfile">Save Profile</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════ LAYOUT WRAPPER -->
+<div class="app-layout" id="appLayout">
+
+  <!-- ─── SIDEBAR (desktop) / OFFCANVAS (mobile) ─── -->
+  <!-- Mobile Offcanvas Backdrop -->
+  <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeSidebar()"></div>
+
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <!-- Mobile close button -->
+    <button class="sidebar-close-btn d-md-none" id="sidebarCloseBtn" onclick="closeSidebar()" aria-label="Close menu">
+      <span class="material-symbols-outlined">close</span>
+    </button>
+
+    <div class="sidebar-top">
+      <div class="sidebar-logo" id="sidebarLogo" tabindex="0" aria-label="Sentiment Hub">🧠</div>
+      <span class="sidebar-brand">Sentiment Hub</span>
+    </div>
+
+    <nav class="sidebar-nav" aria-label="Primary navigation">
+      <button class="nav-item active" data-page="dashboard" aria-label="Dashboard">
+        <span class="material-symbols-outlined mat">grid_view</span>
+        <span class="nav-label">Dashboard</span>
+      </button>
+      <button class="nav-item" data-page="moodmap" aria-label="Mood Map">
+        <span class="material-symbols-outlined mat">explore</span>
+        <span class="nav-label">Mood Map</span>
+      </button>
+      <button class="nav-item" data-page="insights" aria-label="Deep Insights">
+        <span class="material-symbols-outlined mat">psychology</span>
+        <span class="nav-label">Deep Insights</span>
+      </button>
+
+      <div class="nav-section">Children</div>
+      <button class="nav-item" data-page="manage-children" aria-label="Manage Children">
+        <span class="material-symbols-outlined mat">groups</span>
+        <span class="nav-label">Manage Children</span>
+      </button>
+      <button class="nav-item" data-page="add-child" aria-label="Add Child">
+        <span class="material-symbols-outlined mat">person_add</span>
+        <span class="nav-label">Add Child</span>
+      </button>
+
+      <div class="nav-section">Resources</div>
+      <button class="nav-item" data-page="news" aria-label="News and Insights">
+        <span class="material-symbols-outlined mat">newspaper</span>
+        <span class="nav-label">News &amp; Insights</span>
+      </button>
+      <button class="nav-item" data-page="reports" aria-label="PDF Reports">
+        <span class="material-symbols-outlined mat">picture_as_pdf</span>
+        <span class="nav-label">PDF Reports</span>
+      </button>
+      <button class="nav-item" data-page="notifications" aria-label="Notifications">
+        <span class="material-symbols-outlined mat">notifications</span>
+        <span class="nav-label">Notifications</span>
+        <span class="nav-badge" id="navNotifBadge">3</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <button class="nav-item" data-page="profile" aria-label="Profile">
+        <span class="material-symbols-outlined mat">person</span>
+        <span class="nav-label">Profile</span>
+      </button>
+      <button class="nav-item" data-page="settings" aria-label="Settings">
+        <span class="material-symbols-outlined mat">settings</span>
+        <span class="nav-label">Settings</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ─── MAIN CONTENT ─── -->
+  <div class="main-content" id="main">
+
+    <!-- TOPBAR -->
+    <header class="topbar" role="banner">
+      <button class="icon-btn" id="sidebarToggle" aria-label="Toggle navigation menu">
+        <span class="material-symbols-outlined">menu</span>
+      </button>
+      <h1 class="topbar-title" id="pageTitle">Dashboard</h1>
+
+      <div class="topbar-actions">
+        <button class="icon-btn" id="themeToggleBtn" aria-label="Toggle theme">
+          <span class="material-symbols-outlined" id="themeIcon">light_mode</span>
+        </button>
+        <button class="icon-btn position-relative" id="notifTopBtn" aria-label="Notifications">
+          <span class="material-symbols-outlined">notifications</span>
+          <div class="notif-dot" id="notifDot"></div>
+        </button>
+        <div class="avatar-topbar" id="profileTopBtn" role="button" tabindex="0" aria-label="Go to profile">
+          <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuAlr97Z5omvQhc2RW7kBaDTZKNfEQHJuNntt8xo5WPzAgGPj9EQWW7GnNqDVFkQtIW6zIFqNStbRN2R2nISVI2rcpCncH10WWasCgHm7nHJIJbqjgIzmZjPpAwXF9bqORn_do7Fkevp9Wb3cq2FJUcYcu9D4NAYVDXxMgD40XzszF0hNsqLFFXTlMvw0reRDJx2NGjIhOie2SnlG7PFW6zMPHsywm4VPdzO8csmFLfWV9tvTsfMkg6c2G3EwdG0aerMltgXCePVBEQ"
+            alt="Profile photo" width="36" height="36"/>
+        </div>
+      </div>
+    </header>
+
+    <!-- ─── PAGES ─── -->
+    <main id="pageContainer" role="main">
+
+      <!-- ══ DASHBOARD ══ -->
+      <article class="page active" id="dashboardPage">
+        <div class="page-inner">
+
+          <!-- Stats Row -->
+          <div class="row g-3 mb-4" role="list" aria-label="Key metrics">
+            <div class="col-6 col-xl-3" role="listitem">
+              <div class="stat-card">
+                <div class="stat-icon" style="background:rgba(105,218,255,0.12);color:var(--cyan)">
+                  <span class="material-symbols-outlined">sentiment_very_satisfied</span>
+                </div>
+                <div class="stat-value gradient-text">84</div>
+                <div class="stat-label">Balance Score</div>
+                <div class="stat-trend up">↑ +12% vs last week</div>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3" role="listitem">
+              <div class="stat-card">
+                <div class="stat-icon" style="background:rgba(166,140,255,0.12);color:var(--violet)">
+                  <span class="material-symbols-outlined">child_care</span>
+                </div>
+                <div class="stat-value" style="color:var(--violet)" id="statChildren">3</div>
+                <div class="stat-label">Active Profiles</div>
+                <div class="stat-trend" style="color:var(--muted)">All monitored</div>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3" role="listitem">
+              <div class="stat-card">
+                <div class="stat-icon" style="background:rgba(255,209,102,0.12);color:var(--gold)">
+                  <span class="material-symbols-outlined">trending_up</span>
+                </div>
+                <div class="stat-value" style="color:var(--gold)">+12%</div>
+                <div class="stat-label">Weekly Growth</div>
+                <div class="stat-trend up">↑ Best month yet</div>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3" role="listitem">
+              <div class="stat-card">
+                <div class="stat-icon" style="background:rgba(78,205,196,0.12);color:var(--mint)">
+                  <span class="material-symbols-outlined">notifications_active</span>
+                </div>
+                <div class="stat-value" style="color:var(--mint)" id="statNotifs">3</div>
+                <div class="stat-label">New Alerts</div>
+                <div class="stat-trend" style="color:var(--coral)">1 critical</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Hero Grid -->
+          <div class="row g-3 mb-4">
+            <!-- Score Ring -->
+            <div class="col-12 col-lg-4">
+              <div class="card h-100 d-flex flex-column align-items-center justify-content-center p-4">
+                <div class="score-wrap">
+                  <div class="score-ring animate-float">
+                    <svg viewBox="0 0 200 200" role="img" aria-label="Score ring 84/100">
+                      <defs>
+                        <linearGradient id="scoreGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stop-color="#69DAFF"/>
+                          <stop offset="100%" stop-color="#A68CFF"/>
+                        </linearGradient>
+                      </defs>
+                      <circle cx="100" cy="100" r="86" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="10"/>
+                      <circle class="score-progress" cx="100" cy="100" r="86" fill="none"
+                        stroke="url(#scoreGrad)" stroke-width="10" stroke-linecap="round"
+                        stroke-dasharray="540" stroke-dashoffset="86"
+                        style="filter:drop-shadow(0 0 10px rgba(105,218,255,0.5))"/>
+                    </svg>
+                    <div class="score-center">
+                      <div class="score-num">84</div>
+                      <div class="score-lbl">Balance Score</div>
+                      <span class="chip chip-cyan mt-2" style="font-size:10px">↑ +12% this week</span>
+                    </div>
+                  </div>
+                  <p class="label text-center mt-3">Weekly Emotional Balance</p>
+                </div>
+              </div>
+            </div>
+            <!-- Emotion Characters -->
+            <div class="col-12 col-lg-8">
+              <div class="card p-4 h-100">
+                <span class="label">Emotional Summary</span>
+                <h2 class="gradient-text" style="font-family:var(--fh);font-size:clamp(18px,3vw,22px);font-weight:800;margin:6px 0 3px">Your Child's Emotional World</h2>
+                <p style="font-size:12px;color:var(--muted);margin-bottom:18px">Emotional states through friendly companions</p>
+                <div class="row g-2">
+                  <div class="col-6 col-sm-3">
+                    <div class="char-card" style="border-color:rgba(255,209,102,0.3)">
+                      <span class="char-emoji">✨</span>
+                      <div class="char-name" style="color:var(--gold)">Happy</div>
+                      <div class="char-trait">Full of Sunshine</div>
+                      <div class="char-pct" style="color:var(--gold)">92%</div>
+                      <div class="prog-track mt-2"><div class="prog-fill" style="width:92%;background:var(--gold)"></div></div>
+                    </div>
+                  </div>
+                  <div class="col-6 col-sm-3">
+                    <div class="char-card" style="border-color:rgba(255,107,107,0.3)">
+                      <span class="char-emoji">🔥</span>
+                      <div class="char-name" style="color:var(--coral)">Angry</div>
+                      <div class="char-trait">Fierce &amp; Fearless</div>
+                      <div class="char-pct" style="color:var(--coral)">78%</div>
+                      <div class="prog-track mt-2"><div class="prog-fill" style="width:78%;background:var(--coral)"></div></div>
+                    </div>
+                  </div>
+                  <div class="col-6 col-sm-3">
+                    <div class="char-card" style="border-color:rgba(105,218,255,0.3)">
+                      <span class="char-emoji">🌀</span>
+                      <div class="char-name" style="color:var(--cyan)">Stressed</div>
+                      <div class="char-trait">Alert &amp; Thoughtful</div>
+                      <div class="char-pct" style="color:var(--cyan)">65%</div>
+                      <div class="prog-track mt-2"><div class="prog-fill" style="width:65%;background:var(--cyan)"></div></div>
+                    </div>
+                  </div>
+                  <div class="col-6 col-sm-3">
+                    <div class="char-card" style="border-color:rgba(166,140,255,0.3)">
+                      <span class="char-emoji">💜</span>
+                      <div class="char-name" style="color:var(--violet)">Sad</div>
+                      <div class="char-trait">Brave at Heart</div>
+                      <div class="char-pct" style="color:var(--violet)">14%</div>
+                      <div class="prog-track mt-2"><div class="prog-fill" style="width:14%;background:var(--violet)"></div></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pulse Chart -->
+          <div class="pulse-section mb-4">
+            <div class="pulse-hdr">
+              <div>
+                <span class="label">Emotional Pulse</span>
+                <h3 style="font-family:var(--fh);font-size:18px;font-weight:700;margin-top:3px">Continuous Sentiment Tracking</h3>
+                <p style="font-size:12px;color:var(--muted);margin-top:1px">Active sessions <span id="timeRangeLabel">today</span></p>
+              </div>
+              <div class="period-btns" role="group" aria-label="Time period">
+                <button class="period-btn active" id="btnDay">Day</button>
+                <button class="period-btn" id="btnWeek">Week</button>
+                <button class="period-btn" id="btnMonth">Month</button>
+              </div>
+            </div>
+            <div style="height:180px;position:relative">
+              <canvas id="pulseChart" aria-label="Wellness trend" role="img"></canvas>
+            </div>
+            <div class="time-label-row" id="timeLabelRow">
+              <span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>00:00</span>
+            </div>
+          </div>
+
+          <!-- News Preview -->
+          <div class="section-hdr">
+            <div>
+              <h3>News &amp; Insights</h3>
+              <p>Curated for your family profile</p>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="viewLibraryBtn">View Library →</button>
+          </div>
+          <div class="dash-news-row" id="dashNewsRow" aria-label="News cards"></div>
+
+        </div>
+      </article>
+
+      <!-- ══ MOOD MAP ══ -->
+      <article class="page" id="moodmapPage">
+        <div class="page-inner">
+          <div class="page-hdr">
+            <button class="back-btn" onclick="showPage('dashboard')"><span class="material-symbols-outlined">arrow_back</span></button>
+            <div class="page-hdr-info">
+              <span class="label">Weekly Overview</span>
+              <h2 class="page-hdr-title gradient-text">Mood Map</h2>
+            </div>
+          </div>
+          <div class="week-grid mb-4" id="weekMapGrid" role="list"></div>
+          <div class="detail-panel mb-4" id="dayDetailPanel"></div>
+          <div class="card p-4">
+            <div class="section-hdr mb-3">
+              <div>
+                <h3>Weekly Emotion Trends</h3>
+                <p>Joy, Calm &amp; Frustration across the week</p>
+              </div>
+              <div class="d-flex gap-3 flex-wrap">
+                <span class="d-flex align-items-center gap-1" style="font-size:12px"><span style="width:10px;height:10px;border-radius:50%;background:var(--gold);display:inline-block"></span>Joy</span>
+                <span class="d-flex align-items-center gap-1" style="font-size:12px"><span style="width:10px;height:10px;border-radius:50%;background:var(--cyan);display:inline-block"></span>Calm</span>
+                <span class="d-flex align-items-center gap-1" style="font-size:12px"><span style="width:10px;height:10px;border-radius:50%;background:var(--coral);display:inline-block"></span>Frustration</span>
+              </div>
+            </div>
+            <div style="height:180px;position:relative">
+              <canvas id="weeklyChart" role="img" aria-label="Weekly emotion trends"></canvas>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ══ DEEP INSIGHTS ══ -->
+      <article class="page" id="insightsPage">
+        <div class="page-inner">
+          <div class="page-hdr">
+            <button class="back-btn" onclick="showPage('dashboard')"><span class="material-symbols-outlined">arrow_back</span></button>
+            <div class="page-hdr-info">
+              <span class="label">AI-Powered Analysis</span>
+              <h2 class="page-hdr-title gradient-text">Deep Insights</h2>
+            </div>
+          </div>
+
+          <div class="ai-card mb-4">
+            <div class="ai-badge"><span class="ai-dot"></span> AI Analysis Active</div>
+            <h2 style="font-family:var(--fh);font-size:clamp(16px,3vw,20px);font-weight:800;margin-bottom:10px">✨ This Week's Emotional Story</h2>
+            <p style="font-size:14px;color:var(--muted);line-height:1.75;max-width:680px">
+              Based on this week's data across all 3 children, <strong style="color:var(--cyan)">Leo</strong> is experiencing a curiosity surge.
+              <strong style="color:var(--violet)">Sophia</strong> shows strong social engagement but anxiety spikes on Wednesday afternoons.
+              <strong style="color:var(--gold)">Ava</strong> is gradually improving — her joy score rose <strong>18%</strong> this week.
+            </p>
+            <div class="d-flex gap-2 mt-3 flex-wrap">
+              <span class="chip chip-cyan">📈 Joy ↑ 12%</span>
+              <span class="chip chip-violet">🧘 Calm stable</span>
+              <span class="chip chip-coral">⚠️ Wed anxiety spike</span>
+              <span class="chip chip-gold">🌟 Ava improving</span>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-4" aria-label="Key trend metrics">
+            <div class="col-6 col-lg-3">
+              <div class="trend-card">
+                <div class="trend-icon">😊</div>
+                <div class="trend-val gradient-text" data-target="88">0</div>
+                <div class="trend-lbl">Wellness Score</div>
+                <div class="trend-diff up">↑ +6 pts this week</div>
+              </div>
+            </div>
+            <div class="col-6 col-lg-3">
+              <div class="trend-card">
+                <div class="trend-icon">🎯</div>
+                <div class="trend-val" style="color:var(--violet)" data-target="74">0</div>
+                <div class="trend-lbl">Focus Index</div>
+                <div class="trend-diff up">↑ +9 pts</div>
+              </div>
+            </div>
+            <div class="col-6 col-lg-3">
+              <div class="trend-card">
+                <div class="trend-icon">😰</div>
+                <div class="trend-val" style="color:var(--coral)" data-target="23">0</div>
+                <div class="trend-lbl">Stress Level</div>
+                <div class="trend-diff up">↓ −5 pts (improved)</div>
+              </div>
+            </div>
+            <div class="col-6 col-lg-3">
+              <div class="trend-card">
+                <div class="trend-icon">🤝</div>
+                <div class="trend-val" style="color:var(--mint)" data-target="91">0</div>
+                <div class="trend-lbl">Social Score</div>
+                <div class="trend-diff up">↑ +14 pts</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="section-hdr mb-3">
+            <div><h3>Insight Stories</h3><p>Personalized narratives from your children's data</p></div>
+          </div>
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-md-4">
+              <div class="story-card" style="--sc:var(--gold)" onclick="showToast('Opening Leo\'s morning pattern report…','info')">
+                <span class="story-icon">🌅</span>
+                <div class="story-cat" style="color:var(--gold)">Morning Patterns</div>
+                <h4 class="story-title">Leo's Best Moments Happen Before 10am</h4>
+                <p class="story-desc">Curiosity and joy peak during morning hours. Consider scheduling learning activities early.</p>
+                <div class="story-cta" style="color:var(--gold)">Explore Strategy <span class="material-symbols-outlined" style="font-size:15px">arrow_forward</span></div>
+              </div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="story-card" style="--sc:var(--coral)" onclick="showToast('Opening Sophia\'s anxiety report…','info')">
+                <span class="story-icon">⚡</span>
+                <div class="story-cat" style="color:var(--coral)">Alert Pattern</div>
+                <h4 class="story-title">Wednesday Afternoons: Sophia's Stress Trigger</h4>
+                <p class="story-desc">Consistent anxiety spikes between 3–5 PM on Wednesdays correlate with homework sessions.</p>
+                <div class="story-cta" style="color:var(--coral)">View Details <span class="material-symbols-outlined" style="font-size:15px">arrow_forward</span></div>
+              </div>
+            </div>
+            <div class="col-12 col-md-4">
+              <div class="story-card" style="--sc:var(--mint)" onclick="showToast('Opening Ava\'s progress report…','info')">
+                <span class="story-icon">🌱</span>
+                <div class="story-cat" style="color:var(--mint)">Growth Story</div>
+                <h4 class="story-title">Ava's Emotional Recovery — 3 Weeks Strong</h4>
+                <p class="story-desc">After a difficult period, Ava's emotional scores have steadily risen for 3 consecutive weeks.</p>
+                <div class="story-cta" style="color:var(--mint)">Celebrate Progress <span class="material-symbols-outlined" style="font-size:15px">arrow_forward</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-12 col-lg-7">
+              <div class="card p-4 h-100">
+                <h3 style="font-family:var(--fh);font-size:16px;font-weight:700;margin-bottom:4px">Growth Trends</h3>
+                <p style="font-size:12px;color:var(--muted);margin-bottom:18px">Emotional maturity vs. Social interaction</p>
+                <div style="height:180px;position:relative">
+                  <canvas id="growthChart" role="img" aria-label="Growth trends"></canvas>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-lg-5">
+              <div class="card p-4 h-100">
+                <h3 style="font-family:var(--fh);font-size:16px;font-weight:700;margin-bottom:18px">Activity Correlation</h3>
+                <div class="d-flex flex-column gap-3">
+                  <div class="d-flex align-items-center gap-2"><span style="font-size:22px">🎮</span><div class="flex-1"><div class="d-flex justify-content-between" style="font-size:12px;margin-bottom:4px"><span>Gaming</span><span style="color:var(--coral)">+12% Stress</span></div><div class="prog-track"><div class="prog-fill" style="width:75%;background:var(--coral)"></div></div></div></div>
+                  <div class="d-flex align-items-center gap-2"><span style="font-size:22px">📚</span><div class="flex-1"><div class="d-flex justify-content-between" style="font-size:12px;margin-bottom:4px"><span>Reading</span><span style="color:var(--cyan)">+24% Focus</span></div><div class="prog-track"><div class="prog-fill" style="width:95%;background:var(--cyan)"></div></div></div></div>
+                  <div class="d-flex align-items-center gap-2"><span style="font-size:22px">🎨</span><div class="flex-1"><div class="d-flex justify-content-between" style="font-size:12px;margin-bottom:4px"><span>Creative Arts</span><span style="color:var(--mint)">+18% Calm</span></div><div class="prog-track"><div class="prog-fill" style="width:50%;background:var(--mint)"></div></div></div></div>
+                  <div class="d-flex align-items-center gap-2"><span style="font-size:22px">🏃</span><div class="flex-1"><div class="d-flex justify-content-between" style="font-size:12px;margin-bottom:4px"><span>Exercise</span><span style="color:var(--gold)">+31% Joy</span></div><div class="prog-track"><div class="prog-fill" style="width:85%;background:var(--gold)"></div></div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ══ MANAGE CHILDREN ══ -->
+      <article class="page" id="manageChildrenPage">
+        <div class="page-inner">
+          <div class="page-hdr">
+            <button class="back-btn" onclick="showPage('dashboard')"><span class="material-symbols-outlined">arrow_back</span></button>
+            <div class="page-hdr-info flex-grow-1">
+              <span class="label">Family Management</span>
+              <h2 class="page-hdr-title">Manage <span class="gradient-text">Children</span></h2>
+            </div>
+            <button class="btn btn-primary" onclick="showPage('add-child')">
+              <span class="material-symbols-outlined" style="font-size:16px">person_add</span> Add Child
+            </button>
+          </div>
+          <div class="children-grid mb-4" id="childrenGrid" aria-live="polite"></div>
+          <div class="activity-log">
+            <h3 style="font-family:var(--fh);font-size:16px;font-weight:700;margin-bottom:14px">Recent Activity</h3>
+            <div id="activityLog"></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ══ ADD CHILD ══ -->
+      <article class="page" id="addChildPage">
+        <div class="page-inner">
+          <div class="page-hdr">
+            <button class="back-btn" onclick="showPage('manage-children')"><span class="material-symbols-outlined">arrow_back</span></button>
+            <div class="page-hdr-info">
+              <span class="label">Family Management</span>
+              <h2 class="page-hdr-title gradient-text">Add Child Profile</h2>
+            </div>
+          </div>
+          <div class="form-wrap">
+            <div class="form-group">
+              <label class="form-label" id="avatarPickerLabel">Choose Avatar</label>
+              <div class="avatar-picker">
+                <div class="avatar-preview" id="avatarPreview" role="img" aria-label="Selected avatar">🧒</div>
+                <div class="avatar-options">
+                  <button type="button" class="avatar-opt sel" data-emoji="🧒" aria-pressed="true">🧒</button>
+                  <button type="button" class="avatar-opt" data-emoji="👧" aria-pressed="false">👧</button>
+                  <button type="button" class="avatar-opt" data-emoji="👦" aria-pressed="false">👦</button>
+                  <button type="button" class="avatar-opt" data-emoji="🧑" aria-pressed="false">🧑</button>
+                  <button type="button" class="avatar-opt" data-emoji="👶" aria-pressed="false">👶</button>
+                  <button type="button" class="avatar-opt" data-emoji="🦸" aria-pressed="false">🦸</button>
+                </div>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="childName">Full Name <span style="color:var(--coral)">*</span></label>
+              <input class="form-input" id="childName" type="text" placeholder="Enter child's full name" required autocomplete="off"/>
+              <div class="form-error" id="nameError">Please enter the child's name.</div>
+            </div>
+            <div class="row g-3">
+              <div class="col-12 col-sm-6">
+                <div class="form-group mb-0">
+                  <label class="form-label" for="childBirthdate">Birth Date <span style="color:var(--coral)">*</span></label>
+                  <input class="form-input" id="childBirthdate" type="date" required/>
+                  <div class="form-error" id="dateError">Please enter the birth date.</div>
+                </div>
+              </div>
+              <div class="col-12 col-sm-6">
+                <div class="form-group mb-0">
+                  <div class="form-label">Gender</div>
+                  <div class="gender-row">
+                    <button type="button" class="gender-btn" data-gender="boy">👦 Boy</button>
+                    <button type="button" class="gender-btn sel" data-gender="girl">👧 Girl</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="form-group mt-3">
+              <div class="form-label">Interests</div>
+              <div class="interest-wrap">
+                <button type="button" class="interest-btn" data-interest="painting">🎨 Painting</button>
+                <button type="button" class="interest-btn sel" data-interest="sports">⚽ Sports</button>
+                <button type="button" class="interest-btn" data-interest="music">🎵 Music</button>
+                <button type="button" class="interest-btn" data-interest="reading">📚 Reading</button>
+                <button type="button" class="interest-btn" data-interest="science">🔬 Science</button>
+                <button type="button" class="interest-btn" data-interest="gaming">🎮 Gaming</button>
+                <button type="button" class="interest-btn" data-interest="cooking">🍳 Cooking</button>
+                <button type="button" class="interest-btn" data-interest="nature">🌿 Nature</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <div class="toggle-row">
+                <div class="toggle-row-info"><h4>Shared Reporting</h4><p>Enable data sharing with teachers</p></div>
+                <label class="toggle" aria-label="Shared reporting toggle">
+                  <input type="checkbox" id="sharingToggle" checked/>
+                  <div class="toggle-track"></div><div class="toggle-thumb"></div>
+                </label>
+              </div>
+              <div class="toggle-row">
+                <div class="toggle-row-info"><h4>Real-time Alerts</h4><p>Notify me of emotional spikes</p></div>
+                <label class="toggle" aria-label="Real-time alerts toggle">
+                  <input type="checkbox" id="alertsToggle" checked/>
+                  <div class="toggle-track"></div><div class="toggle-thumb"></div>
+                </label>
+              </div>
+            </div>
+            <button class="submit-btn" id="addChildSubmit" type="button">✨ Save Child Profile</button>
+          </div>
+        </div>
+      </article>
+
+      <!-- ══ NEWS ══ -->
+      <article class="page" id="newsPage">
+        <div class="page-inner">
+          <div class="page-hdr">
+            <button class="back-btn" onclick="showPage('dashboard')"><span class="material-symbols-outlined">arrow_back</span></button>
+            <div class="page-hdr-info flex-grow-1">
+              <span class="label">Curated Resources</span>
+              <h2 class="page-hdr-title gradient-text">Pulse Insights</h2>
+            </div>
+          </div>
+
+          <div class="search-container mb-4">
+            <input type="text" id="searchInput" placeholder="Search news, topics, UNICEF insights…"/>
+          </div>
+          <div id="resultsContainer"></div>
+
+          <div class="news-hero mb-4">
+            <div class="news-hero-content">
+              <span class="chip chip-coral mb-3">🔥 Daily Deep Dive</span>
+              <h2 style="font-family:var(--fh);font-size:clamp(18px,4vw,24px);font-weight:800;margin-bottom:10px;line-height:1.3">Understanding <span class="gradient-text">Frustration</span> Peaks in Children</h2>
+              <p style="font-size:13px;color:var(--muted);margin-bottom:18px;line-height:1.7">New neurological data suggests late-afternoon emotional spikes correlate with sensory saturation and low blood sugar. A 15-minute outdoor break can reduce frustration by up to 40%.</p>
+              <div class="d-flex gap-3 align-items-center flex-wrap">
+                <button class="btn btn-primary" onclick="openArticleModal(1)">Read Full Analysis →</button>
+                <span style="font-size:12px;color:var(--muted)">5 min read</span>
+              </div>
+            </div>
+            <div class="news-hero-img">
+              <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuD7OWklqTnAc9Y42CKyz71NLS0GVq6HU9CzYmBd90shV_Bhp4Ej_LD45juxm7-HK06HkqFTegKxdefagnOkZO1TcOoVy_EPyV26-Nr7KoPFcbZnbF8_QQJHeF0y6-8AwbsdKLNRUH0DwZhjDiUBxM7kRzXGwLL8Ws4dH47rAbUAIy3qkRcTgRK6pqd-FKsrbYKF6AIA144tyjLFFP1movnEzy0AhQC-6b-41efqi8tZnhFkriVZbPaKtf07jB45MRGoNlFDkAxX3Ds"
+                alt="Child playing outdoors" loading="lazy"/>
+            </div>
+          </div>
+
+          <div class="filter-row mb-3" role="group" aria-label="News category filter">
+            <button class="filter-pill active" data-cat="All">All Insights</button>
+            <button class="filter-pill" data-cat="Psychology">Psychology</button>
+            <button class="filter-pill" data-cat="Health">Health</button>
+            <button class="filter-pill" data-cat="Education">Education</button>
+            <button class="filter-pill" data-cat="Research">Research</button>
+          </div>
+          <div class="news-grid" id="newsGrid" aria-live="polite"></div>
+        </div>
+      </article>
+
+      <!-- ══ REPORTS ══ -->
+      <article class="page" id="reportsPage">
+        <div class="page-inner">
+          <div class="page-hdr">
+            <button class="back-btn" onclick="showPage('dashboard')"><span class="material-symbols-outlined">arrow_back</span></button>
+            <div class="page-hdr-info flex-grow-1">
+              <span class="label">Intelligence Archive</span>
+              <h2 class="page-hdr-title">PDF <span class="gradient-text">Reports</span></h2>
+            </div>
+            <button class="btn btn-primary" id="generateReportBtn">
+              <span class="material-symbols-outlined" style="font-size:16px">add_chart</span>
+              <span class="d-none d-sm-inline">Generate New</span>
+            </button>
+          </div>
+
+          <div class="report-preview mb-4">
+            <div class="report-preview-header">
+              <div>
+                <div class="report-logo">🧠 Sentiment Hub</div>
+                <div style="font-size:12px;color:rgba(26,11,46,0.45);margin-top:3px">Weekly Report — Oct 1–7, 2024</div>
+              </div>
+              <div class="text-end">
+                <div style="font-family:var(--fh);font-size:20px;font-weight:800;color:#1A0B2E">3 Children</div>
+                <div style="font-size:11px;color:rgba(26,11,46,0.45)">All profiles included</div>
+              </div>
+            </div>
+            <div class="report-placeholder">📊 Emotion trend visualization preview</div>
+            <div class="row g-3">
+              <div class="col-6 col-sm-3 text-center"><div class="rms-val">84</div><div class="rms-lbl">Balance Score</div></div>
+              <div class="col-6 col-sm-3 text-center"><div class="rms-val">92%</div><div class="rms-lbl">Joy Index</div></div>
+              <div class="col-6 col-sm-3 text-center"><div class="rms-val">18%</div><div class="rms-lbl">Stress Level</div></div>
+              <div class="col-6 col-sm-3 text-center"><div class="rms-val">+12%</div><div class="rms-lbl">vs Prev. Week</div></div>
+            </div>
+          </div>
+
+          <div class="gen-progress" id="genProgress">
+            <div class="d-flex align-items-center gap-3">
+              <span style="font-size:20px">⚙️</span>
+              <div>
+                <div style="font-size:14px;font-weight:600">Generating Report…</div>
+                <div style="font-size:12px;color:var(--muted)" id="genStatus">Analyzing emotional data…</div>
+              </div>
+            </div>
+            <div class="gen-bar-track mt-2"><div class="gen-bar-fill" id="genBarFill"></div></div>
+          </div>
+
+          <h3 style="font-family:var(--fh);font-size:16px;font-weight:700;margin-bottom:12px">Generated Reports</h3>
+          <div class="report-list" id="reportList" aria-live="polite"></div>
+        </div>
+      </article>
+
+      <!-- ══ NOTIFICATIONS ══ -->
+      <article class="page" id="notificationsPage">
+        <div class="page-inner">
+          <div class="page-hdr">
+            <button class="back-btn" onclick="showPage('dashboard')"><span class="material-symbols-outlined">arrow_back</span></button>
+            <div class="page-hdr-info flex-grow-1">
+              <span class="label">Activity Feed</span>
+              <h2 class="page-hdr-title gradient-text">Notifications</h2>
+            </div>
+            <button class="btn btn-ghost btn-sm" id="markAllReadBtn">Mark all read</button>
+          </div>
+          <div id="notifList" aria-live="polite"></div>
+        </div>
+      </article>
+
+      <!-- ══ PROFILE ══ -->
+      <article class="page" id="profilePage">
+        <div class="page-inner">
+          <div class="page-hdr">
+            <button class="back-btn" onclick="showPage('dashboard')"><span class="material-symbols-outlined">arrow_back</span></button>
+            <div class="page-hdr-info">
+              <span class="label">Account</span>
+              <h2 class="page-hdr-title">Parent Profile</h2>
+            </div>
+          </div>
+
+          <div class="profile-hero mb-4">
+            <div class="profile-avatar">
+              <img src="" alt="Profile photo" id="profileAvatar" width="90" height="90"/>
+              <div class="profile-verified">✓</div>
+            </div>
+            <div class="profile-info">
+              <span class="chip chip-cyan mb-2">Premium Plan</span>
+              <div class="profile-name" id="profileName">Alex Mercer</div>
+              <div class="profile-role">Managing Director of Analytics · Member since <span id="profileMemberSince">2023</span></div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px" id="profileEmail">alex.mercer@prism.io</div>
+              <div class="profile-stat-row" aria-label="Profile statistics">
+                <div class="psi"><div class="psi-val" id="profileChildCount">3</div><div class="psi-lbl">Children</div></div>
+                <div class="psi"><div class="psi-val">247</div><div class="psi-lbl">Reports</div></div>
+                <div class="psi"><div class="psi-val">84%</div><div class="psi-lbl">Avg Score</div></div>
+              </div>
+            </div>
+            <button class="btn btn-primary flex-shrink-0 align-self-start" id="editProfileBtn" style="white-space:nowrap">
+              <span class="material-symbols-outlined" style="font-size:16px">edit</span> Edit Profile
+            </button>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-12 col-lg-7">
+              <h3 style="font-family:var(--fh);font-size:16px;font-weight:700;margin-bottom:12px">Account Information</h3>
+              <div class="editable-field" onclick="document.getElementById('editProfileBtn').click()">
+                <div><div class="editable-lbl">Full Name</div><div class="editable-val" id="profileName2">Alex Mercer</div></div>
+                <span class="material-symbols-outlined edit-icon">edit</span>
+              </div>
+              <div class="editable-field" onclick="document.getElementById('editProfileBtn').click()">
+                <div><div class="editable-lbl">Email</div><div class="editable-val" id="profileEmail2">alex.mercer@prism.io</div></div>
+                <span class="material-symbols-outlined edit-icon">edit</span>
+              </div>
+              <div class="editable-field" onclick="document.getElementById('editProfileBtn').click()">
+                <div><div class="editable-lbl">Phone</div><div class="editable-val" id="profilePhone">+1 (555) 987-6543</div></div>
+                <span class="material-symbols-outlined edit-icon">edit</span>
+              </div>
+              <div class="editable-field" onclick="document.getElementById('editProfileBtn').click()">
+                <div><div class="editable-lbl">Location</div><div class="editable-val" id="profileLocation">San Francisco, CA</div></div>
+                <span class="material-symbols-outlined edit-icon">edit</span>
+              </div>
+              <h3 style="font-family:var(--fh);font-size:16px;font-weight:700;margin:18px 0 10px">Subscription</h3>
+              <div class="card p-3">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <div style="font-size:14px;font-weight:700" id="profilePlan">Family Intelligence Plus</div>
+                    <div style="font-size:12px;color:var(--muted);margin-top:2px">Next billing: Oct 12, 2024 — $14.99/mo</div>
+                  </div>
+                  <button class="btn btn-ghost btn-sm" onclick="showToast('Opening billing portal…','info')">Manage</button>
+                </div>
+              </div>
+              <button class="btn btn-danger w-100 mt-3 sign-out-btn">
+                <span class="material-symbols-outlined" style="font-size:16px">logout</span> Sign Out
+              </button>
+            </div>
+            <div class="col-12 col-lg-5">
+              <h3 style="font-family:var(--fh);font-size:16px;font-weight:700;margin-bottom:12px">Family Profiles</h3>
+              <div id="profileKidsList"></div>
+              <button class="btn btn-ghost w-100 mt-2" onclick="showPage('add-child')">
+                <span class="material-symbols-outlined" style="font-size:16px">person_add</span> Add Child Profile
+              </button>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- ══ SETTINGS ══ -->
+      <article class="page" id="settingsPage">
+        <div class="page-inner">
+          <div class="page-hdr">
+            <button class="back-btn" onclick="showPage('dashboard')"><span class="material-symbols-outlined">arrow_back</span></button>
+            <div class="page-hdr-info">
+              <span class="label">Preferences</span>
+              <h2 class="page-hdr-title">Settings</h2>
+            </div>
+          </div>
+
+          <div class="settings-section mb-3">
+            <h3 class="settings-title">
+              <div class="settings-icon" style="background:rgba(105,218,255,0.1)"><span class="material-symbols-outlined" style="color:var(--cyan)">security</span></div>
+              Account &amp; Security
+            </h3>
+            <div class="setting-row">
+              <div class="setting-info"><h4>Email Address</h4><p>alex.mercer@prism.io</p></div>
+              <button class="btn btn-ghost btn-sm" onclick="showToast('Opening email change…','info')">Change</button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><h4>Password</h4><p>Last changed 3 months ago</p></div>
+              <button class="btn btn-ghost btn-sm" id="changePasswordBtn">Update</button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><h4>Two-Factor Authentication</h4><p>Add an extra layer of security</p></div>
+              <label class="toggle"><input type="checkbox" id="setting2FA" checked/><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><h4>Login Notifications</h4><p>Alert on new device logins</p></div>
+              <label class="toggle"><input type="checkbox" id="settingLoginN" checked/><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+          </div>
+
+          <div class="settings-section mb-3">
+            <h3 class="settings-title">
+              <div class="settings-icon" style="background:rgba(166,140,255,0.1)"><span class="material-symbols-outlined" style="color:var(--violet)">palette</span></div>
+              Visual Style
+            </h3>
+            <div class="theme-btns">
+              <button class="theme-btn" id="lightModeBtn"><span class="material-symbols-outlined">light_mode</span> Light Mode</button>
+              <button class="theme-btn active" id="darkModeBtn"><span class="material-symbols-outlined" style="color:var(--cyan)">dark_mode</span> Dark Mode</button>
+            </div>
+          </div>
+
+          <div class="settings-section mb-3">
+            <h3 class="settings-title">
+              <div class="settings-icon" style="background:rgba(255,209,102,0.1)"><span class="material-symbols-outlined" style="color:var(--gold)">notifications</span></div>
+              Notifications
+            </h3>
+            <div class="setting-row">
+              <div class="setting-info"><h4>Push Notifications</h4><p>Real-time emotional alerts</p></div>
+              <label class="toggle"><input type="checkbox" id="settingPush" checked/><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><h4>Email Reports</h4><p>Weekly summaries to your inbox</p></div>
+              <label class="toggle"><input type="checkbox" id="settingEmail"/><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><h4>Quiet Hours</h4><p>Mute notifications 22:00–07:00</p></div>
+              <label class="toggle"><input type="checkbox" id="settingQuiet" checked/><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+          </div>
+
+          <div class="settings-section mb-3">
+            <h3 class="settings-title">
+              <div class="settings-icon" style="background:rgba(78,205,196,0.1)"><span class="material-symbols-outlined" style="color:var(--mint)">shield_lock</span></div>
+              Privacy
+            </h3>
+            <div class="setting-row">
+              <div class="setting-info"><h4>Share Data with Teachers</h4><p>Teachers can view emotional reports</p></div>
+              <label class="toggle"><input type="checkbox" id="settingShare" checked/><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><h4>Anonymous Analytics</h4><p>Help improve the platform</p></div>
+              <label class="toggle"><input type="checkbox" id="settingAnaly" checked/><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+            </div>
+            <div class="setting-row">
+              <div class="setting-info"><h4>Data Retention</h4><p>How long we keep your data</p></div>
+              <select class="form-input" id="settingRetention" style="width:auto;padding:6px 12px;font-size:12px">
+                <option>12 months</option><option>6 months</option><option>3 months</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="d-flex gap-2 flex-wrap">
+            <button id="sh-replay-btn" onclick="Tour.replay()">
+              <span class="material-symbols-outlined" style="font-size:16px">help</span> Replay Tutorial
+            </button>
+            <button class="btn btn-ghost" onclick="showConfirm('Reset App Data?','This will reset all data to defaults.',()=>{DB.reset();location.reload();})">
+              <span class="material-symbols-outlined" style="font-size:16px">restart_alt</span> Reset Data
+            </button>
+            <button class="btn btn-danger sign-out-btn">
+              <span class="material-symbols-outlined" style="font-size:16px">logout</span> Sign Out
+            </button>
+          </div>
+        </div>
+      </article>
+
+    </main>
+  </div><!-- .main-content -->
+</div><!-- .app-layout -->
+
+<!-- Bootstrap 5 JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<!-- App Scripts -->
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="bgthreejs.js"></script>
+<script src="search-integration.js"></script>
+<script src="script.js"></script>
+<script src="guide.js"></script>
+
+<!-- THREE.JS ANIMATED BACKGROUND -->
+<script>
+(function () {
+  const canvas = document.getElementById('bg-three');
+  if (!canvas || typeof THREE === 'undefined') return;
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  const scene  = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.z = 5;
+  const N = window.innerWidth < 768 ? 400 : 900;
+  const pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    pos[i*3]   = (Math.random()-0.5)*20;
+    pos[i*3+1] = (Math.random()-0.5)*20;
+    pos[i*3+2] = (Math.random()-0.5)*12;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({ color:0x8860ff, size:0.045, transparent:true, opacity:0.65 });
+  const particles = new THREE.Points(geo, mat);
+  scene.add(particles);
+  const N2 = window.innerWidth < 768 ? 150 : 350;
+  const pos2 = new Float32Array(N2 * 3);
+  for (let i = 0; i < N2; i++) {
+    pos2[i*3]   = (Math.random()-0.5)*14;
+    pos2[i*3+1] = (Math.random()-0.5)*14;
+    pos2[i*3+2] = (Math.random()-0.5)*8;
+  }
+  const geo2 = new THREE.BufferGeometry();
+  geo2.setAttribute('position', new THREE.BufferAttribute(pos2, 3));
+  const mat2 = new THREE.PointsMaterial({ color:0x69daff, size:0.025, transparent:true, opacity:0.35 });
+  const particles2 = new THREE.Points(geo2, mat2);
+  scene.add(particles2);
+  function animate() {
+    requestAnimationFrame(animate);
+    particles.rotation.y  += 0.00028;
+    particles.rotation.x  += 0.00010;
+    particles2.rotation.y -= 0.00018;
+    particles2.rotation.z += 0.00008;
+    renderer.render(scene, camera);
+  }
+  animate();
+  window.addEventListener('resize', () => {
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+  });
+})();
+</script>
+</body>
+</html>
