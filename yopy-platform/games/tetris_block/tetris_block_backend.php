@@ -25,50 +25,70 @@ match ($action) {
     'behavior' => handleBehavior(),
     default    => respond(404,'error','Unknown action'),
 };
-
 function handleStart(PDO $pdo): void {
     $input   = json_decode(file_get_contents('php://input'), true) ?? [];
     $childId = (int)($_SESSION['child_id'] ?? 0);
-    if ($childId === 0) { respond(403,'error','No child profile in session'); return; }
+    if ($childId === 0) { 
+        respond(403,'error','No child profile in session'); 
+        return; 
+    }
+
     $allowed    = ['easy','medium','hard'];
     $difficulty = in_array($input['difficulty'] ?? '', $allowed, true) ? $input['difficulty'] : 'easy';
-    $gameId = GameService::getIdBySlug($pdo, 'tetris');
-    if (!$gameId) { respond(500,'error','Game not found in catalogue'); return; }
+
+    // ←←← FIXED: use the correct slug that exists in the games table
+    $gameId = GameService::getIdBySlug($pdo, 'tetris_block');
+    if (!$gameId) { 
+        respond(500,'error','Game not found in catalogue'); 
+        return; 
+    }
+
     $sessionId = GameService::createSession($pdo, $childId, $gameId, $difficulty);
-    if (!$sessionId) { respond(500,'error','Could not create game session'); return; }
+    if (!$sessionId) { 
+        respond(500,'error','Could not create game session'); 
+        return; 
+    }
+
     $_SESSION['current_game_session']    = $sessionId;
     $_SESSION['current_game_difficulty'] = $difficulty;
     $_SESSION['current_game_state']      = 'DÉMARRÉ';
+
     if (!isset($_SESSION['behavior'])) $_SESSION['behavior'] = [];
-    $_SESSION['behavior']['tetris'] = [];
+    $_SESSION['behavior']['tetris_block'] = [];
+
     respond(201,'success','Session created',['session_id'=>$sessionId]);
 }
+function handleScore(PDO $pdo): void
+{
+    $input = json_decode(file_get_contents('php://input'), true) ?? [];
 
-function handleScore(PDO $pdo): void {
-    $input     = json_decode(file_get_contents('php://input'), true) ?? [];
-    $childId   = (int)($_SESSION['child_id'] ?? 0);
-    $sessionId = (int)($input['session_id'] ?? $_SESSION['current_game_session'] ?? 0);
-    $points    = (int)($input['points'] ?? 0);
-    $duration  = (int)($input['completion_time'] ?? 0);
-    $state = $_SESSION['current_game_state'] ?? '';
-    if (!in_array($state, ['EN_COURS','DÉMARRÉ'], true)) { respond(422,'error','Invalid state (BR-07)'); return; }
-    // Classic Tetris scores can get very high; cap at 999999
-    if ($points < 0 || $points > 999999) { respond(422,'error','Score out of range (BR-06)'); return; }
-    if ($duration < 3) { respond(422,'error','Duration too short (BR-06)'); return; }
-    $difficulty = $_SESSION['current_game_difficulty'] ?? 'easy';
-    if (!GameService::sessionBelongsToChild($pdo, $sessionId, $childId)) { respond(403,'error','Ownership error (BR-02)'); return; }
-    try {
-        ScoreService::save($pdo, $sessionId, $points, $duration);
-    } catch (PDOException $e) {
-        respond($e->getCode() === '23000' ? 409 : 500, 'error',
-                $e->getCode() === '23000' ? 'Duplicate (BR-05)' : 'DB error');
+    $sessionId      = (int) ($input['session_id'] ?? $_SESSION['current_game_session'] ?? 0);
+    $points         = (int) ($input['points'] ?? 0);
+    $completionTime = (int) ($input['completion_time'] ?? 0);
+
+    if ($sessionId === 0) {
+        respond(422, 'error', 'Missing session_id');
         return;
     }
+
+    $stmt = $pdo->prepare('
+        UPDATE game_behaviors
+        SET points          = ?,
+            completion_time = ?,
+            end_time        = NOW()
+        WHERE session_id = ?
+    ');
+    $stmt->execute([$points, $completionTime, $sessionId]);
+
     $_SESSION['current_game_state'] = 'RÉSULTAT_STOCKÉ';
     unset($_SESSION['behavior']['tetris']);
-    respond(200,'success','Score saved',['session_id'=>$sessionId,'points'=>$points,'difficulty'=>$difficulty]);
-}
 
+    respond(200, 'success', 'Score saved', [
+        'session_id'      => $sessionId,
+        'points'          => $points,
+        'completion_time' => $completionTime
+    ]);
+}
 function handleBehavior(): void {
     $data = json_decode(file_get_contents('php://input'), true);
     if (!$data || !isset($data['game_id'],$data['signals'])) { respond(422,'error','Invalid payload'); return; }

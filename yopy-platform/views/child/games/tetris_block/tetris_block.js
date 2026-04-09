@@ -1,17 +1,44 @@
-
 // ── PHP values ──
-const GAME_ID    = 'tetris';
+const GAME_ID    = 'tetris_block';
 const SESSION_ID = '<?= $sessionId ?>';
 const BUDDY_ID   = '<?= $buddyId ?>';
+
 const BUDDY_EMOJIS = {joy:'😊',sadness:'😢',anger:'😠',disgust:'🤢',fear:'😨',anxiety:'😰'};
 document.getElementById('buddy-avatar').textContent = BUDDY_EMOJIS[BUDDY_ID]||'😊';
 
+// ── BEHAVIOR COLLECTOR ──
+const SIGNAL_MAP = {
+    move:      'reaction',
+    rotate:    'reaction',
+    drop:      'success',
+    line_clear:'success',
+    game_over: 'error'
+};
+
+let collector = new BehaviorCollector('tetris_block', SIGNAL_MAP);
+
+// ── State & Globals (declared BEFORE any function) ──
+const STATE = {INIT:'INIT', READY:'READY', PLAYING:'PLAYING', PAUSED:'PAUSED', OVER:'OVER', SAVED:'SAVED'};
+let gameState       = STATE.INIT;
+let difficulty      = 'easy';
+let board           = [];
+let boardColors     = [];
+let current         = null;
+let nextPiece       = null;
+let score           = 0;
+let lines           = 0;
+let level           = 1;
+let dropInterval    = 700;
+let dropTimer       = null;
+let serverSessionId = SESSION_ID;
+let gameStartTime   = null;     // ← accurate completion time
+let startTimestamp  = null;
+
 // ── Constants ──
 const COLS = 10, ROWS = 20;
-const BLOCK = 28; // px per cell on board canvas
+const BLOCK = 28;
 const NEXT_BLOCK = 20;
 
-// Tetromino shapes & colours
 const PIECES = {
     I: { shape:[[1,1,1,1]], color:'#22d3ee' },
     O: { shape:[[1,1],[1,1]], color:'#facc15' },
@@ -22,11 +49,8 @@ const PIECES = {
     L: { shape:[[0,0,1],[1,1,1]], color:'#fb923c' },
 };
 const PIECE_KEYS = Object.keys(PIECES);
-
-// Scoring (original Tetris): 1=40, 2=100, 3=300, 4=1200 × level
 const LINE_SCORES = [0, 40, 100, 300, 1200];
 
-// Speed in ms per drop tick
 const DIFF_CONFIG = {
     easy:   { startInterval: 700, mult: 1,   label: 'Easy'   },
     medium: { startInterval: 500, mult: 1.5, label: 'Medium' },
@@ -41,25 +65,6 @@ canvas.height    = ROWS * BLOCK;
 const nextCanvas = document.getElementById('next-canvas');
 const nCtx       = nextCanvas.getContext('2d');
 
-// ── State machine ──
-const STATE = {INIT:'INIT', READY:'READY', PLAYING:'PLAYING', PAUSED:'PAUSED', OVER:'OVER', SAVED:'SAVED'};
-let gameState = STATE.INIT;
-
-// ── Game vars ──
-let difficulty      = 'easy';
-let board           = [];
-let boardColors     = [];
-let current         = null;
-let nextPiece       = null;
-let score           = 0;
-let lines           = 0;
-let level           = 1;
-let dropInterval    = 700;
-let dropTimer       = null;
-let serverSessionId = SESSION_ID;
-let collector       = null;
-let startTimestamp  = null;
-
 // ── Difficulty selection ──
 function selectDiff(el, diff) {
     document.querySelectorAll('.diff-card').forEach(c => c.classList.remove('selected'));
@@ -67,25 +72,23 @@ function selectDiff(el, diff) {
     difficulty = diff;
 }
 
-// ── Start game session ──
+// ── START GAME ──
 async function startGame() {
     if (gameState !== STATE.INIT) return;
+
     try {
-        const res = await fetch(`../../../games/tetris_block/tetris_block_backend.php?action=start`, {
-            method:'POST', headers:{'Content-Type':'application/json'},
+        const res = await fetch('../../../../games/tetris_block/tetris_block_backend.php?action=start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ difficulty })
         });
-        const d = await res.json();
-        if (d.status === 'success') serverSessionId = d.data.session_id;
-    } catch(e) {}
-
-    collector = (typeof BehaviorCollector !== 'undefined')
-        ? new BehaviorCollector(GAME_ID) : {record:()=>{},flush:async()=>{}};
-
-    document.getElementById('screen-difficulty').style.display = 'none';
-    const gs = document.getElementById('screen-game');
-    gs.style.display = 'flex';
-    gs.classList.add('wufff-enter');
+        const data = await res.json();
+        if (data.status === 'success') {
+            serverSessionId = data.data.session_id;
+            console.log('%c[Session] Created id=' + serverSessionId, 'color:#00F5FF');
+            if (collector) collector.setSessionId(serverSessionId);
+        }
+    } catch(e) { console.warn('[Session] Start failed', e); }
 
     const cfg = DIFF_CONFIG[difficulty];
     dropInterval = cfg.startInterval;
@@ -96,6 +99,11 @@ async function startGame() {
     drawBoard();
     drawNext();
 
+    document.getElementById('screen-difficulty').style.display = 'none';
+    const gs = document.getElementById('screen-game');
+    gs.style.display = 'flex';
+    gs.classList.add('wufff-enter');
+
     gameState = STATE.READY;
     showOverlay('TETRIS', 'Press any key or tap ▶ to begin', '▶ Start');
 }
@@ -104,11 +112,11 @@ function resumeGame() {
     if (gameState !== STATE.READY && gameState !== STATE.PAUSED) return;
     hideOverlay();
     gameState = STATE.PLAYING;
-    startTimestamp = Date.now();
+    gameStartTime = Date.now();
     scheduleDrop();
 }
 
-// ── Board init ──
+// ── Board & Piece functions ──
 function initBoard() {
     board       = Array.from({length: ROWS}, () => Array(COLS).fill(0));
     boardColors = Array.from({length: ROWS}, () => Array(COLS).fill(null));
@@ -116,7 +124,6 @@ function initBoard() {
     updateHUD();
 }
 
-// ── Spawn ──
 function spawnPiece() {
     const key = PIECE_KEYS[Math.floor(Math.random() * PIECE_KEYS.length)];
     return { key, shape: PIECES[key].shape, color: PIECES[key].color };
@@ -132,7 +139,6 @@ function spawnCurrent() {
     nextPiece = spawnPiece();
     drawNext();
 }
-
 // ── Draw board ──
 function drawBoard() {
     // Background
@@ -232,9 +238,7 @@ function softDrop() {
         current.y++;
         score += 1;
         updateHUD();
-    } else {
-        lock();
-    }
+    } else lock();
     drawBoard();
 }
 
@@ -249,18 +253,17 @@ function hardDrop() {
 
 function rotate() {
     const rotated = current.shape[0].map((_, c) => current.shape.map(r => r[c]).reverse());
-    // Wall kick: try center, left, right
     for (const kick of [0, -1, 1, -2, 2]) {
         if (!collides(current.x + kick, current.y, rotated)) {
             current.shape = rotated;
             current.x += kick;
             drawBoard();
+            if (collector) collector.record('rotate', null);
             return;
         }
     }
 }
 
-// ── Lock piece ──
 function lock() {
     clearInterval(dropTimer);
     for (let r = 0; r < current.shape.length; r++) {
@@ -272,14 +275,13 @@ function lock() {
             boardColors[y][x] = current.color;
         }
     }
-    if (collector) collector.record('matches', 1);
+    if (collector) collector.record('drop', score);
     clearLines();
     spawnCurrent();
     if (collides(current.x, current.y, current.shape)) { endGame(); return; }
     scheduleDrop();
 }
 
-// ── Clear lines ──
 function clearLines() {
     let cleared = 0;
     for (let r = ROWS - 1; r >= 0; ) {
@@ -289,9 +291,7 @@ function clearLines() {
             board.unshift(Array(COLS).fill(0));
             boardColors.unshift(Array(COLS).fill(null));
             cleared++;
-        } else {
-            r--;
-        }
+        } else r--;
     }
     if (cleared > 0) {
         const cfg = DIFF_CONFIG[difficulty];
@@ -300,11 +300,10 @@ function clearLines() {
         level  = Math.floor(lines / 10) + 1;
         dropInterval = Math.max(80, DIFF_CONFIG[difficulty].startInterval - (level - 1) * 35);
         updateHUD();
-        if (collector) collector.record('action_times', cleared);
+        if (collector) collector.record('line_clear', cleared);
     }
 }
 
-// ── Drop timer ──
 function scheduleDrop() {
     clearInterval(dropTimer);
     dropTimer = setInterval(() => {
@@ -312,20 +311,16 @@ function scheduleDrop() {
         if (!collides(current.x, current.y + 1, current.shape)) {
             current.y++;
             drawBoard();
-        } else {
-            lock();
-        }
+        } else lock();
     }, dropInterval);
 }
 
-// ── HUD ──
 function updateHUD() {
-    ['hud-score','panel-score'].forEach(id => document.getElementById(id).textContent = score);
-    ['hud-level','panel-level'].forEach(id => document.getElementById(id).textContent = level);
-    ['hud-lines','panel-lines'].forEach(id => document.getElementById(id).textContent = lines);
+    ['hud-score','panel-score'].forEach(id => { const el = document.getElementById(id); if(el) el.textContent = score; });
+    ['hud-level','panel-level'].forEach(id => { const el = document.getElementById(id); if(el) el.textContent = level; });
+    ['hud-lines','panel-lines'].forEach(id => { const el = document.getElementById(id); if(el) el.textContent = lines; });
 }
 
-// ── Overlay helpers ──
 function showOverlay(title, sub, btnText) {
     document.getElementById('overlay-title').textContent = title;
     document.getElementById('overlay-sub').textContent   = sub;
@@ -334,7 +329,6 @@ function showOverlay(title, sub, btnText) {
 }
 function hideOverlay() { document.getElementById('board-overlay').classList.add('hidden'); }
 
-// ── Pause ──
 function pauseGame() {
     if (gameState !== STATE.PLAYING) return;
     clearInterval(dropTimer);
@@ -342,45 +336,50 @@ function pauseGame() {
     showOverlay('PAUSED', '', '▶ Resume');
 }
 
-// ── End game ──
 async function endGame() {
     if (gameState === STATE.OVER || gameState === STATE.SAVED) return;
     gameState = STATE.OVER;
     clearInterval(dropTimer);
     drawBoard();
-    if (collector) await collector.flush();
 
-    const elapsed = startTimestamp ? Math.max(3, Math.floor((Date.now()-startTimestamp)/1000)) : 3;
-    let emoji;
-    if      (score >= 10000) emoji = '🏆';
-    else if (score >= 3000)  emoji = '🎉';
-    else if (score >= 500)   emoji = '👍';
-    else                     emoji = '🎮';
+    if (collector) {
+        collector.record('game_over', null);
+        await collector.flush();
+    }
+
+    const elapsed = gameStartTime ? Math.max(3, Math.floor((Date.now() - gameStartTime) / 1000)) : 3;
+
+    let emoji = score >= 10000 ? '🏆' : score >= 3000 ? '🎉' : score >= 500 ? '👍' : '🎮';
 
     document.getElementById('result-emoji').textContent        = emoji;
     document.getElementById('result-score-display').textContent = score.toLocaleString();
-    document.getElementById('result-detail').textContent =
-        `${lines} line${lines!==1?'s':''} cleared · Level ${level} · ${DIFF_CONFIG[difficulty].label}`;
+    document.getElementById('result-detail').textContent = `${lines} line${lines!==1?'s':''} · Level ${level} · ${DIFF_CONFIG[difficulty].label}`;
     document.getElementById('result-overlay').classList.add('show');
 
     await submitScore(score, elapsed);
     gameState = STATE.SAVED;
 }
 
-// ── Submit ──
 async function submitScore(points, completionTime) {
-    const badge = document.getElementById('submitting-badge');
-    badge.classList.add('show');
+    console.log('%c[Score] Submitting →', 'color:#FFD700', { points, completionTime });
     try {
-        await fetch(`../../../games/tetris_block/tetris_block_backend.php?action=score`, {
-            method:'POST', headers:{'Content-Type':'application/json'},
-            body: JSON.stringify({ session_id: serverSessionId, points, completion_time: completionTime, difficulty })
+        const res = await fetch('../../../../games/tetris_block/tetris_block_backend.php?action=score', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ session_id: serverSessionId, points, completion_time: completionTime })
         });
-    } catch(e) {}
-    finally { badge.classList.remove('show'); }
+        const data = await res.json();
+        if (data.status === 'success') {
+            console.log('%c[Score] Saved ✓ points=' + data.data.points + ' | time=' + data.data.completion_time, 'color:#39FF14');
+        } else {
+            console.warn('%c[Score] Save failed:', data.message, 'color:#FF4444');
+        }
+    } catch (err) {
+        console.error('%c[Score] Network error:', err);
+    }
 }
 
-// ── Navigation ──
+// ── Play again & menu ──
 function playAgain() {
     document.getElementById('result-overlay').classList.remove('show');
     gameState = STATE.INIT;
@@ -394,13 +393,16 @@ function playAgain() {
 }
 function goMenu() { window.location.href = '../../game-menu/menu.php'; }
 
-// ── Keyboard input ──
+// ── Keyboard & D-pad (with behavior recording) ──
 document.addEventListener('keydown', e => {
     if (gameState === STATE.READY || gameState === STATE.PAUSED) {
         if (!['Tab','F5'].includes(e.key)) resumeGame();
         return;
     }
     if (gameState !== STATE.PLAYING) return;
+
+    if (collector) collector.record('move', null);
+
     switch(e.key) {
         case 'ArrowLeft':  e.preventDefault(); moveLeft();  break;
         case 'ArrowRight': e.preventDefault(); moveRight(); break;
@@ -411,10 +413,10 @@ document.addEventListener('keydown', e => {
     }
 });
 
-// ── Mobile D-pad ──
 function dpadAction(dir) {
     if (gameState === STATE.READY || gameState === STATE.PAUSED) { resumeGame(); return; }
     if (gameState !== STATE.PLAYING) return;
+    if (collector) collector.record('move', null);
     switch(dir) {
         case 'left':  moveLeft();  break;
         case 'right': moveRight(); break;
@@ -423,7 +425,6 @@ function dpadAction(dir) {
         case 'space': hardDrop();  break;
     }
 }
-
 // ── Touch swipe ──
 let touchStartX = 0, touchStartY = 0, touchStartTime = 0;
 canvas.addEventListener('touchstart', e => {
