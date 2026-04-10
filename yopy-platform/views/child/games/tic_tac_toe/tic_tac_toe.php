@@ -40,7 +40,7 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
             <div style="display:flex; gap:16px; justify-content:center; margin-top:20px;">
                 <button class="ink-btn" onclick="playAnotherRound()">🖌 Play Again</button>
                 <button class="ink-btn" onclick="changeDifficultyFromRound()">🎚️ Change Difficulty</button>
-                <button class="ink-btn" onclick="goMenu()">🏠 Menu</button>
+                <button class="ink-btn" onclick="endSession()">🏁 End Session</button>
             </div>
         </div>
     </div>
@@ -65,8 +65,8 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
     </filter>
 </svg>
 
-<script src="../../../public/js/games/BehaviorCollector.js"></script>
-<script src="../../../public/js/games/GameEngine.js"></script>
+<script src="../../../../public/js/games/BehaviorCollector.js"></script>
+
 <script>
     // Pass PHP session variables to JavaScript
     window.GAME_ID    = 'tic_tac_toe';

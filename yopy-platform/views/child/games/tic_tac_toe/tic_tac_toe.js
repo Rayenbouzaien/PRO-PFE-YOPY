@@ -117,7 +117,18 @@ function initBuddyAvatar() {
     style.boxShadow   = `0 0 18px rgba(${meta.rgb}, 0.55), 0 0 6px rgba(${meta.rgb}, 0.3)`;
 }
 initBuddyAvatar();
+// ── STANDARD BEHAVIOR COLLECTOR ──
+const SIGNAL_MAP = {
+    player_move: 'reaction',
+    bot_move:    'reaction',
+    win:         'success',
+    lose:        'error',
+    tie:         'success'
+};
 
+let collector = new BehaviorCollector('tic_tac_toe', SIGNAL_MAP);
+let serverSessionId = SESSION_ID;
+let gameStartTime = null;
     // Game state
     const STATE = { INIT:0, PLAYING:1, DONE:2 };
     let gameState = STATE.INIT;
@@ -129,8 +140,7 @@ initBuddyAvatar();
     let round = 1;
     let scoreYou = 0, scoreBot = 0, scoreTie = 0;
     let sessionScore = 0;
-    let serverSessionId = SESSION_ID;
-    let collector = null;
+   
     let startTimestamp = null;
     const WIN_LINES = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
 
@@ -302,31 +312,7 @@ initBuddyAvatar();
         resetToMenu();
     }
 
-    async function handleRoundEnd(result) {
-        roundOver = true;
-        lockBoard(true);
-        if(result.winner === 'X') {
-            highlightWin(result.line,'X');
-            scoreYou++;
-            sessionScore += DIFF_CONFIG[difficulty].mult;
-            if(collector) collector.record('matches',1);
-            setTurnMsg('✨ Brilliant! You win ✨');
-        } else if(result.winner === 'O') {
-            highlightWin(result.line,'O');
-            scoreBot++;
-            if(collector) collector.record('errors',1);
-            setTurnMsg('🍂 The AI wins...');
-        } else {
-            if(difficulty === 'hard') sessionScore += Math.floor(DIFF_CONFIG.hard.mult/2);
-            scoreTie++;
-            setTurnMsg('🤝 Tie · Balanced mind');
-        }
-        updateScores();
-        round++;
-        
-        // Show the round result popup instead of automatically starting next round
-        showRoundResultPopup(result);
-    }
+    
 
     function lockBoard(lock) { document.querySelectorAll('.cell:not(.taken)').forEach(c=> c.style.pointerEvents = lock ? 'none' : ''); }
     function unlockBoard() { lockBoard(false); }
@@ -340,30 +326,38 @@ initBuddyAvatar();
         document.getElementById('score-tie').innerText = scoreTie;
     }
 
-    async function botMoveAsync() {
-        if(roundOver) return;
-        let idx = pickBotMove();
-        placeSymbol(idx,'O');
-        let res = checkResult();
-        if(res) { await handleRoundEnd(res); return; }
-        playerTurn = true;
-        unlockBoard();
-        setTurnMsg('✍️ Your move');
+async function botMoveAsync() {
+    if (roundOver) return;
+    let idx = pickBotMove();
+    placeSymbol(idx, 'O');
+    if (collector) collector.record('bot_move', null);
+
+    let res = checkResult();
+    if (res) {
+        await handleRoundEnd(res);
+        return;
+    }
+    playerTurn = true;
+    unlockBoard();
+    setTurnMsg('✍️ Your move');
+}
+async function playerMove(idx) {
+    if (!playerTurn || roundOver || gameState !== STATE.PLAYING || board[idx] !== null) return;
+
+    placeSymbol(idx, 'X');
+    if (collector) collector.record('player_move', null);
+
+    let result = checkResult();
+    if (result) {
+        await handleRoundEnd(result);
+        return;
     }
 
-    async function playerMove(idx) {
-        if(!playerTurn || roundOver || gameState!==STATE.PLAYING || board[idx]!==null) return;
-        placeSymbol(idx,'X');
-        if(collector && startTimestamp) collector.record('action_times', Date.now() - startTimestamp);
-        startTimestamp = Date.now();
-        let result = checkResult();
-        if(result) { await handleRoundEnd(result); return; }
-        playerTurn = false;
-        lockBoard(true);
-        setTurnMsg('🍃 AI thinking...');
-        setTimeout(()=> botMoveAsync(), DIFF_CONFIG[difficulty].botDelay);
-    }
-
+    playerTurn = false;
+    lockBoard(true);
+    setTurnMsg('🍃 AI thinking...');
+    setTimeout(() => botMoveAsync(), DIFF_CONFIG[difficulty].botDelay);
+}
     async function newRound() {
         if(gameState !== STATE.PLAYING) return;
         roundOver = false;
@@ -384,59 +378,113 @@ initBuddyAvatar();
         document.getElementById('round-result-overlay').style.display = 'none';
     }
 
-    async function startGame() {
-        if(gameState !== STATE.INIT) return;
-        try {
-            let res = await fetch(`../../../games/tic_tac_toe/tic_tac_toe_backend.php?action=start`, {
-                method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({difficulty})
-            });
-            let data = await res.json();
-            if(data.status==='success') serverSessionId = data.data.session_id;
-        } catch(e) {}
-        gameState = STATE.PLAYING;
-        collector = (typeof BehaviorCollector !== 'undefined') ? new BehaviorCollector(GAME_ID) : { record:()=>{}, flush:async()=>{} };
-        document.getElementById('diff-screen').style.display = 'none';
-        let gameDiv = document.getElementById('game-screen');
-        gameDiv.style.display = 'flex';
-        gameDiv.classList.add('fade-enter');
-        startTimestamp = Date.now();
-        moveCount = 0;
-        await newRound();
-        gsap.fromTo('.board-wrapper', {y:30, opacity:0}, {y:0, opacity:1, duration:0.9, ease:"power2.out"});
+   async function startGame() {
+    if (gameState !== STATE.INIT) return;
+
+    try {
+        const res = await fetch('../../../../games/tic_tac_toe/tic_tac_toe_backend.php?action=start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ difficulty })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+            serverSessionId = data.data.session_id;
+            console.log('%c[Session] Created id=' + serverSessionId, 'color:#00F5FF');
+            if (collector) collector.setSessionId(serverSessionId);
+        }
+    } catch(e) {
+        console.warn('[Session] Start failed', e);
     }
 
-    async function endSession() {
-        if(gameState !== STATE.PLAYING) return;
-        gameState = STATE.DONE;
-        if(collector) await collector.flush();
-        let elapsed = Math.max(3, Math.floor((Date.now() - startTimestamp)/1000));
-        let emoji, title;
-        if(scoreYou > scoreBot) { emoji = '🏆 Victory'; title = 'Masterful Stroke'; }
-        else if(scoreBot > scoreYou) { emoji = '🍂 Reflection'; title = 'Quiet Insight'; }
-        else { emoji = '☯️ Harmony'; title = 'Balanced Spirit'; }
-        document.getElementById('result-emoji').innerHTML = emoji;
-        document.getElementById('result-title').innerText = title;
-        document.getElementById('result-score').innerHTML = `Score: ${sessionScore}`;
-        let diffName = difficulty==='easy'?'Easy':(difficulty==='medium'?'Medium':'Hard');
-        document.getElementById('result-detail').innerHTML = `You ${scoreYou} : ${scoreBot} AI · Ties ${scoreTie} · ${diffName}`;
-        document.getElementById('result-overlay').style.display = 'flex';
-        await submitScore(sessionScore, elapsed);
-        // Hide round result popup if visible
-        document.getElementById('round-result-overlay').style.display = 'none';
+    gameState = STATE.PLAYING;
+    document.getElementById('diff-screen').style.display = 'none';
+    let gameDiv = document.getElementById('game-screen');
+    gameDiv.style.display = 'flex';
+    gameDiv.classList.add('fade-enter');
+
+    gameStartTime = Date.now();
+    startTimestamp = Date.now();
+    moveCount = 0;
+    await newRound();
+    gsap.fromTo('.board-wrapper', {y:30, opacity:0}, {y:0, opacity:1, duration:0.9, ease:"power2.out"});
+}
+   async function handleRoundEnd(result) {
+    roundOver = true;
+    lockBoard(true);
+    if (result.winner === 'X') {
+        highlightWin(result.line, 'X');
+        scoreYou++;
+        sessionScore += DIFF_CONFIG[difficulty].mult;
+        if (collector) collector.record('win', null);
+        setTurnMsg('✨ Brilliant! You win ✨');
+    } else if (result.winner === 'O') {
+        highlightWin(result.line, 'O');
+        scoreBot++;
+        if (collector) collector.record('lose', null);
+        setTurnMsg('🍂 The AI wins...');
+    } else {
+        if (difficulty === 'hard') sessionScore += Math.floor(DIFF_CONFIG.hard.mult / 2);
+        scoreTie++;
+        if (collector) collector.record('tie', null);
+        setTurnMsg('🤝 Tie · Balanced mind');
+    }
+    updateScores();
+    round++;
+    showRoundResultPopup(result);
+}
+
+async function endSession() {
+    if (gameState !== STATE.PLAYING) return;
+    gameState = STATE.DONE;
+
+    if (collector) {
+        await collector.flush();
     }
 
-    async function submitScore(points, completionTime) {
-        let badge = document.getElementById('submitting-badge');
-        badge.style.display = 'block';
-        try {
-            await fetch(`../../../games/tic_tac_toe/tic_tac_toe_backend.php?action=score`, {
-                method:'POST', headers:{'Content-Type':'application/json'},
-                body: JSON.stringify({ session_id:serverSessionId, points, completion_time:completionTime, difficulty })
-            });
-        } catch(e) { console.warn(e); }
-        finally { badge.style.display = 'none'; }
-    }
+    let elapsed = gameStartTime ? Math.max(3, Math.floor((Date.now() - gameStartTime) / 1000)) : 3;
 
+    let emoji, title;
+    if (scoreYou > scoreBot) { emoji = '🏆 Victory'; title = 'Masterful Stroke'; }
+    else if (scoreBot > scoreYou) { emoji = '🍂 Reflection'; title = 'Quiet Insight'; }
+    else { emoji = '☯️ Harmony'; title = 'Balanced Spirit'; }
+
+    document.getElementById('result-emoji').innerHTML = emoji;
+    document.getElementById('result-title').innerText = title;
+    document.getElementById('result-score').innerHTML = `Score: ${sessionScore}`;
+    let diffName = difficulty === 'easy' ? 'Easy' : (difficulty === 'medium' ? 'Medium' : 'Hard');
+    document.getElementById('result-detail').innerHTML = `You ${scoreYou} : ${scoreBot} AI · Ties ${scoreTie} · ${diffName}`;
+    document.getElementById('result-overlay').style.display = 'flex';
+
+    await submitScore(sessionScore, elapsed);
+    document.getElementById('round-result-overlay').style.display = 'none';
+}
+
+async function submitScore(points, completionTime) {
+    console.log('%c[Score] Submitting →', 'color:#FFD700', { points, completionTime });
+    let badge = document.getElementById('submitting-badge');
+    badge.style.display = 'block';
+
+    try {
+        const res = await fetch('../../../../games/tic_tac_toe/tic_tac_toe_backend.php?action=score', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                session_id: serverSessionId,
+                points: points,
+                completion_time: completionTime
+            })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+            console.log('%c[Score] Saved ✓ points=' + data.data.points + ' | time=' + data.data.completion_time, 'color:#39FF14');
+        }
+    } catch(e) {
+        console.error('%c[Score] Network error:', e);
+    } finally {
+        badge.style.display = 'none';
+    }
+}
     function resetToMenu() {
         document.getElementById('result-overlay').style.display = 'none';
         document.getElementById('round-result-overlay').style.display = 'none';

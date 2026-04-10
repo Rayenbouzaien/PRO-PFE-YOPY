@@ -99,8 +99,8 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
 <audio id="snd-hit"      src="../../../../public/sounds/whack_a_mole/game-music.mp3" preload="auto"></audio>
 <audio id="snd-gameover" src="../../../../public/sounds/whack_a_mole/game-over.mp3"  preload="auto"></audio>
 
-<script src="../../../public/js/games/BehaviorCollector.js"></script>
-<script src="../../../public/js/games/GameEngine.js"></script>
+<script src="../../../../public/js/games/BehaviorCollector.js"></script>
+
 
 <script src="whack_a_mole.js"></script>
     
