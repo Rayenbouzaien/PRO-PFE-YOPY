@@ -27,8 +27,8 @@
     <?php include 'partials/result_overlay.php'; ?>
 
     <!-- Scripts -->
-    <script src="../../../public/js/games/BehaviorCollector.js"></script>
-    <script src="../../../public/js/games/GameEngine.js"></script>
+    <script src="../../../../public/js/games/BehaviorCollector.js"></script>
+    
     <script src="hangman_quest_script.js"></script>
 </body>
 </html>

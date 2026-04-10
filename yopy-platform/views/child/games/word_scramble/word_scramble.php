@@ -148,8 +148,8 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
 </div>
 <div class="submitting-badge" id="submitting-badge">⏳ Inscribing your deeds upon the stone…</div>
 
-<script src="../../../public/js/games/BehaviorCollector.js"></script>
-<script src="../../../public/js/games/GameEngine.js"></script>
+<script src="../../../../public/js/games/BehaviorCollector.js"></script>
+
 <script src="word_scramble.js"></script>
 </script>
 </body>

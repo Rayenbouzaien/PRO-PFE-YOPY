@@ -125,6 +125,15 @@ const BUDDY_META = {
             style.boxShadow = `0 0 18px rgba(${meta.rgb}, 0.55), 0 0 6px rgba(${meta.rgb}, 0.3)`;
         }
         initBuddyAvatar();
+        // ── STANDARD BEHAVIOR COLLECTOR ──
+const SIGNAL_MAP = {
+    whack: 'success',   // hit a mole
+    miss:  'error',     // missed mole or hit bomb
+    bomb:  'error'      // hit bomb
+};
+
+let collector = new BehaviorCollector('whack_a_mole', SIGNAL_MAP);
+let serverSessionId = SESSION_ID;
 // ── State machine ──
 const STATE = { INIT:'INITIALISÉ', PLAYING:'EN_COURS', DONE:'TERMINÉ', SAVED:'RÉSULTAT_STOCKÉ' };
 let gameState = STATE.INIT;
@@ -154,8 +163,7 @@ let moleTimeout     = null;
 let bombTimeout     = null;
 let activeMoleHole  = null;
 let activeBombHole  = null;
-let serverSessionId = SESSION_ID;
-let collector       = null;
+
 let holes           = [];
 
 // ── Difficulty selection ──
@@ -189,19 +197,22 @@ async function startGame() {
     if (gameState !== STATE.INIT) return;
 
     try {
-        const res = await fetch(`../../../../games/whack_a_mole/whack_a_mole_backend.php?action=start`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+        const res = await fetch('../../../../games/whack_a_mole/whack_a_mole_backend.php?action=start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ difficulty })
         });
         const data = await res.json();
-        if (data.status === 'success') serverSessionId = data.data.session_id;
-    } catch(e) {}
+        if (data.status === 'success') {
+            serverSessionId = data.data.session_id;
+            console.log('%c[Session] Created id=' + serverSessionId, 'color:#00F5FF');
+            if (collector) collector.setSessionId(serverSessionId);
+        }
+    } catch(e) {
+        console.warn('[Session] Start failed', e);
+    }
 
     gameState = STATE.PLAYING;
-    collector = (typeof BehaviorCollector !== 'undefined')
-        ? new BehaviorCollector(GAME_ID)
-        : { record: () => {}, flush: async () => {} };
-
     document.getElementById('screen-difficulty').style.display = 'none';
     const gs = document.getElementById('screen-game');
     gs.style.display = 'flex';
@@ -305,16 +316,15 @@ function onHoleClick(e) {
     const type = hole.dataset.type;
 
     if (type === 'mole') {
-        // ✅ Hit a mole
         clearTimeout(moleTimeout);
         const cfg   = DIFF_CONFIG[difficulty];
         streak++;
         bestStreak  = Math.max(bestStreak, streak);
-        const bonus  = streak >= 3 ? Math.floor(streak / 3) : 0; // combo bonus
+        const bonus  = streak >= 3 ? Math.floor(streak / 3) : 0;
         const pts    = Math.round((10 + bonus * 5) * cfg.mult);
         score       += pts;
         hits++;
-        if (collector) collector.record('action_times', Date.now());
+        if (collector) collector.record('whack', pts);
 
         hole.classList.add('whacked');
         playSound('snd-hit');
@@ -325,13 +335,12 @@ function onHoleClick(e) {
         updateHUD();
 
     } else if (type === 'bomb') {
-        // 💥 Hit a bomb — penalty
         clearTimeout(bombTimeout);
         const cfg  = DIFF_CONFIG[difficulty];
         const pen  = Math.round(15 * cfg.mult);
         score      = Math.max(0, score - pen);
         streak     = 0;
-        if (collector) collector.record('errors', 1);
+        if (collector) collector.record('bomb', null);
 
         hole.classList.add('whacked');
         hole.querySelector('.character').innerHTML = '<span style="font-size:2em">💥</span>';
@@ -341,9 +350,7 @@ function onHoleClick(e) {
         setTimeout(() => { hideBomb(); scheduleBomb(); }, 300);
         updateHUD();
     }
-    // clicking an empty hole does nothing
 }
-
 // ── Floating score pop ──
 function showScorePop(hole, text, cls) {
     const pop = document.createElement('div');
@@ -402,7 +409,11 @@ async function endGame() {
     clearTimeout(bombTimeout);
     hideMole(); hideBomb();
 
-    if (collector) await collector.flush();
+    if (collector) {
+        collector.record('miss', null);   // final miss signal
+        await collector.flush();
+    }
+
     playSound('snd-gameover');
 
     const cfg     = DIFF_CONFIG[difficulty];
@@ -426,17 +437,31 @@ async function endGame() {
 }
 
 async function submitScore(points, completionTime) {
+    console.log('%c[Score] Submitting →', 'color:#FFD700', { points, completionTime });
     const badge = document.getElementById('submitting-badge');
     badge.classList.add('show');
+
     try {
-        const res = await fetch(`../../../games/whack_a_mole/whack_a_mole_backend.php?action=score`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ session_id: serverSessionId, points, completion_time: completionTime, difficulty })
+        const res = await fetch('../../../../games/whack_a_mole/whack_a_mole_backend.php?action=score', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                session_id: serverSessionId,
+                points: points,
+                completion_time: completionTime
+            })
         });
-        if (res.status === 409) console.warn('BR-05');
-        if (res.status === 422) console.warn('BR-06');
-    } catch(e) {}
-    finally { badge.classList.remove('show'); }
+        const data = await res.json();
+        if (data.status === 'success') {
+            console.log('%c[Score] Saved ✓ points=' + data.data.points + ' | time=' + data.data.completion_time, 'color:#39FF14');
+        } else {
+            console.warn('%c[Score] Save failed:', data.message, 'color:#FF4444');
+        }
+    } catch(e) {
+        console.error('%c[Score] Network error:', e);
+    } finally {
+        badge.classList.remove('show');
+    }
 }
 
 // ── Navigation ──

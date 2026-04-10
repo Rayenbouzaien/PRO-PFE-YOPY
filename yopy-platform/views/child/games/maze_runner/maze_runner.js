@@ -125,7 +125,17 @@ function initBuddyAvatar() {
     style.boxShadow   = `0 0 18px rgba(${meta.rgb}, 0.55), 0 0 6px rgba(${meta.rgb}, 0.3)`;
 }
 initBuddyAvatar();
+// ── STANDARD BEHAVIOR COLLECTOR ──
+const SIGNAL_MAP = {
+    move:  'reaction',
+    hint:  'hint',
+    win:   'success',
+    game_over: 'error'
+};
 
+let collector = new BehaviorCollector('maze_runner', SIGNAL_MAP);
+let serverSessionId = SESSION_ID;
+let gameStartTime = null;
 const STATE = { INIT: 'INIT', PLAYING: 'PLAYING', DONE: 'DONE', SAVED: 'SAVED' };
 let gameState = STATE.INIT;
 
@@ -153,8 +163,7 @@ let moves       = 0;
 let elapsed     = 0;
 let timerInterval = null;
 let startTimestamp = null;
-let serverSessionId = SESSION_ID;
-let collector   = null;
+
 let hintPath    = null;
 let hintShown   = false;
 let hintUsed    = false;
@@ -408,7 +417,7 @@ function move(dir) {
     playerPos.y += delta[dir].y;
     moves++;
     updateHUD();
-    if (collector) collector.record('action_times', Date.now());
+    if (collector) collector.record('move', null);
 
     if (hintShown) hintPath = solveMazeBFS(playerPos, endPos);
     draw();
@@ -468,6 +477,7 @@ function toggleHint() {
 
         hintShown = true;
         hintUsed = true;
+        if (collector) collector.record('hint', null);
         document.getElementById('hint-btn').classList.add('active');
         document.getElementById('hint-btn').textContent = '🙈 HIDE PATH';
         document.getElementById('hint-cost').textContent = '⚠️ Torchlight reveals the path — Score ×0.3 ⚠️';
@@ -498,9 +508,7 @@ async function startGame() {
         y: -80,
         duration: 0.8,
         ease: "power2.in",
-        onComplete: () => {
-            document.getElementById('screen-difficulty').style.display = 'none';
-        }
+        onComplete: () => { document.getElementById('screen-difficulty').style.display = 'none'; }
     });
 
     const gs = document.getElementById('screen-game');
@@ -510,28 +518,36 @@ async function startGame() {
     gsap.to(".torch-overlay", { opacity: 0.95, duration: 0.6, repeat: 3, yoyo: true });
 
     try {
-        const res = await fetch(`../../../games/maze_runner/maze_runner_backend.php?action=start`, {
+        const res = await fetch('../../../../games/maze_runner/maze_runner_backend.php?action=start', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ difficulty })
         });
-        const d = await res.json();
-        if (d.status === 'success') serverSessionId = d.data.session_id;
-    } catch (e) { /* silent */ }
+        const data = await res.json();
+        if (data.status === 'success') {
+            serverSessionId = data.data.session_id;
+            console.log('%c[Session] Created id=' + serverSessionId, 'color:#00F5FF');
+            if (collector) collector.setSessionId(serverSessionId);
+        }
+    } catch(e) { console.warn('[Session] Start failed', e); }
 
     collector = (typeof BehaviorCollector !== 'undefined')
-        ? new BehaviorCollector(GAME_ID) : { record: () => {}, flush: async () => {} };
+        ? new BehaviorCollector('maze_runner', SIGNAL_MAP)
+        : { record: () => {}, flush: async () => {} };
 
     gameState = STATE.PLAYING;
     buildAndDrawMaze();
     startTimer();
 }
-
 async function endGame() {
     if (gameState !== STATE.PLAYING) return;
     gameState = STATE.DONE;
     stopTimer();
-    if (collector) await collector.flush();
+
+    if (collector) {
+        collector.record('game_over', null);
+        await collector.flush();
+    }
 
     if (hintTimeoutId) {
         clearTimeout(hintTimeoutId);
@@ -556,28 +572,38 @@ async function endGame() {
     overlay.classList.add('show');
     overlay.style.opacity = 0;
     gsap.to(overlay, { opacity: 1, duration: 1.2, ease: "power2.out" });
-    gsap.fromTo("#result-emoji",
-        { scale: 0.2, rotation: -30 },
-        { scale: 1.1, rotation: 0, duration: 1.4, ease: "elastic.out(1,0.5)" }
-    );
+    gsap.fromTo("#result-emoji", { scale: 0.2, rotation: -30 }, { scale: 1.1, rotation: 0, duration: 1.4, ease: "elastic.out(1,0.5)" });
 
     await submitScore(score, Math.max(3, elapsed));
     gameState = STATE.SAVED;
 }
-
 async function submitScore(points, completionTime) {
+    console.log('%c[Score] Submitting →', 'color:#FFD700', { points, completionTime });
     const badge = document.getElementById('submitting-badge');
     badge.classList.add('show');
+
     try {
-        await fetch(`../../../games/maze_runner/maze_runner_backend.php?action=score`, {
+        const res = await fetch('../../../../games/maze_runner/maze_runner_backend.php?action=score', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ session_id: serverSessionId, points, completion_time: completionTime, difficulty })
+            body: JSON.stringify({
+                session_id: serverSessionId,
+                points: points,
+                completion_time: completionTime
+            })
         });
-    } catch (e) { }
-    finally { badge.classList.remove('show'); }
+        const data = await res.json();
+        if (data.status === 'success') {
+            console.log('%c[Score] Saved ✓ points=' + data.data.points + ' | time=' + data.data.completion_time, 'color:#39FF14');
+        } else {
+            console.warn('%c[Score] Save failed:', data.message, 'color:#FF4444');
+        }
+    } catch(e) {
+        console.error('%c[Score] Network error:', e);
+    } finally {
+        badge.classList.remove('show');
+    }
 }
-
 function newMaze() {
     const overlay = document.getElementById('result-overlay');
     overlay.classList.remove('show');

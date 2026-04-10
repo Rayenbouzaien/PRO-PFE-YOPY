@@ -72,60 +72,35 @@ function handleStart(PDO $pdo): void
 // ────────────────────────────────────────────────────────────────────────────
 function handleScore(PDO $pdo): void
 {
-    $input     = json_decode(file_get_contents('php://input'), true) ?? [];
-    $childId   = (int) ($_SESSION['child_id'] ?? 0);
-    $sessionId = (int) ($input['session_id'] ?? $_SESSION['current_game_session'] ?? 0);
-    $points    = (int) ($input['points']          ?? 0);
-    $duration  = (int) ($input['completion_time'] ?? 0);
+    $input = json_decode(file_get_contents('php://input'), true) ?? [];
 
-    // BR-07
-    $state = $_SESSION['current_game_state'] ?? '';
-    if (!in_array($state, ['EN_COURS', 'DÉMARRÉ'], true)) {
-        respond(422, 'error', 'Invalid game state transition (BR-07)');
+    $sessionId      = (int) ($input['session_id'] ?? $_SESSION['current_game_session'] ?? 0);
+    $points         = (int) ($input['points'] ?? 0);
+    $completionTime = (int) ($input['completion_time'] ?? 0);
+
+    if ($sessionId === 0) {
+        respond(422, 'error', 'Missing session_id');
         return;
     }
 
-    // BR-06: range check
-    if ($points < 0 || $points > 1000) {
-        respond(422, 'error', 'Score out of valid range [0–1000] (BR-06)');
-        return;
-    }
-    if ($duration < 3) {
-        respond(422, 'error', 'Completion time below theoretical minimum (BR-06)');
-        return;
-    }
-
-    // BR-08: difficulty from session
-    $difficulty = $_SESSION['current_game_difficulty'] ?? 'easy';
-
-    // BR-02
-    if (!GameService::sessionBelongsToChild($pdo, $sessionId, $childId)) {
-        respond(403, 'error', 'Session does not belong to current child (BR-02)');
-        return;
-    }
-
-    // BR-05
-    try {
-        ScoreService::save($pdo, $sessionId, $points, $duration);
-    } catch (PDOException $e) {
-        if ($e->getCode() === '23000') {
-            respond(409, 'error', 'Score already submitted for this session (BR-05)');
-        } else {
-            respond(500, 'error', 'Database error');
-        }
-        return;
-    }
+    $stmt = $pdo->prepare('
+        UPDATE game_behaviors
+        SET points          = ?,
+            completion_time = ?,
+            end_time        = NOW()
+        WHERE session_id = ?
+    ');
+    $stmt->execute([$points, $completionTime, $sessionId]);
 
     $_SESSION['current_game_state'] = 'RÉSULTAT_STOCKÉ';
     unset($_SESSION['behavior']['tic_tac_toe']);
 
     respond(200, 'success', 'Score saved', [
-        'session_id' => $sessionId,
-        'points'     => $points,
-        'difficulty' => $difficulty,
+        'session_id'      => $sessionId,
+        'points'          => $points,
+        'completion_time' => $completionTime
     ]);
 }
-
 // ────────────────────────────────────────────────────────────────────────────
 // ACTION: behavior — REQ-01, BR-15
 // ────────────────────────────────────────────────────────────────────────────
