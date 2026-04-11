@@ -9,11 +9,11 @@
 
 
 $dbConfig = [
-    'host'     => '127.0.0.1',
-    'username' => 'root',
-    'password' => '',
-    'database' => 'yopy_platform',
-    'port'     => 3307,
+    'host'     => getenv('DB_HOST') ?: '127.0.0.1',
+    'username' => getenv('DB_USERNAME') ?: 'root',
+    'password' => getenv('DB_PASSWORD') ?: '',
+    'database' => getenv('DB_DATABASE') ?: 'yopy_platform',
+    'port'     => (int) (getenv('DB_PORT') ?: 3306),
 ];
 
 // Allows UserModel to do: $config = include 'database.php';

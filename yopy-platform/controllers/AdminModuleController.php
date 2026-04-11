@@ -6,6 +6,8 @@ use Models\AdminModuleUserModel;
 use Models\AdminModuleChildModel;
 use Models\AdminModuleCharacterModel;
 use Models\AdminModuleGameModel;
+use Models\AdminModuleAnalysisModel;
+use Models\AdminModuleDatabase;
 
 /**
  * YOPY — Admin Module Controller
@@ -17,6 +19,7 @@ class AdminModuleController
     private AdminModuleChildModel $childModel;
     private AdminModuleCharacterModel $characterModel;
     private AdminModuleGameModel $gameModel;
+    private AdminModuleAnalysisModel $analysisModel;
     private string $basePath;
 
     public function __construct()
@@ -25,6 +28,7 @@ class AdminModuleController
         $this->childModel = new AdminModuleChildModel();
         $this->characterModel = new AdminModuleCharacterModel();
         $this->gameModel = new AdminModuleGameModel();
+        $this->analysisModel = new AdminModuleAnalysisModel();
         $this->basePath = defined('BASE_PATH') ? BASE_PATH : '';
     }
 
@@ -141,6 +145,9 @@ class AdminModuleController
         $recentChildren = $this->childModel->findAll(5);
         $characters = $this->characterModel->findAll();
         $games = $this->gameModel->findAll(8);
+        $recentAnalyses = $this->analysisModel->findRecent(5);
+        $allChildren = $this->childModel->findAllSimple();
+        $analysisHistory = $this->analysisModel->findChronological(20);
 
         $this->render('admin-dashboard', [
             'pageTitle' => 'Dashboard — ' . APP_NAME,
@@ -149,6 +156,77 @@ class AdminModuleController
             'recentChildren' => $recentChildren,
             'characters' => $characters,
             'games' => $games,
+            'recentAnalyses' => $recentAnalyses,
+            'allChildren' => $allChildren,
+            'analysisHistory' => $analysisHistory,
+            'flash' => $this->popFlash(),
+            'csrf' => $this->csrfToken(),
+        ]);
+    }
+
+    public function runChildAnalysis(): void
+    {
+        $this->verifyCsrf();
+        $childId = (int) ($_POST['child_id'] ?? 0);
+        if ($childId <= 0) {
+            $this->redirect('dashboard', ['type' => 'error', 'msg' => 'Please select a child.']);
+        }
+
+        require_once ROOT_PATH . '/ai/analysis/BehaviorAnalyzer.php';
+        $pdo = AdminModuleDatabase::getInstance();
+        $analyzer = new \BehaviorAnalyzer($pdo);
+
+        $analysis = $analyzer->analyzeChildAllSessions($childId);
+        if ($analysis === null) {
+            $this->redirect('dashboard', ['type' => 'error', 'msg' => 'No sessions found for this child.']);
+        }
+
+        try {
+            $stored = $analyzer->storeAnalysis($analysis);
+        } catch (\Throwable $e) {
+            $stored = false;
+        }
+
+        if ($stored) {
+            $this->redirect('dashboard', ['type' => 'success', 'msg' => 'Child analysis stored or updated.']);
+        }
+
+        $this->redirect('dashboard', ['type' => 'error', 'msg' => 'Analysis could not be stored.']);
+    }
+
+    public function runAllChildrenAnalysis(): void
+    {
+        $this->verifyCsrf();
+
+        require_once ROOT_PATH . '/ai/analysis/BehaviorAnalyzer.php';
+        $pdo = AdminModuleDatabase::getInstance();
+        $analyzer = new \BehaviorAnalyzer($pdo);
+        $children = $this->childModel->findAllSimple();
+
+        $stored = 0;
+        $skipped = 0;
+
+        foreach ($children as $child) {
+            $analysis = $analyzer->analyzeChildAllSessions((int) $child['id']);
+            if ($analysis === null) {
+                $skipped++;
+                continue;
+            }
+
+            try {
+                if ($analyzer->storeAnalysis($analysis)) {
+                    $stored++;
+                } else {
+                    $skipped++;
+                }
+            } catch (\Throwable $e) {
+                $skipped++;
+            }
+        }
+
+        $this->redirect('dashboard', [
+            'type' => 'success',
+            'msg' => "Full analysis completed. Stored: {$stored}, skipped: {$skipped}.",
         ]);
     }
 
