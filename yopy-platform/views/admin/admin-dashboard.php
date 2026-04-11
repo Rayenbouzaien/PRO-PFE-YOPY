@@ -73,6 +73,12 @@
 <div class="grunge-texture"></div>
 
 <div class="container">
+  <?php if (!empty($flash)): ?>
+    <div class="flash <?= ($flash['type'] ?? 'success') === 'error' ? 'error' : 'success' ?>">
+      <?= htmlspecialchars($flash['msg'] ?? '') ?>
+    </div>
+  <?php endif; ?>
+
   <div class="section-header">
     <div>
       <div class="section-title">
@@ -200,6 +206,80 @@
       </div>
       <div style="margin-top:16px; text-align:right;">
         <a href="<?= $basePath ?>/admin.php?action=games" class="btn btn-primary">Manage Games →</a>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 11a3 3 0 1 0 6 0a3 3 0 1 0-6 0"/><path d="M3 13c1.5 3 4.5 5 9 5s7.5-2 9-5"/></svg>
+        Recent Behavior Analysis
+      </div>
+      <div class="table-wrap">
+        <table class="mini-table">
+          <thead><tr><th>Child</th><th>State</th><th>Confidence</th></tr></thead>
+          <tbody>
+            <?php if (empty($recentAnalyses)): ?>
+              <tr>
+                <td colspan="3" style="color:#b8865b; text-align:center;">No analyses yet.</td>
+              </tr>
+            <?php else: foreach ($recentAnalyses as $a): ?>
+              <tr>
+                <td>
+                  <?= htmlspecialchars($a['child_name']) ?>
+                  <div style="font-size:0.7rem; color:#9f7a58;"><?= htmlspecialchars(date('Y-m-d', strtotime($a['period_end']))) ?></div>
+                </td>
+                <td><?= htmlspecialchars($a['dominant_state']) ?></td>
+                <td><?= htmlspecialchars((string) $a['confidence']) ?>%</td>
+              </tr>
+            <?php endforeach; endif; ?>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card" style="grid-column: 1 / -1;">
+      <div class="card-title">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+        Run Behavior Analysis
+      </div>
+      <form method="post" action="<?= $basePath ?>/admin.php?action=analysis.run_child" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf ?? '') ?>" />
+        <select name="child_id" style="min-width: 240px; background: rgba(30, 18, 10, 0.7); border: 1px solid #7a553b; border-radius: 10px; color: #ecd9c6; padding: 8px 12px;">
+          <option value="">Select a child</option>
+          <?php foreach ($allChildren as $child): ?>
+            <option value="<?= (int) $child['id'] ?>">
+              <?= htmlspecialchars($child['name']) ?> (age <?= (int) $child['age'] ?>)
+            </option>
+          <?php endforeach; ?>
+        </select>
+        <button type="submit" class="btn btn-primary">Run Child Analysis</button>
+      </form>
+      <form method="post" action="<?= $basePath ?>/admin.php?action=analysis.run_all" style="margin-top: 14px;">
+        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf ?? '') ?>" />
+        <button type="submit" class="btn btn-ghost">Run Full Analysis For All Children</button>
+      </form>
+
+      <div class="table-wrap" style="margin-top: 20px;">
+        <table class="mini-table">
+          <thead><tr><th>Child</th><th>Period</th><th>State</th><th>Confidence</th></tr></thead>
+          <tbody>
+            <?php if (empty($analysisHistory)): ?>
+              <tr>
+                <td colspan="4" style="color:#b8865b; text-align:center;">No analysis history yet.</td>
+              </tr>
+            <?php else: foreach ($analysisHistory as $a): ?>
+              <tr>
+                <td><?= htmlspecialchars($a['child_name']) ?></td>
+                <td>
+                  <?= htmlspecialchars(date('Y-m-d', strtotime($a['period_start']))) ?> →
+                  <?= htmlspecialchars(date('Y-m-d', strtotime($a['period_end']))) ?>
+                </td>
+                <td><?= htmlspecialchars($a['dominant_state']) ?></td>
+                <td><?= htmlspecialchars((string) $a['confidence']) ?>%</td>
+              </tr>
+            <?php endforeach; endif; ?>
+          </tbody>
+        </table>
       </div>
     </div>
 

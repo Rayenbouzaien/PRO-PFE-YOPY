@@ -23,6 +23,7 @@ spl_autoload_register(function (string $class): void {
         'Models\\AdminModuleChildModel'       => ROOT_PATH . '/models/AdminModuleChildModel.php',
         'Models\\AdminModuleCharacterModel'   => ROOT_PATH . '/models/AdminModuleCharacterModel.php',
         'Models\\AdminModuleGameModel'        => ROOT_PATH . '/models/AdminModuleGameModel.php',
+        'Models\\AdminModuleAnalysisModel'    => ROOT_PATH . '/models/AdminModuleAnalysisModel.php',
     ];
     if (isset($map[$class])) {
         require_once $map[$class];
@@ -50,6 +51,8 @@ $routes = [
 
     // Dashboard
     'dashboard'          => 'dashboard',
+    'analysis.run_child'  => 'runChildAnalysis',
+    'analysis.run_all'    => 'runAllChildrenAnalysis',
 
     // Users (parent accounts)
     'users'              => 'listUsers',
