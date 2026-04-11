@@ -1,10 +1,14 @@
 (function() {
-      // Get container element
+      // Support both a div container (#canvas-container) and a bare canvas (#bg-three)
       const container = document.getElementById('canvas-container');
-      if (!container || typeof THREE === 'undefined') {
-        console.error('Three.js not loaded or container not found');
-        return;
-      }
+      const existingCanvas = document.getElementById('bg-three');
+      if (!existingCanvas && !container) return; // nothing to attach to
+      if (typeof THREE === 'undefined') { console.warn('bgthreejs: Three.js not loaded'); return; }
+
+      // Determine effective width/height
+      const useExistingCanvas = !container && existingCanvas;
+      const w = useExistingCanvas ? window.innerWidth  : container.clientWidth;
+      const h = useExistingCanvas ? window.innerHeight : container.clientHeight;
 
       // ─────────────────────────────────────────────────────────
       // 1. SCENE SETUP
@@ -13,16 +17,23 @@
       scene.background = new THREE.Color(0x040111); // Deep void black-purple
       
       // Camera with perspective
-      const camera = new THREE.PerspectiveCamera(55, container.clientWidth / container.clientHeight, 0.1, 1000);
+      const camera = new THREE.PerspectiveCamera(55, w / h, 0.1, 1000);
       camera.position.set(0, 0, 14);
       camera.lookAt(0, 0, 0);
       
-      // WebGL Renderer
-      const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false });
-      renderer.setSize(container.clientWidth, container.clientHeight);
+      // WebGL Renderer — reuse existing canvas if present
+      const rendererOptions = { antialias: true, alpha: useExistingCanvas };
+      if (useExistingCanvas) rendererOptions.canvas = existingCanvas;
+      const renderer = new THREE.WebGLRenderer(rendererOptions);
+      renderer.setSize(w, h);
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-      renderer.setClearColor(0x040111, 1);
-      container.appendChild(renderer.domElement);
+      if (!useExistingCanvas) {
+        renderer.setClearColor(0x040111, 1);
+        container.appendChild(renderer.domElement);
+      } else {
+        // Transparent background for bg-three (content is behind the app layout)
+        renderer.setClearColor(0x000000, 0);
+      }
       
       // ─────────────────────────────────────────────────────────
       // 2. MAIN ORB GROUP (for rotation and animation)
@@ -309,9 +320,8 @@
       window.addEventListener('resize', onWindowResize, false);
       
       function onWindowResize() {
-        const width = container.clientWidth;
-        const height = container.clientHeight;
-        
+        const width  = useExistingCanvas ? window.innerWidth  : container.clientWidth;
+        const height = useExistingCanvas ? window.innerHeight : container.clientHeight;
         camera.aspect = width / height;
         camera.updateProjectionMatrix();
         renderer.setSize(width, height);
@@ -329,4 +339,3 @@
                    particlesWhite.geometry.attributes.position.count + 
                    distantStars.geometry.attributes.position.count) + ' particles');
     })();
-
