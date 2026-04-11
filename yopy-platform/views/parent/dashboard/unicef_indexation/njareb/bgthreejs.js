@@ -1,7 +1,4 @@
-
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-
-    (function() {
+(function() {
       // Get container element
       const container = document.getElementById('canvas-container');
       if (!container || typeof THREE === 'undefined') {

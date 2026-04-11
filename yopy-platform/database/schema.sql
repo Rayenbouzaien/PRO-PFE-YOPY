@@ -172,10 +172,8 @@ INSERT IGNORE INTO games (game_id, slug, name, category, difficulty, description
 	(17, 'canon_defender', 'Canon Defender', 'Action', 'medium', 'Defend the base by hitting incoming targets.', 1),
 	(18, 'cut_the_rope', 'Cut the Rope', 'Puzzle', 'medium', 'Cut ropes to deliver the candy with precision.', 1);
 
-INSERT IGNORE INTO users (id, username, email, password_hash, role, plan, status) VALUES
-  (1, 'YOPY Admin', 'admin@yopy.app',
-   '$2y$12$placeholder_change_this_before_going_live_xxxxxx',
-   'admin', 'premium', 'active');
+INSERT INTO users (username, email, password_hash, role, plan, status)
+VALUES ('YOPY Admin', 'admin@yopy.app', '$2b$12$xn2mKkJgpv.o1z8uRqdBiuTnLzZf2yWikdUxYLHZB1Zw8K.nLnYHO', 'admin', 'premium', 'active');
 ALTER TABLE children 
 ADD COLUMN IF NOT EXISTS buddy VARCHAR(20) DEFAULT NULL 
 COMMENT 'Selected buddy key: joy, sadness, anger, disgust, fear, anxiety' 
@@ -295,4 +293,29 @@ CREATE TABLE game_behaviors (
     CONSTRAINT fk_behaviors_game
         FOREIGN KEY (game_id) REFERENCES games(game_id)
         ON DELETE RESTRICT
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS child_behavior_analysis (
+	analysis_id         INT AUTO_INCREMENT PRIMARY KEY,
+	child_id            INT NOT NULL,
+	period_start        DATETIME NOT NULL,
+	period_end          DATETIME NOT NULL,
+	session_count       INT NOT NULL DEFAULT 0,
+	focus_points        DECIMAL(10, 2) NOT NULL DEFAULT 0,
+	frustration_points  DECIMAL(10, 2) NOT NULL DEFAULT 0,
+	boredom_points      DECIMAL(10, 2) NOT NULL DEFAULT 0,
+	joy_points          DECIMAL(10, 2) NOT NULL DEFAULT 0,
+	dominant_state      VARCHAR(40) NOT NULL,
+	confidence          DECIMAL(5, 2) NOT NULL DEFAULT 0,
+	details_json        JSON NOT NULL,
+	source_weights      JSON NOT NULL,
+	created_at          TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+	UNIQUE KEY uniq_child_period (child_id, period_start, period_end),
+	INDEX idx_child_period_end (child_id, period_end),
+	INDEX idx_analysis_created (created_at),
+
+	CONSTRAINT fk_analysis_child
+		FOREIGN KEY (child_id) REFERENCES children(child_id)
+		ON DELETE CASCADE
 ) ENGINE=InnoDB;

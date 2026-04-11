@@ -53,6 +53,16 @@ class AdminModuleChildModel
         return $stmt->fetch() ?: null;
     }
 
+    public function findAllSimple(): array
+    {
+        $stmt = $this->db->query(
+            'SELECT child_id AS id, nickname AS name, age
+             FROM children
+             ORDER BY nickname ASC'
+        );
+        return $stmt->fetchAll();
+    }
+
     // ── Write ─────────────────────────────────────────────────────────────────
 
     public function create(array $data): int
