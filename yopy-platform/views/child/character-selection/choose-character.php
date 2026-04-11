@@ -1371,7 +1371,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_
   <div id="portal"></div>
 
   <div class="topbar">
-    <span class="tb-logo">YOPY</span>
+    <a href="../../auth/modeChose.php" style=" text-decoration: none;"> <span class="tb-logo">YOPY</span> </a>
     <span class="tb-center">&#10024; Who are you feeling today?</span>
     <span class="tb-pill">Hey <?php echo $nickname; ?>!</span>
   </div>

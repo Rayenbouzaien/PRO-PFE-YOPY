@@ -110,7 +110,7 @@ unset($_SESSION['old_email'], $_SESSION['login_error'], $_SESSION['login_success
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 60px 20px;
+      padding: 10px 20px;
     }
 
     /* Find this section in your <style> tag and wrap it in PHP */
@@ -121,6 +121,7 @@ unset($_SESSION['old_email'], $_SESSION['login_error'], $_SESSION['login_success
 
     <?php else: ?>.page-wrap {
       opacity: 1;
+      
       /* Show immediately if there is an error */
     }
 
@@ -133,7 +134,8 @@ unset($_SESSION['old_email'], $_SESSION['login_error'], $_SESSION['login_success
       -webkit-backdrop-filter: blur(24px);
       border: 1.5px solid rgba(163, 119, 157, 0.35);
       border-radius: 32px 32px 32px 32px;
-
+      height: auto;
+      margin-top:0px;
       width: 100%;
       max-width: 640px;
       padding: 4px 52px 48px;
@@ -169,8 +171,8 @@ unset($_SESSION['old_email'], $_SESSION['login_error'], $_SESSION['login_success
     }
 
     .logo-icon-svg {
-      width: 80px;
-      height: 90px;
+      width: 170px;
+      height: 120px;
       filter: drop-shadow(0 6px 18px rgba(102, 51, 153, 0.55));
       animation: mascotBob 3.5s ease-in-out infinite;
       flex-shrink: 0;
@@ -462,7 +464,7 @@ unset($_SESSION['old_email'], $_SESSION['login_error'], $_SESSION['login_success
       display: flex;
       justify-content: center;
       align-items: center;
-      gap: 15px;
+      gap: 45px;
       /* Adjust spacing between mascots */
       margin-bottom: 24px;
       flex-wrap: nowrap;
@@ -791,6 +793,10 @@ unset($_SESSION['old_email'], $_SESSION['login_error'], $_SESSION['login_success
     /* ── Submit ── */
     .sbtn-wrap {
       margin-top: 4px;
+    }
+    .char-wrapper {
+      position: relative;
+      display: inline-block;
     }
 
     .sbtn {
