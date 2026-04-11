@@ -93,7 +93,16 @@ class SearchIntegration {
       );
 
       if (!response.ok) {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        let errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+        try {
+          const errorBody = await response.json();
+          if (errorBody && errorBody.error) {
+            errorMessage = errorBody.error;
+          }
+        } catch (e) {
+          // Ignore JSON parse errors and use the default message.
+        }
+        throw new Error(errorMessage);
       }
 
       const result = await response.json();

@@ -61,6 +61,10 @@ function handleSearch() {
     }
     
     try {
+        if (!is_callable('shell_exec')) {
+            throw new Exception('shell_exec is disabled in PHP configuration');
+        }
+
         // Call Python indexation engine
         $pythonScript = PYTHON_INDEXER;
         
@@ -71,35 +75,44 @@ function handleSearch() {
         
         // Determine Python command based on OS
         $isWindows = strtoupper(substr(PHP_OS, 0, 3)) === 'WIN';
-        
+
+        // Allow explicit Python command override from config/env
+        $pythonCmd = defined('PYTHON_CMD') && PYTHON_CMD !== '' ? PYTHON_CMD : null;
+
         // Try to find Python in system PATH
-        $pythonCmd = null;
-        if ($isWindows) {
-            // Windows: try python.exe first, then python3.exe
-            $output = null;
-            exec('where python.exe 2>nul', $output);
-            if (!empty($output)) {
-                $pythonCmd = 'python.exe';
-            } else {
-                exec('where python3.exe 2>nul', $output);
+        if ($pythonCmd === null) {
+            if ($isWindows) {
+                // Windows: try python.exe, python3.exe, then py.exe
+                $output = null;
+                exec('where python.exe 2>nul', $output);
                 if (!empty($output)) {
-                    $pythonCmd = 'python3.exe';
+                    $pythonCmd = 'python.exe';
                 } else {
-                    $pythonCmd = 'python';
+                    exec('where python3.exe 2>nul', $output);
+                    if (!empty($output)) {
+                        $pythonCmd = 'python3.exe';
+                    } else {
+                        exec('where py.exe 2>nul', $output);
+                        if (!empty($output)) {
+                            $pythonCmd = 'py -3';
+                        } else {
+                            $pythonCmd = 'python';
+                        }
+                    }
                 }
-            }
-        } else {
-            // Unix-like: try python3 first, then python
-            $output = null;
-            exec('which python3 2>/dev/null', $output);
-            if (!empty($output)) {
-                $pythonCmd = 'python3';
             } else {
-                exec('which python 2>/dev/null', $output);
+                // Unix-like: try python3 first, then python
+                $output = null;
+                exec('which python3 2>/dev/null', $output);
                 if (!empty($output)) {
-                    $pythonCmd = 'python';
+                    $pythonCmd = 'python3';
                 } else {
-                    $pythonCmd = 'python';
+                    exec('which python 2>/dev/null', $output);
+                    if (!empty($output)) {
+                        $pythonCmd = 'python';
+                    } else {
+                        $pythonCmd = 'python';
+                    }
                 }
             }
         }
@@ -107,8 +120,8 @@ function handleSearch() {
         // Build command with proper escaping
         $command = $pythonCmd . " " . escapeshellarg($pythonScript) . " " . escapeshellarg($query);
         
-        // Execute command (only capture stdout, stderr to null)
-        $redirectCmd = $isWindows ? ' 2>nul' : ' 2>/dev/null';
+        // Execute command (capture stderr for diagnostics)
+        $redirectCmd = ' 2>&1';
         $output = shell_exec($command . $redirectCmd);
         
         if (!$output) {

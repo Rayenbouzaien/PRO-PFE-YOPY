@@ -150,62 +150,399 @@ function updateNotifBadge() {
 /* ════════════════════════════════════════════════
    DASHBOARD
 ════════════════════════════════════════════════ */
-const pulseData = {
-  day:   { labels:['08:00','10:00','12:00','14:00','16:00','18:00','20:00'], data:[45,72,60,88,75,92,55], range:'today' },
-  week:  { labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],               data:[70,65,80,75,88,92,78], range:'this week' },
-  month: { labels:['W1','W2','W3','W4','W5','W6','W7','W8'],                data:[60,65,72,68,80,84,88,86], range:'last 8 weeks' }
-};
-let activePeriod = 'day';
+const analysisState = { data: null };
+let rangeBound = false;
 
 function initDashboard() {
-  document.getElementById('statChildren').textContent = DB.getChildren().length;
   updateNotifBadge();
+  renderDashNews();
+  setupRangeControls();
+  loadAnalysisRange();
+  document.getElementById('viewLibraryBtn')?.addEventListener('click', openLibraryModal);
+}
+
+function setupRangeControls() {
+  if (rangeBound) return;
+  rangeBound = true;
+
+  const startInput = document.getElementById('rangeStart');
+  const endInput = document.getElementById('rangeEnd');
+  const applyBtn = document.getElementById('applyRange');
+  if (!startInput || !endInput || !applyBtn) return;
+
+  const today = new Date();
+  const start = new Date();
+  start.setDate(today.getDate() - 14);
+  if (!startInput.value) startInput.value = formatDateInput(start);
+  if (!endInput.value) endInput.value = formatDateInput(today);
+
+  applyBtn.addEventListener('click', e => {
+    e.preventDefault();
+    loadAnalysisRange();
+  });
+}
+
+function formatDateInput(date) {
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function parseDateTime(value) {
+  if (!value) return null;
+  const normalized = value.replace(' ', 'T');
+  const parsed = new Date(normalized);
+  return isNaN(parsed.getTime()) ? null : parsed;
+}
+
+function formatLabel(date) {
+  if (!date) return '';
+  const options = { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' };
+  return date.toLocaleString(undefined, options).replace(',', '');
+}
+
+async function loadAnalysisRange() {
+  const startInput = document.getElementById('rangeStart');
+  const endInput = document.getElementById('rangeEnd');
+  if (!startInput || !endInput) return;
+
+  const start = startInput.value;
+  const end = endInput.value;
+  const basePath = window.SH_BASE_PATH || '';
+  const url = `${basePath}/api/parent_analysis_api.php?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`;
+
+  try {
+    const res = await fetch(url, { credentials: 'same-origin' });
+    const payload = await res.json();
+    if (!res.ok || payload.status !== 'success') {
+      throw new Error(payload.message || 'Failed to load analysis');
+    }
+    analysisState.data = payload;
+    renderAnalysisDashboard(payload);
+  } catch (err) {
+    showToast('Unable to load analysis data.', 'error');
+    renderEmptyAnalysis();
+  }
+}
+
+function renderEmptyAnalysis() {
+  document.getElementById('statBalance').textContent = '--';
+  document.getElementById('statBalanceTrend').textContent = '--';
+  document.getElementById('statGrowth').textContent = '--';
+  document.getElementById('statGrowthNote').textContent = '--';
+  document.getElementById('scoreNum').textContent = '--';
+  document.getElementById('scoreChip').textContent = '--';
+  document.getElementById('statChildren').textContent = '0';
+  document.getElementById('statNotifs').textContent = '0';
+  const summary = document.getElementById('summaryGrid');
+  if (summary) summary.innerHTML = '<div class="col-12" style="color:var(--muted)">No data available.</div>';
+  const insights = document.getElementById('insightsList');
+  if (insights) insights.innerHTML = '<div class="insight-item"><div class="insight-icon">ℹ️</div><div><div class="insight-title">No analysis</div><div class="insight-desc">Run sessions to see trends.</div></div></div>';
+  const tableBody = document.getElementById('analysisTableBody');
+  if (tableBody) tableBody.innerHTML = '<tr><td colspan="5" class="muted">No analysis yet.</td></tr>';
+  document.getElementById('historyCount').textContent = '0 entries';
+  destroyChart('pulse');
+}
+
+function renderAnalysisDashboard(payload) {
+  const sessions = payload.sessions || [];
+  const children = payload.children || [];
+  const childMap = new Map(children.map(c => [c.id, c]));
+
+  const sortedSessions = sessions.slice().sort((a, b) => {
+    const aTime = parseDateTime(a.start_time)?.getTime() || 0;
+    const bTime = parseDateTime(b.start_time)?.getTime() || 0;
+    return aTime - bTime;
+  });
+
+  const balanceScores = [];
+  const sessionByChild = {};
+  const labelTimes = [];
+  const timeIndex = new Map();
+
+  sortedSessions.forEach(session => {
+    const time = parseDateTime(session.start_time);
+    if (!time) return;
+    const ts = time.getTime();
+    if (!timeIndex.has(ts)) {
+      timeIndex.set(ts, labelTimes.length);
+      labelTimes.push(time);
+    }
+    if (!sessionByChild[session.child_id]) {
+      sessionByChild[session.child_id] = [];
+    }
+    const balance = computeBalance(session.scores);
+    if (balance !== null) {
+      balanceScores.push(balance);
+    }
+    sessionByChild[session.child_id].push({
+      time,
+      balance,
+      state: session.state,
+      confidence: session.confidence,
+      scores: session.scores,
+      game: session.game_slug,
+    });
+  });
+
+  const avgBalance = balanceScores.length ? average(balanceScores) : 0;
+  const trend = computeTrend(balanceScores);
+  const alerts = sortedSessions.filter(s => s.state === 'Agitated / Angry' && s.confidence >= 40).length;
+
+  document.getElementById('statChildren').textContent = children.length.toString();
+  document.getElementById('statBalance').textContent = `${avgBalance.toFixed(0)}%`;
+  document.getElementById('statBalanceTrend').textContent = trend.label;
+  document.getElementById('statGrowth').textContent = trend.deltaLabel;
+  document.getElementById('statGrowthNote').textContent = trend.note;
+  document.getElementById('statNotifs').textContent = alerts.toString();
+
+  const scoreNum = document.getElementById('scoreNum');
+  if (scoreNum) scoreNum.textContent = `${avgBalance.toFixed(0)}`;
+  const scoreChip = document.getElementById('scoreChip');
+  if (scoreChip) scoreChip.textContent = trend.deltaLabel;
+
   const sc = document.querySelector('.score-progress');
   if (sc) {
     const circ = 2 * Math.PI * 86;
     sc.setAttribute('stroke-dasharray', circ);
-    sc.setAttribute('stroke-dashoffset', circ - (0.84 * circ));
+    sc.setAttribute('stroke-dashoffset', circ - (avgBalance / 100) * circ);
   }
-  renderPulseChart(activePeriod);
-  renderDashNews();
-  document.getElementById('viewLibraryBtn')?.addEventListener('click', openLibraryModal);
+
+  renderSummaryGrid(sortedSessions);
+  renderAnalysisChart(labelTimes, sessionByChild, childMap);
+  renderInsightsPanel(sortedSessions, sessionByChild, childMap);
+  renderHistoryTable(sortedSessions, childMap);
+
+  const rangeLabel = document.getElementById('timeRangeLabel');
+  if (rangeLabel) rangeLabel.textContent = `${payload.range.start} → ${payload.range.end}`;
+  const row = document.getElementById('timeLabelRow');
+  if (row) {
+    const samples = labelTimes.slice(0, 5).map(time => `<span>${formatLabel(time)}</span>`).join('');
+    row.innerHTML = samples || '<span>No sessions</span>';
+  }
 }
 
-function renderPulseChart(period) {
-  activePeriod = period;
-  const d = pulseData[period];
-  document.getElementById('timeRangeLabel').textContent = d.range;
-  const row = document.getElementById('timeLabelRow');
-  if (row) row.innerHTML = d.labels.slice(0,5).map(l => `<span>${l}</span>`).join('');
+function computeBalance(scores) {
+  if (!scores) return null;
+  const total = (scores.focus || 0) + (scores.joy || 0) + (scores.frustration || 0) + (scores.boredom || 0);
+  if (total <= 0) return null;
+  return ((scores.focus || 0) + (scores.joy || 0)) / total * 100;
+}
+
+function average(values) {
+  if (!values.length) return 0;
+  return values.reduce((sum, v) => sum + v, 0) / values.length;
+}
+
+function computeTrend(values) {
+  if (values.length < 2) {
+    return { deltaLabel: '0%', label: 'No change', note: 'Stable range' };
+  }
+  const mid = Math.floor(values.length / 2);
+  const first = average(values.slice(0, mid));
+  const second = average(values.slice(mid));
+  const delta = first === 0 ? 0 : ((second - first) / first) * 100;
+  const sign = delta >= 0 ? '+' : '';
+  const deltaLabel = `${sign}${delta.toFixed(0)}%`;
+  const label = delta >= 0 ? `↑ ${deltaLabel} vs early range` : `↓ ${Math.abs(delta).toFixed(0)}% vs early range`;
+  const note = delta >= 0 ? 'Trending upward' : 'Trending downward';
+  return { deltaLabel, label, note };
+}
+
+function renderSummaryGrid(sessions) {
+  const summary = document.getElementById('summaryGrid');
+  if (!summary) return;
+
+  if (!sessions.length) {
+    summary.innerHTML = '<div class="col-12" style="color:var(--muted)">No sessions in range.</div>';
+    return;
+  }
+
+  const stateMap = {
+    'Happy / Confident': { label: 'Happy', emoji: '✨', color: 'var(--gold)' },
+    'High Engagement': { label: 'Focused', emoji: '🎯', color: 'var(--violet)' },
+    'Agitated / Angry': { label: 'Angry', emoji: '🔥', color: 'var(--coral)' },
+    'Disengaged / Sad': { label: 'Sad', emoji: '💜', color: 'var(--violet)' },
+    'Neutral / Evaluating': { label: 'Neutral', emoji: '🌀', color: 'var(--cyan)' },
+  };
+
+  const counts = {};
+  sessions.forEach(s => {
+    const key = stateMap[s.state] ? s.state : 'Neutral / Evaluating';
+    counts[key] = (counts[key] || 0) + 1;
+  });
+
+  const total = sessions.length;
+  const items = Object.keys(counts)
+    .map(key => ({ key, count: counts[key], pct: Math.round((counts[key] / total) * 100) }))
+    .sort((a, b) => b.pct - a.pct)
+    .slice(0, 4);
+
+  summary.innerHTML = items.map(item => {
+    const meta = stateMap[item.key];
+    return `
+      <div class="col-6 col-sm-3">
+        <div class="char-card" style="border-color:${meta.color}">
+          <span class="char-emoji">${meta.emoji}</span>
+          <div class="char-name" style="color:${meta.color}">${meta.label}</div>
+          <div class="char-trait">${item.count} sessions</div>
+          <div class="char-pct" style="color:${meta.color}">${item.pct}%</div>
+          <div class="prog-track mt-2"><div class="prog-fill" style="width:${item.pct}%;background:${meta.color}"></div></div>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderAnalysisChart(labelTimes, sessionByChild, childMap) {
+  const labels = labelTimes.map(formatLabel);
+  const datasets = [];
+  const palette = ['#69DAFF', '#A68CFF', '#FFD166', '#4ECDC4', '#FF6B6B', '#5FCEFF', '#C49BFF'];
+  let colorIndex = 0;
+
+  Object.keys(sessionByChild).forEach(childId => {
+    const child = childMap.get(parseInt(childId, 10));
+    const color = palette[colorIndex % palette.length];
+    colorIndex++;
+    const data = new Array(labelTimes.length).fill(null);
+    sessionByChild[childId].forEach(entry => {
+      const idx = labelTimes.findIndex(t => t.getTime() === entry.time.getTime());
+      if (idx >= 0 && entry.balance !== null) {
+        data[idx] = Math.round(entry.balance);
+      }
+    });
+    datasets.push({
+      label: child ? child.name : `Child ${childId}`,
+      data,
+      borderColor: color,
+      backgroundColor: color + '33',
+      tension: 0.45,
+      fill: false,
+      spanGaps: true,
+      pointRadius: 3,
+      pointHoverRadius: 6,
+    });
+  });
+
   destroyChart('pulse');
   const ctx = document.getElementById('pulseChart')?.getContext('2d');
   if (!ctx) return;
   Charts.pulse = new Chart(ctx, {
     type: 'line',
-    data: {
-      labels: d.labels,
-      datasets: [{ data: d.data, fill: true, tension: 0.45,
-        borderColor: '#69DAFF', borderWidth: 3,
-        backgroundColor: ctx2 => {
-          const g = ctx2.chart.ctx.createLinearGradient(0,0,0,200);
-          g.addColorStop(0,'rgba(105,218,255,0.28)'); g.addColorStop(1,'rgba(105,218,255,0)'); return g;
-        },
-        pointBackgroundColor: '#69DAFF', pointRadius: 4, pointHoverRadius: 7
-      }]
-    },
+    data: { labels, datasets },
     options: {
-      responsive: true, maintainAspectRatio: false,
-      plugins: { legend:{display:false}, tooltip:{backgroundColor:'rgba(19,16,30,0.95)',borderColor:'rgba(105,218,255,0.3)',borderWidth:1,titleColor:'#69DAFF',bodyColor:'#F0EEF8',callbacks:{label:c=>` Wellness: ${c.raw}%`}} },
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: true, labels: { color: 'rgba(240,238,248,0.7)', font: { size: 11 } } },
+        tooltip: {
+          backgroundColor: 'rgba(19,16,30,0.95)',
+          borderColor: 'rgba(105,218,255,0.3)',
+          borderWidth: 1,
+          titleColor: '#69DAFF',
+          bodyColor: '#F0EEF8',
+          callbacks: {
+            label: ctx2 => `${ctx2.dataset.label}: ${ctx2.raw ?? '—'}%`
+          }
+        }
+      },
       scales: {
-        x: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'rgba(240,238,248,0.4)',font:{size:11}} },
-        y: { grid:{color:'rgba(255,255,255,0.04)'}, ticks:{color:'rgba(240,238,248,0.4)',font:{size:11}}, min:0, max:100 }
+        x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: 'rgba(240,238,248,0.4)', font: { size: 10 }, maxTicksLimit: 6 } },
+        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: 'rgba(240,238,248,0.4)', font: { size: 11 } }, min: 0, max: 100 }
       }
     }
   });
-  ['Day','Week','Month'].forEach(p => {
-    const btn = document.getElementById('btn'+p);
-    if (btn) btn.classList.toggle('active', p.toLowerCase() === period);
+}
+
+function renderInsightsPanel(sessions, sessionByChild, childMap) {
+  const insights = document.getElementById('insightsList');
+  if (!insights) return;
+
+  if (!sessions.length) {
+    insights.innerHTML = '<div class="insight-item"><div class="insight-icon">ℹ️</div><div><div class="insight-title">No sessions</div><div class="insight-desc">Play sessions will unlock insights.</div></div></div>';
+    return;
+  }
+
+  const volatility = [];
+  Object.keys(sessionByChild).forEach(childId => {
+    const values = sessionByChild[childId].map(entry => entry.balance).filter(v => v !== null);
+    if (!values.length) return;
+    const avg = average(values);
+    const variance = average(values.map(v => Math.pow(v - avg, 2)));
+    volatility.push({
+      childId,
+      std: Math.sqrt(variance),
+      avg,
+    });
   });
+
+  const mostVolatile = volatility.sort((a, b) => b.std - a.std)[0];
+  const mostEngaged = volatility.sort((a, b) => b.avg - a.avg)[0];
+  const peakFrustration = sessions.slice().sort((a, b) => (b.scores.frustration || 0) - (a.scores.frustration || 0))[0];
+
+  const items = [];
+  if (mostVolatile) {
+    const child = childMap.get(parseInt(mostVolatile.childId, 10));
+    items.push({
+      icon: '📈',
+      title: 'Most volatile curve',
+      desc: `${child ? child.name : 'A child'} shows the widest mood swings in this range.`
+    });
+  }
+  if (mostEngaged) {
+    const child = childMap.get(parseInt(mostEngaged.childId, 10));
+    items.push({
+      icon: '🌟',
+      title: 'Best engagement',
+      desc: `${child ? child.name : 'A child'} has the strongest average balance score.`
+    });
+  }
+  if (peakFrustration) {
+    const child = childMap.get(Number(peakFrustration.child_id));
+    items.push({
+      icon: '⚠️',
+      title: 'Peak frustration',
+      desc: `${child ? child.name : 'A child'} had the highest frustration during ${formatLabel(parseDateTime(peakFrustration.start_time))}.`
+    });
+  }
+
+  insights.innerHTML = items.map(item => `
+    <div class="insight-item">
+      <div class="insight-icon">${item.icon}</div>
+      <div>
+        <div class="insight-title">${item.title}</div>
+        <div class="insight-desc">${item.desc}</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderHistoryTable(sessions, childMap) {
+  const body = document.getElementById('analysisTableBody');
+  const count = document.getElementById('historyCount');
+  if (!body || !count) return;
+
+  if (!sessions.length) {
+    body.innerHTML = '<tr><td colspan="5" class="muted">No analysis data in this range.</td></tr>';
+    count.textContent = '0 entries';
+    return;
+  }
+
+  count.textContent = `${sessions.length} entries`;
+  body.innerHTML = sessions.map(session => {
+    const child = childMap.get(Number(session.child_id));
+    const time = formatLabel(parseDateTime(session.start_time));
+    return `
+      <tr>
+        <td>${child ? child.name : 'Unknown'}</td>
+        <td>${time}</td>
+        <td>${session.state}</td>
+        <td>${session.confidence.toFixed(1)}%</td>
+        <td>${session.game_slug || '—'}</td>
+      </tr>
+    `;
+  }).join('');
 }
 
 function renderDashNews() {
@@ -223,9 +560,7 @@ function renderDashNews() {
     </div>`).join('');
 }
 
-document.getElementById('btnDay')?.addEventListener('click',   () => renderPulseChart('day'));
-document.getElementById('btnWeek')?.addEventListener('click',  () => renderPulseChart('week'));
-document.getElementById('btnMonth')?.addEventListener('click', () => renderPulseChart('month'));
+// Legacy period buttons removed in favor of custom range selector.
 
 function openLibraryModal() {
   const body = document.getElementById('libraryModalBody');
@@ -252,16 +587,116 @@ document.getElementById('closeLibraryModal')?.addEventListener('click', () => do
 ════════════════════════════════════════════════ */
 let selectedDayIdx = 0;
 
-function initMoodMap() {
-  renderWeekGrid();
-  renderDayDetail(selectedDayIdx);
-  renderWeeklyChart();
+function ensureAnalysisData(callback) {
+  if (analysisState.data) {
+    callback(analysisState.data);
+    return;
+  }
+  loadAnalysisRange().then(() => callback(analysisState.data)).catch(() => callback(null));
 }
 
-function renderWeekGrid() {
+function initMoodMap() {
+  ensureAnalysisData(data => {
+    const moodData = buildMoodMapData(data);
+    selectedDayIdx = 0;
+    renderWeekGrid(moodData);
+    renderDayDetail(moodData, selectedDayIdx);
+    renderWeeklyChart(moodData);
+  });
+}
+
+function buildMoodMapData(payload) {
+  const sessions = payload?.sessions || [];
+  const endDate = payload?.range?.end ? new Date(payload.range.end) : new Date();
+  const days = [];
+  const dayMap = new Map();
+
+  for (let i = 6; i >= 0; i--) {
+    const date = new Date(endDate);
+    date.setDate(endDate.getDate() - i);
+    const key = date.toISOString().slice(0, 10);
+    dayMap.set(key, []);
+    days.push({ key, date });
+  }
+
+  sessions.forEach(session => {
+    const time = parseDateTime(session.start_time);
+    if (!time) return;
+    const key = time.toISOString().slice(0, 10);
+    if (dayMap.has(key)) {
+      dayMap.get(key).push(session);
+    }
+  });
+
+  const stateMeta = {
+    'Happy / Confident': { name: 'Happy', emoji: '✨', color: '#FFD166' },
+    'High Engagement': { name: 'Focused', emoji: '🎯', color: '#A68CFF' },
+    'Agitated / Angry': { name: 'Agitated', emoji: '🔥', color: '#FF6B6B' },
+    'Disengaged / Sad': { name: 'Sad', emoji: '💜', color: '#A68CFF' },
+    'Neutral / Evaluating': { name: 'Neutral', emoji: '🌀', color: '#69DAFF' }
+  };
+
+  const dayData = days.map(({ key, date }) => {
+    const sessionsForDay = dayMap.get(key) || [];
+    if (!sessionsForDay.length) {
+      return {
+        key,
+        day: date.toLocaleDateString(undefined, { weekday: 'short' }),
+        name: 'Quiet',
+        emoji: '🌙',
+        score: 0,
+        color: '#69DAFF',
+        emotions: { Joy: 0, Calm: 0, Frustration: 0 },
+        summary: 'No sessions recorded for this day.'
+      };
+    }
+
+    const totals = { Joy: 0, Calm: 0, Frustration: 0 };
+    const balances = [];
+    const stateCounts = {};
+    sessionsForDay.forEach(session => {
+      const scores = session.scores || {};
+      const total = (scores.joy || 0) + (scores.focus || 0) + (scores.frustration || 0) + (scores.boredom || 0);
+      if (total > 0) {
+        totals.Joy += (scores.joy || 0) / total * 100;
+        totals.Calm += (scores.focus || 0) / total * 100;
+        totals.Frustration += (scores.frustration || 0) / total * 100;
+        balances.push(((scores.joy || 0) + (scores.focus || 0)) / total * 100);
+      }
+      stateCounts[session.state] = (stateCounts[session.state] || 0) + 1;
+    });
+
+    const count = sessionsForDay.length;
+    const joy = totals.Joy / count;
+    const calm = totals.Calm / count;
+    const frustration = totals.Frustration / count;
+    const score = balances.length ? average(balances) : 0;
+    const dominantState = Object.keys(stateCounts).sort((a, b) => stateCounts[b] - stateCounts[a])[0] || 'Neutral / Evaluating';
+    const meta = stateMeta[dominantState] || stateMeta['Neutral / Evaluating'];
+
+    return {
+      key,
+      day: date.toLocaleDateString(undefined, { weekday: 'short' }),
+      name: meta.name,
+      emoji: meta.emoji,
+      score: Math.round(score),
+      color: meta.color,
+      emotions: {
+        Joy: Math.round(joy),
+        Calm: Math.round(calm),
+        Frustration: Math.round(frustration)
+      },
+      summary: `${count} sessions recorded. Dominant state: ${meta.name}.`
+    };
+  });
+
+  return { days: dayData };
+}
+
+function renderWeekGrid(moodData) {
   const grid = document.getElementById('weekMapGrid');
   if (!grid) return;
-  grid.innerHTML = CONTENT.weekDays.map((d, i) => `
+  grid.innerHTML = moodData.days.map((d, i) => `
     <div class="day-tile ${i===selectedDayIdx?'sel':''}" style="--day-color:${d.color}" onclick="selectDay(${i})" role="listitem">
       <div class="day-lbl">${d.day}</div>
       <div class="day-emoji">${d.emoji}</div>
@@ -273,15 +708,16 @@ function renderWeekGrid() {
 
 window.selectDay = function(i) {
   selectedDayIdx = i;
-  renderWeekGrid();
-  renderDayDetail(i);
+  const moodData = buildMoodMapData(analysisState.data);
+  renderWeekGrid(moodData);
+  renderDayDetail(moodData, i);
 };
 
-function renderDayDetail(i) {
-  const d = CONTENT.weekDays[i];
+function renderDayDetail(moodData, i) {
+  const d = moodData.days[i];
   const el = document.getElementById('dayDetailPanel');
   if (!el) return;
-  const emoColors = { Joy:'#FFD166', Calm:'#69DAFF', Curiosity:'#A68CFF', Frustration:'#FF6B6B', Anxiety:'#FF9F43' };
+  const emoColors = { Joy:'#FFD166', Calm:'#69DAFF', Frustration:'#FF6B6B' };
   el.innerHTML = `
     <div class="detail-top">
       <div>
@@ -301,18 +737,18 @@ function renderDayDetail(i) {
     </div>`;
 }
 
-function renderWeeklyChart() {
+function renderWeeklyChart(moodData) {
   destroyChart('weekly');
   const ctx = document.getElementById('weeklyChart')?.getContext('2d');
   if (!ctx) return;
   Charts.weekly = new Chart(ctx, {
     type: 'line',
     data: {
-      labels: CONTENT.weekDays.map(d => d.day),
+      labels: moodData.days.map(d => d.day),
       datasets: [
-        { label:'Joy',         data:CONTENT.weekDays.map(d=>d.emotions.Joy),         borderColor:'#FFD166',fill:true,backgroundColor:'rgba(255,209,102,0.08)',tension:0.4,borderWidth:2,pointRadius:4 },
-        { label:'Calm',        data:CONTENT.weekDays.map(d=>d.emotions.Calm),        borderColor:'#69DAFF',fill:true,backgroundColor:'rgba(105,218,255,0.05)',tension:0.4,borderWidth:2,pointRadius:4 },
-        { label:'Frustration', data:CONTENT.weekDays.map(d=>d.emotions.Frustration), borderColor:'#FF6B6B',fill:false,tension:0.4,borderWidth:2,borderDash:[4,4],pointRadius:3 }
+        { label:'Joy',         data:moodData.days.map(d=>d.emotions.Joy),         borderColor:'#FFD166',fill:true,backgroundColor:'rgba(255,209,102,0.08)',tension:0.4,borderWidth:2,pointRadius:4 },
+        { label:'Calm',        data:moodData.days.map(d=>d.emotions.Calm),        borderColor:'#69DAFF',fill:true,backgroundColor:'rgba(105,218,255,0.05)',tension:0.4,borderWidth:2,pointRadius:4 },
+        { label:'Frustration', data:moodData.days.map(d=>d.emotions.Frustration), borderColor:'#FF6B6B',fill:false,tension:0.4,borderWidth:2,borderDash:[4,4],pointRadius:3 }
       ]
     },
     options: {
@@ -330,8 +766,14 @@ function renderWeeklyChart() {
    DEEP INSIGHTS
 ════════════════════════════════════════════════ */
 function initInsights() {
-  if (!insightsInited) { animateCounters(); insightsInited = true; }
-  renderGrowthChart();
+  ensureAnalysisData(data => {
+    renderInsightsOverview(data);
+    if (!insightsInited) {
+      animateCounters();
+      insightsInited = true;
+    }
+    renderGrowthChart(data);
+  });
 }
 
 function animateCounters() {
@@ -347,17 +789,21 @@ function animateCounters() {
   });
 }
 
-function renderGrowthChart() {
+function renderGrowthChart(payload) {
   destroyChart('growth');
   const ctx = document.getElementById('growthChart')?.getContext('2d');
   if (!ctx) return;
+
+  const sessions = payload?.sessions || [];
+  const { labels, maturity, social } = buildWeeklySeries(sessions);
+
   Charts.growth = new Chart(ctx, {
     type: 'line',
     data: {
-      labels: ['WK 31','WK 32','WK 33','WK 34','WK 35'],
+      labels,
       datasets: [
-        { label:'Emotional Maturity', data:[60,68,72,78,84], borderColor:'#69DAFF', backgroundColor:'rgba(105,218,255,0.1)', tension:0.4, fill:true, borderWidth:2 },
-        { label:'Social Interaction',  data:[55,58,65,70,76], borderColor:'#A68CFF', backgroundColor:'rgba(166,140,255,0.05)', tension:0.4, borderWidth:2 }
+        { label:'Emotional Maturity', data:maturity, borderColor:'#69DAFF', backgroundColor:'rgba(105,218,255,0.1)', tension:0.4, fill:true, borderWidth:2 },
+        { label:'Social Interaction',  data:social, borderColor:'#A68CFF', backgroundColor:'rgba(166,140,255,0.05)', tension:0.4, borderWidth:2 }
       ]
     },
     options: {
@@ -365,10 +811,113 @@ function renderGrowthChart() {
       plugins:{ legend:{labels:{color:'rgba(240,238,248,0.6)',font:{size:11},boxWidth:12}}, tooltip:{backgroundColor:'rgba(19,16,30,0.95)'} },
       scales:{
         x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'rgba(240,238,248,0.4)',font:{size:11}}},
-        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'rgba(240,238,248,0.4)',font:{size:11}}}
+        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'rgba(240,238,248,0.4)',font:{size:11}},min:0,max:100}
       }
     }
   });
+}
+
+function buildWeeklySeries(sessions) {
+  if (!sessions.length) {
+    return { labels: ['WK 1','WK 2','WK 3','WK 4'], maturity: [0,0,0,0], social: [0,0,0,0] };
+  }
+  const weekMap = new Map();
+  sessions.forEach(session => {
+    const time = parseDateTime(session.start_time);
+    if (!time) return;
+    const weekKey = `${time.getFullYear()}-W${Math.ceil((time.getDate() + 6 - time.getDay()) / 7)}`;
+    if (!weekMap.has(weekKey)) {
+      weekMap.set(weekKey, []);
+    }
+    weekMap.get(weekKey).push(session);
+  });
+
+  const entries = Array.from(weekMap.entries()).slice(-6);
+  const labels = [];
+  const maturity = [];
+  const social = [];
+
+  entries.forEach(([key, sessionsForWeek]) => {
+    const balances = [];
+    const joyValues = [];
+    sessionsForWeek.forEach(session => {
+      const scores = session.scores || {};
+      const total = (scores.joy || 0) + (scores.focus || 0) + (scores.frustration || 0) + (scores.boredom || 0);
+      if (total > 0) {
+        balances.push(((scores.joy || 0) + (scores.focus || 0)) / total * 100);
+        joyValues.push((scores.joy || 0) / total * 100);
+      }
+    });
+    labels.push(key.replace('-', ' '));
+    maturity.push(Math.round(average(balances)) || 0);
+    social.push(Math.round(average(joyValues)) || 0);
+  });
+
+  return { labels, maturity, social };
+}
+
+function renderInsightsOverview(payload) {
+  const sessions = payload?.sessions || [];
+  const children = payload?.children || [];
+  const childMap = new Map(children.map(c => [c.id, c]));
+  const story = document.getElementById('insightsStory');
+  const chips = document.getElementById('insightsChips');
+
+  if (!sessions.length) {
+    if (story) story.textContent = 'No sessions are available yet. Encourage play to unlock richer insights.';
+    if (chips) chips.innerHTML = '<span class="chip chip-cyan">No insights yet</span>';
+    return;
+  }
+
+  const balances = sessions.map(s => computeBalance(s.scores)).filter(v => v !== null);
+  const avgBalance = balances.length ? average(balances) : 0;
+  const frustrationPeak = sessions.reduce((max, s) => (s.scores.frustration || 0) > (max.scores?.frustration || 0) ? s : max, sessions[0]);
+  const bestSession = sessions.reduce((max, s) => (computeBalance(s.scores) || 0) > (computeBalance(max.scores) || 0) ? s : max, sessions[0]);
+
+  const bestChild = childMap.get(Number(bestSession.child_id));
+  const peakChild = childMap.get(Number(frustrationPeak.child_id));
+
+  if (story) {
+    story.innerHTML = `Across the selected range, overall balance sits around <strong style="color:var(--cyan)">${avgBalance.toFixed(0)}%</strong>. ` +
+      `${bestChild ? bestChild.name : 'One child'} reached the strongest engagement session, ` +
+      `while ${peakChild ? peakChild.name : 'another child'} showed the highest frustration spike.`;
+  }
+
+  if (chips) {
+    chips.innerHTML = `
+      <span class="chip chip-cyan">📈 Balance ${avgBalance.toFixed(0)}%</span>
+      <span class="chip chip-coral">⚠️ Peak frustration</span>
+      <span class="chip chip-violet">🎯 Best engagement</span>
+    `;
+  }
+
+  setTrendCard('trendWellness', 'trendWellnessDiff', avgBalance, 'Wellness');
+  const focusAvg = average(sessions.map(s => scorePercent(s.scores, 'focus')));
+  setTrendCard('trendFocus', 'trendFocusDiff', focusAvg, 'Focus');
+  const stressAvg = average(sessions.map(s => scorePercent(s.scores, 'frustration')));
+  setTrendCard('trendStress', 'trendStressDiff', stressAvg, 'Stress');
+  const socialAvg = average(sessions.map(s => scorePercent(s.scores, 'joy')));
+  setTrendCard('trendSocial', 'trendSocialDiff', socialAvg, 'Social');
+}
+
+function scorePercent(scores, key) {
+  if (!scores) return 0;
+  const total = (scores.joy || 0) + (scores.focus || 0) + (scores.frustration || 0) + (scores.boredom || 0);
+  if (total <= 0) return 0;
+  return (scores[key] || 0) / total * 100;
+}
+
+function setTrendCard(valueId, diffId, value, label) {
+  const valEl = document.getElementById(valueId);
+  const diffEl = document.getElementById(diffId);
+  if (valEl) {
+    const target = Math.round(value || 0);
+    valEl.dataset.target = target;
+    valEl.textContent = insightsInited ? String(target) : '0';
+  }
+  if (diffEl) {
+    diffEl.textContent = `${label} avg ${Math.round(value || 0)} pts`;
+  }
 }
 
 /* ════════════════════════════════════════════════

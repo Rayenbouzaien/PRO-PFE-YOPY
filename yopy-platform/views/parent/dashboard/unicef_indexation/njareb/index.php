@@ -1,4 +1,18 @@
 
+<?php
+$basePath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
+for ($i = 0; $i < 5; $i++) {
+  $basePath = dirname($basePath);
+}
+$basePath = $basePath === '/' ? '' : $basePath;
+
+session_start();
+
+if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'parent') {
+  header('Location: ' . $basePath . '/auth/login');
+  exit;
+}
+?>
 
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
@@ -21,7 +35,10 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <!-- App CSS -->
   <link rel="stylesheet" href="style.css"/>
-  <link rel="stylesheet" href="guide.css"/>
+  <link rel="stylesheet" href="Guide.css"/>
+  <script>
+    window.SH_BASE_PATH = "<?= htmlspecialchars($basePath, ENT_QUOTES, 'UTF-8') ?>";
+  </script>
 </head>
 <body>
 
@@ -231,9 +248,9 @@
                 <div class="stat-icon" style="background:rgba(105,218,255,0.12);color:var(--cyan)">
                   <span class="material-symbols-outlined">sentiment_very_satisfied</span>
                 </div>
-                <div class="stat-value gradient-text">84</div>
+                <div class="stat-value gradient-text" id="statBalance">--</div>
                 <div class="stat-label">Balance Score</div>
-                <div class="stat-trend up">↑ +12% vs last week</div>
+                <div class="stat-trend up" id="statBalanceTrend">--</div>
               </div>
             </div>
             <div class="col-6 col-xl-3" role="listitem">
@@ -251,9 +268,9 @@
                 <div class="stat-icon" style="background:rgba(255,209,102,0.12);color:var(--gold)">
                   <span class="material-symbols-outlined">trending_up</span>
                 </div>
-                <div class="stat-value" style="color:var(--gold)">+12%</div>
+                <div class="stat-value" style="color:var(--gold)" id="statGrowth">--</div>
                 <div class="stat-label">Weekly Growth</div>
-                <div class="stat-trend up">↑ Best month yet</div>
+                <div class="stat-trend" id="statGrowthNote">--</div>
               </div>
             </div>
             <div class="col-6 col-xl-3" role="listitem">
@@ -289,9 +306,9 @@
                         style="filter:drop-shadow(0 0 10px rgba(105,218,255,0.5))"/>
                     </svg>
                     <div class="score-center">
-                      <div class="score-num">84</div>
+                        <div class="score-num" id="scoreNum">--</div>
                       <div class="score-lbl">Balance Score</div>
-                      <span class="chip chip-cyan mt-2" style="font-size:10px">↑ +12% this week</span>
+                        <span class="chip chip-cyan mt-2" style="font-size:10px" id="scoreChip">--</span>
                     </div>
                   </div>
                   <p class="label text-center mt-3">Weekly Emotional Balance</p>
@@ -304,44 +321,7 @@
                 <span class="label">Emotional Summary</span>
                 <h2 class="gradient-text" style="font-family:var(--fh);font-size:clamp(18px,3vw,22px);font-weight:800;margin:6px 0 3px">Your Child's Emotional World</h2>
                 <p style="font-size:12px;color:var(--muted);margin-bottom:18px">Emotional states through friendly companions</p>
-                <div class="row g-2">
-                  <div class="col-6 col-sm-3">
-                    <div class="char-card" style="border-color:rgba(255,209,102,0.3)">
-                      <span class="char-emoji">✨</span>
-                      <div class="char-name" style="color:var(--gold)">Happy</div>
-                      <div class="char-trait">Full of Sunshine</div>
-                      <div class="char-pct" style="color:var(--gold)">92%</div>
-                      <div class="prog-track mt-2"><div class="prog-fill" style="width:92%;background:var(--gold)"></div></div>
-                    </div>
-                  </div>
-                  <div class="col-6 col-sm-3">
-                    <div class="char-card" style="border-color:rgba(255,107,107,0.3)">
-                      <span class="char-emoji">🔥</span>
-                      <div class="char-name" style="color:var(--coral)">Angry</div>
-                      <div class="char-trait">Fierce &amp; Fearless</div>
-                      <div class="char-pct" style="color:var(--coral)">78%</div>
-                      <div class="prog-track mt-2"><div class="prog-fill" style="width:78%;background:var(--coral)"></div></div>
-                    </div>
-                  </div>
-                  <div class="col-6 col-sm-3">
-                    <div class="char-card" style="border-color:rgba(105,218,255,0.3)">
-                      <span class="char-emoji">🌀</span>
-                      <div class="char-name" style="color:var(--cyan)">Stressed</div>
-                      <div class="char-trait">Alert &amp; Thoughtful</div>
-                      <div class="char-pct" style="color:var(--cyan)">65%</div>
-                      <div class="prog-track mt-2"><div class="prog-fill" style="width:65%;background:var(--cyan)"></div></div>
-                    </div>
-                  </div>
-                  <div class="col-6 col-sm-3">
-                    <div class="char-card" style="border-color:rgba(166,140,255,0.3)">
-                      <span class="char-emoji">💜</span>
-                      <div class="char-name" style="color:var(--violet)">Sad</div>
-                      <div class="char-trait">Brave at Heart</div>
-                      <div class="char-pct" style="color:var(--violet)">14%</div>
-                      <div class="prog-track mt-2"><div class="prog-fill" style="width:14%;background:var(--violet)"></div></div>
-                    </div>
-                  </div>
-                </div>
+                <div class="row g-2" id="summaryGrid"></div>
               </div>
             </div>
           </div>
@@ -354,10 +334,16 @@
                 <h3 style="font-family:var(--fh);font-size:18px;font-weight:700;margin-top:3px">Continuous Sentiment Tracking</h3>
                 <p style="font-size:12px;color:var(--muted);margin-top:1px">Active sessions <span id="timeRangeLabel">today</span></p>
               </div>
-              <div class="period-btns" role="group" aria-label="Time period">
-                <button class="period-btn active" id="btnDay">Day</button>
-                <button class="period-btn" id="btnWeek">Week</button>
-                <button class="period-btn" id="btnMonth">Month</button>
+              <div class="range-controls" role="group" aria-label="Date range">
+                <div class="range-field">
+                  <span>From</span>
+                  <input type="date" id="rangeStart" class="range-input" />
+                </div>
+                <div class="range-field">
+                  <span>To</span>
+                  <input type="date" id="rangeEnd" class="range-input" />
+                </div>
+                <button class="btn btn-ghost btn-sm" id="applyRange">Apply</button>
               </div>
             </div>
             <div style="height:180px;position:relative">
@@ -365,6 +351,47 @@
             </div>
             <div class="time-label-row" id="timeLabelRow">
               <span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>00:00</span>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-lg-4">
+              <div class="card p-4 h-100">
+                <div class="section-hdr mb-3">
+                  <div>
+                    <h3>Insights</h3>
+                    <p>Signals derived from recent sessions</p>
+                  </div>
+                </div>
+                <div class="insights-list" id="insightsList"></div>
+              </div>
+            </div>
+            <div class="col-12 col-lg-8">
+              <div class="card p-4 h-100">
+                <div class="section-hdr mb-3">
+                  <div>
+                    <h3>Analysis History</h3>
+                    <p>Chronological sessions in the selected range</p>
+                  </div>
+                  <span class="chip chip-cyan" id="historyCount">0 entries</span>
+                </div>
+                <div class="table-wrap">
+                  <table class="analysis-table" aria-label="Analysis history">
+                    <thead>
+                      <tr>
+                        <th>Child</th>
+                        <th>Session</th>
+                        <th>State</th>
+                        <th>Confidence</th>
+                        <th>Game</th>
+                      </tr>
+                    </thead>
+                    <tbody id="analysisTableBody">
+                      <tr><td colspan="5" class="muted">Loading analysis…</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -426,12 +453,12 @@
           <div class="ai-card mb-4">
             <div class="ai-badge"><span class="ai-dot"></span> AI Analysis Active</div>
             <h2 style="font-family:var(--fh);font-size:clamp(16px,3vw,20px);font-weight:800;margin-bottom:10px">✨ This Week's Emotional Story</h2>
-            <p style="font-size:14px;color:var(--muted);line-height:1.75;max-width:680px">
+            <p style="font-size:14px;color:var(--muted);line-height:1.75;max-width:680px" id="insightsStory">
               Based on this week's data across all 3 children, <strong style="color:var(--cyan)">Leo</strong> is experiencing a curiosity surge.
               <strong style="color:var(--violet)">Sophia</strong> shows strong social engagement but anxiety spikes on Wednesday afternoons.
               <strong style="color:var(--gold)">Ava</strong> is gradually improving — her joy score rose <strong>18%</strong> this week.
             </p>
-            <div class="d-flex gap-2 mt-3 flex-wrap">
+            <div class="d-flex gap-2 mt-3 flex-wrap" id="insightsChips">
               <span class="chip chip-cyan">📈 Joy ↑ 12%</span>
               <span class="chip chip-violet">🧘 Calm stable</span>
               <span class="chip chip-coral">⚠️ Wed anxiety spike</span>
@@ -443,33 +470,33 @@
             <div class="col-6 col-lg-3">
               <div class="trend-card">
                 <div class="trend-icon">😊</div>
-                <div class="trend-val gradient-text" data-target="88">0</div>
+                <div class="trend-val gradient-text" data-target="88" id="trendWellness">0</div>
                 <div class="trend-lbl">Wellness Score</div>
-                <div class="trend-diff up">↑ +6 pts this week</div>
+                <div class="trend-diff up" id="trendWellnessDiff">↑ +6 pts this week</div>
               </div>
             </div>
             <div class="col-6 col-lg-3">
               <div class="trend-card">
                 <div class="trend-icon">🎯</div>
-                <div class="trend-val" style="color:var(--violet)" data-target="74">0</div>
+                <div class="trend-val" style="color:var(--violet)" data-target="74" id="trendFocus">0</div>
                 <div class="trend-lbl">Focus Index</div>
-                <div class="trend-diff up">↑ +9 pts</div>
+                <div class="trend-diff up" id="trendFocusDiff">↑ +9 pts</div>
               </div>
             </div>
             <div class="col-6 col-lg-3">
               <div class="trend-card">
                 <div class="trend-icon">😰</div>
-                <div class="trend-val" style="color:var(--coral)" data-target="23">0</div>
+                <div class="trend-val" style="color:var(--coral)" data-target="23" id="trendStress">0</div>
                 <div class="trend-lbl">Stress Level</div>
-                <div class="trend-diff up">↓ −5 pts (improved)</div>
+                <div class="trend-diff up" id="trendStressDiff">↓ −5 pts (improved)</div>
               </div>
             </div>
             <div class="col-6 col-lg-3">
               <div class="trend-card">
                 <div class="trend-icon">🤝</div>
-                <div class="trend-val" style="color:var(--mint)" data-target="91">0</div>
+                <div class="trend-val" style="color:var(--mint)" data-target="91" id="trendSocial">0</div>
                 <div class="trend-lbl">Social Score</div>
-                <div class="trend-diff up">↑ +14 pts</div>
+                <div class="trend-diff up" id="trendSocialDiff">↑ +14 pts</div>
               </div>
             </div>
           </div>
@@ -930,8 +957,7 @@
 <script src="app.js"></script>
 <script src="bgthreejs.js"></script>
 <script src="search-integration.js"></script>
-<script src="script.js"></script>
-<script src="guide.js"></script>
+<script src="Guide.js"></script>
 
 <!-- THREE.JS ANIMATED BACKGROUND -->
 <script>
