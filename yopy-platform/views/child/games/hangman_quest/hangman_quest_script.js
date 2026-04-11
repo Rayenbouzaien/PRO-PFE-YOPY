@@ -134,7 +134,16 @@ function initBuddyAvatar() {
     style.boxShadow   = `0 0 18px rgba(${meta.rgb}, 0.55), 0 0 6px rgba(${meta.rgb}, 0.3)`;
 }
 initBuddyAvatar();
+// ── STANDARD BEHAVIOR COLLECTOR ──
+const SIGNAL_MAP = {
+    guess:     'reaction',
+    correct:   'success',
+    wrong:     'error',
+    hint:      'hint'
+};
 
+let collector = new BehaviorCollector('hangman_quest', SIGNAL_MAP);
+let serverSessionId = SESSION_ID;
 
 // Word list (same as before)
 const wordList = [
@@ -209,8 +218,7 @@ let hintsUsed      = 0;
 let elapsed        = 0;
 let timerInterval  = null;
 let startTimestamp = null;
-let serverSessionId= SESSION_ID;
-let collector      = null;
+
 /**
  * The JavaScript code provided includes functions for a Hangman game, with features such as selecting
  * difficulty, starting the game, guessing letters, using hints, updating game elements, and handling
@@ -233,17 +241,30 @@ function selectDiff(el, diff) {
 
 async function startGame() {
     if (gameState !== STATE.INIT) return;
+
     try {
-        const res = await fetch(`../../../games/hangman_quest/hangman_quest_backend.php?action=start`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
+        const res = await fetch('../../../../games/hangman_quest/hangman_quest_backend.php?action=start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ difficulty })
         });
-        const d = await res.json();
-        if (d.status === 'success') serverSessionId = d.data.session_id;
-    } catch(e) {}
+        const data = await res.json();
+        if (data.status === 'success') {
+            serverSessionId = data.data.session_id;
+            console.log('%c[Session] Created id=' + serverSessionId, 'color:#00F5FF');
+            if (collector) collector.setSessionId(serverSessionId);
+        }
+    } catch(e) {
+        console.warn('[Session] Start failed', e);
+    }
+
     collector = (typeof BehaviorCollector !== 'undefined')
-        ? new BehaviorCollector(GAME_ID) : { record: ()=>{}, flush: async()=>{} };
-    // Animate out difficulty
+        ? new BehaviorCollector('hangman_quest', SIGNAL_MAP)
+        : { record: () => {}, flush: async () => {} };
+
+    gameState = STATE.PLAYING;
+
+    // Animate out difficulty screen
     gsap.to("#screen-difficulty", { opacity: 0, y: 30, duration: 0.6, onComplete: () => {
         document.getElementById('screen-difficulty').style.display = 'none';
         const gsScreen = document.getElementById('screen-game');
@@ -252,10 +273,9 @@ async function startGame() {
         gsap.from(".hangman-wrap", { scale: 0.8, opacity: 0, duration: 0.5, delay: 0.2 });
         gsap.from("#word-display .letter-slot", { opacity: 0, y: 20, stagger: 0.03, duration: 0.4, delay: 0.3 });
     }});
-    gameState = STATE.PLAYING;
+
     pickWord();
 }
-
 function pickWord() {
     const cfg = DIFF_CONFIG[difficulty];
     let pool = wordList.filter(w => w.word.length <= (cfg.maxLen || 999));
@@ -356,13 +376,13 @@ function guessLetter(letter) {
     if (guessedLetters.has(letter)) return;
     guessedLetters.add(letter);
     const btn = document.getElementById(`key-${letter}`);
-    if (currentWord.includes(letter)) {
+    if (currentWord.includes(letter)) {if (collector) collector.record('correct', letter);
         btn.classList.add('correct');
         animateReveal(letter);
         playSound('../../../public/sounds/hangman_quest/green.mp3');
         if (collector) collector.record('matches', 1);
         gsap.to(btn, { scale: 1.15, duration: 0.1, yoyo: true, repeat: 1 });
-    } else {
+    } else {if (collector) collector.record('wrong', null);
         wrongCount++;
         btn.classList.add('wrong');
         updateHangman();
@@ -382,6 +402,7 @@ function useHint() {
     const letter = unrevealed[Math.floor(Math.random() * unrevealed.length)];
     guessedLetters.add(letter);
     hintsUsed++;
+    if (collector) collector.record('hint', null);
     const btn = document.getElementById(`key-${letter}`);
     if (btn) { btn.classList.add('hinted'); btn.disabled = true; }
     animateReveal(letter, true);
@@ -422,21 +443,26 @@ async function endGame(isVictory) {
     if (gameState !== STATE.PLAYING) return;
     gameState = STATE.DONE;
     stopTimer();
+
     if (collector) await collector.flush();
+
     const score = isVictory ? calcScore() : 0;
+
     let emoji = isVictory ? (score > 800 ? '🏆' : '✨') : '💀';
     document.getElementById('result-emoji').textContent = emoji;
     document.getElementById('result-title').textContent = isVictory ? 'Shadow Monarch\'s Favor' : 'The Abyss Claims...';
     document.getElementById('result-word').textContent = `The word was: ${currentWord.toUpperCase()}`;
     document.getElementById('result-score-display').textContent = `Souls: ${score}`;
     document.getElementById('result-detail').textContent = `${elapsed}s · ${wrongCount} errors · ${hintsUsed} runes · ${DIFF_CONFIG[difficulty].label}`;
+
     document.getElementById('result-overlay').classList.add('show');
     gsap.fromTo("#result-overlay > *", { y: 40, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.1, duration: 0.6, ease: "power3.out" });
+
     playSound(isVictory ? '../../../public/sounds/hangman_quest/green.mp3' : '../../../public/sounds/hangman_quest/wrong.mp3');
+
     await submitScore(score, Math.max(3, elapsed));
     gameState = STATE.SAVED;
 }
-
 function calcScore() {
     const cfg = DIFF_CONFIG[difficulty];
     const timeBonus = Math.max(0, 1000 - elapsed * 2);
@@ -464,17 +490,32 @@ function startTimer() {
 function stopTimer() { clearInterval(timerInterval); }
 
 async function submitScore(points, completionTime) {
+    console.log('%c[Score] Submitting →', 'color:#FFD700', { points, completionTime });
     const badge = document.getElementById('submitting-badge');
     badge.classList.add('show');
-    try {
-        await fetch(`../../../games/hangman_quest/hangman_quest_backend.php?action=score`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ session_id: serverSessionId, points, completion_time: completionTime, difficulty })
-        });
-    } catch(e) {}
-    finally { badge.classList.remove('show'); }
-}
 
+    try {
+        const res = await fetch('../../../../games/hangman_quest/hangman_quest_backend.php?action=score', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                session_id: serverSessionId,
+                points: points,
+                completion_time: completionTime
+            })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+            console.log('%c[Score] Saved ✓ points=' + data.data.points + ' | time=' + data.data.completion_time, 'color:#39FF14');
+        } else {
+            console.warn('%c[Score] Save failed:', data.message, 'color:#FF4444');
+        }
+    } catch(e) {
+        console.error('%c[Score] Network error:', e);
+    } finally {
+        badge.classList.remove('show');
+    }
+}
 function resetToMenu() {
     document.getElementById('result-overlay').classList.remove('show');
     document.getElementById('screen-game').style.display = 'none';
@@ -484,7 +525,14 @@ function resetToMenu() {
     gsap.fromTo("#screen-difficulty", { opacity: 0 }, { opacity: 1, duration: 0.5 });
 }
 function goMenu() { window.location.href = '../../game-menu/menu.php'; }
-function playSound(name) { try { const audio = new Audio(name); audio.volume = 0.3; audio.play(); } catch(e) {} }
+function playSound(name) {
+    // Silent — prevents console spam when files are missing
+    try {
+        const audio = new Audio(name);
+        audio.volume = 0.3;
+        audio.play().catch(() => {});
+    } catch(e) {}
+}
 
 window.addEventListener('keydown', e => {
     if (gameState !== STATE.PLAYING) return;
