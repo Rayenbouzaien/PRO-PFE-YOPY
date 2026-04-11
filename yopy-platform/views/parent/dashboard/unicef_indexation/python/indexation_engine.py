@@ -39,7 +39,7 @@ class IndexationEngine:
     def __init__(self):
         self.db_config = {
             'host': os.getenv('DB_HOST', 'localhost'),
-            'port': int(os.getenv('DB_PORT', '3306')),
+            'port': int(os.getenv('DB_PORT', '3307')),   # XAMPP default is 3307
             'user': os.getenv('DB_USER', 'root'),
             'password': os.getenv('DB_PASS', ''),
             'database': os.getenv('DB_NAME', 'unicef_news_db')
@@ -50,6 +50,7 @@ class IndexationEngine:
         FIX Bug 1 & 2: Create missing DB objects so the engine never crashes
         on a fresh database.
           - Adds 'indexed_date' column to unicef_news if it doesn't exist.
+          - Adds 'source' and 'category' columns if they don't exist.
           - Creates 'indexation_log' table if it doesn't exist.
         """
         # Add indexed_date column to unicef_news if missing
@@ -57,6 +58,20 @@ class IndexationEngine:
         if not cursor.fetchone():
             cursor.execute(
                 "ALTER TABLE unicef_news ADD COLUMN indexed_date DATETIME NULL DEFAULT NULL"
+            )
+
+        # Add source column if missing (extract_news.py saves this field)
+        cursor.execute("SHOW COLUMNS FROM unicef_news LIKE 'source'")
+        if not cursor.fetchone():
+            cursor.execute(
+                "ALTER TABLE unicef_news ADD COLUMN source VARCHAR(255) NULL DEFAULT NULL"
+            )
+
+        # Add category column if missing
+        cursor.execute("SHOW COLUMNS FROM unicef_news LIKE 'category'")
+        if not cursor.fetchone():
+            cursor.execute(
+                "ALTER TABLE unicef_news ADD COLUMN category VARCHAR(100) NULL DEFAULT NULL"
             )
 
         # Create indexation_log table if missing
