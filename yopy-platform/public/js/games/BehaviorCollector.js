@@ -88,10 +88,15 @@ class BehaviorCollector {
         const url = '../../../../api/behavior_api.php';
 
         if (navigator.sendBeacon) {
-            navigator.sendBeacon(
-                url,
-                new Blob([JSON.stringify(payload)], { type: 'application/json' })
-            );
+            if (typeof Blob !== 'undefined') {
+                navigator.sendBeacon(
+                    url,
+                    new Blob([JSON.stringify(payload)], { type: 'application/json' })
+                );
+            } else {
+                // Blob unsupported (Node/test environment) — send raw JSON string
+                try { navigator.sendBeacon(url, JSON.stringify(payload)); } catch (e) {}
+            }
         } else {
             await fetch(url, {
                 method:  'POST',
