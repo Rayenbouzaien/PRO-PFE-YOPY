@@ -1,3 +1,19 @@
+
+<?php
+$basePath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
+for ($i = 0; $i < 5; $i++) {
+  $basePath = dirname($basePath);
+}
+$basePath = $basePath === '/' ? '' : $basePath;
+
+session_start();
+
+if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'parent') {
+  header('Location: ' . $basePath . '/auth/login');
+  exit;
+}
+?>
+
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
@@ -19,499 +35,10 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <!-- App CSS -->
   <link rel="stylesheet" href="style.css"/>
-  <link rel="stylesheet" href="guide.css"/>
-  <!-- Enhanced Theme System -->
-  <link rel="stylesheet" href="style-enhanced.css"/>
-
-  <!-- ═══ UX IMPROVEMENTS ═══ -->
-  <style>
-    /* ── Page Transitions ─────────────────────────────── */
-    .page {
-      transition: opacity 0.22s cubic-bezier(.4,0,.2,1),
-                  transform 0.25s cubic-bezier(.4,0,.2,1);
-    }
-    .page.page-out {
-      opacity: 0 !important;
-      transform: translateX(-18px) !important;
-      pointer-events: none;
-    }
-    .page.page-in {
-      opacity: 0;
-      transform: translateX(18px);
-    }
-
-    /* ── Sidebar Collapse (desktop) ───────────────────── */
-    .sidebar-collapse-btn {
-      background: none;
-      border: none;
-      color: var(--muted, #888);
-      cursor: pointer;
-      padding: 4px;
-      border-radius: 8px;
-      display: flex;
-      align-items: center;
-      transition: color .2s, background .2s;
-      margin-left: auto;
-    }
-    .sidebar-collapse-btn:hover { color: var(--fg, #fff); background: rgba(255,255,255,.08); }
-    @media (max-width: 767px) { .sidebar-collapse-btn { display: none !important; } }
-
-    .sidebar.collapsed { width: 64px !important; overflow: hidden; }
-    .sidebar.collapsed .sidebar-brand,
-    .sidebar.collapsed .nav-label,
-    .sidebar.collapsed .nav-section,
-    .sidebar.collapsed .nav-badge { display: none !important; }
-    .sidebar.collapsed .sidebar-bottom .nav-item { justify-content: center; }
-    .sidebar.collapsed .nav-item { justify-content: center; padding-inline: 0; }
-    .sidebar.collapsed .sidebar-top { justify-content: center; }
-    .sidebar.collapsed .sidebar-logo { margin: 0 auto; }
-
-    /* ── Child Quick-Switcher ─────────────────────────── */
-    .child-switcher {
-      position: relative;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      background: rgba(255,255,255,.06);
-      border: 1px solid rgba(255,255,255,.1);
-      border-radius: 22px;
-      padding: 4px 10px 4px 6px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--fg, #fff);
-      transition: background .2s;
-      user-select: none;
-      white-space: nowrap;
-    }
-    .child-switcher:hover { background: rgba(255,255,255,.1); }
-    .child-switcher .cs-avatar { font-size: 18px; line-height: 1; }
-    .child-switcher .cs-arrow { font-size: 16px; color: var(--muted, #888); transition: transform .2s; }
-    .child-switcher.open .cs-arrow { transform: rotate(180deg); }
-
-    .child-dropdown {
-      position: absolute;
-      top: calc(100% + 8px);
-      left: 0;
-      min-width: 180px;
-      background: var(--card, #1a1a2e);
-      border: 1px solid rgba(255,255,255,.12);
-      border-radius: 14px;
-      padding: 6px;
-      box-shadow: 0 12px 40px rgba(0,0,0,.4);
-      z-index: 9999;
-      display: none;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .child-dropdown.open { display: flex; }
-    .child-dropdown-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 8px 10px;
-      border-radius: 9px;
-      cursor: pointer;
-      font-size: 13px;
-      font-weight: 500;
-      transition: background .15s;
-    }
-    .child-dropdown-item:hover { background: rgba(255,255,255,.07); }
-    .child-dropdown-item.active { background: rgba(105,218,255,.12); color: var(--cyan, #69daff); }
-    .child-dropdown-item .cdi-emoji { font-size: 20px; }
-    .child-dropdown-divider { height: 1px; background: rgba(255,255,255,.08); margin: 4px 0; }
-    .child-dropdown-add { color: var(--muted, #888); font-size: 12px; }
-    .child-dropdown-add:hover { color: var(--fg, #fff); background: rgba(255,255,255,.05); }
-
-    /* ── Notification Drawer ──────────────────────────── */
-    .notif-drawer-backdrop {
-      position: fixed; inset: 0;
-      background: rgba(0,0,0,.45);
-      z-index: 1199;
-      opacity: 0; pointer-events: none;
-      transition: opacity .25s;
-    }
-    .notif-drawer-backdrop.open { opacity: 1; pointer-events: auto; }
-
-    .notif-drawer {
-      position: fixed;
-      top: 0; right: 0;
-      height: 100dvh;
-      width: min(380px, 100vw);
-      background: var(--card, #1a1a2e);
-      border-left: 1px solid rgba(255,255,255,.1);
-      z-index: 1200;
-      display: flex; flex-direction: column;
-      transform: translateX(100%);
-      transition: transform .3s cubic-bezier(.4,0,.2,1);
-      box-shadow: -12px 0 48px rgba(0,0,0,.35);
-    }
-    .notif-drawer.open { transform: translateX(0); }
-
-    .notif-drawer-hdr {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 18px 20px 14px;
-      border-bottom: 1px solid rgba(255,255,255,.08);
-      flex-shrink: 0;
-    }
-    .notif-drawer-title {
-      font-family: var(--fh, sans-serif);
-      font-size: 16px; font-weight: 700;
-    }
-    .notif-drawer-body {
-      flex: 1; overflow-y: auto;
-      padding: 12px 16px;
-      display: flex; flex-direction: column; gap: 8px;
-    }
-    .nd-item {
-      display: flex; gap: 12px; align-items: flex-start;
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: rgba(255,255,255,.04);
-      border: 1px solid rgba(255,255,255,.06);
-      transition: background .15s;
-      cursor: pointer;
-    }
-    .nd-item:hover { background: rgba(255,255,255,.07); }
-    .nd-item.unread { border-color: rgba(105,218,255,.25); }
-    .nd-icon { font-size: 22px; flex-shrink: 0; margin-top: 2px; }
-    .nd-content { flex: 1; min-width: 0; }
-    .nd-title { font-size: 13px; font-weight: 600; margin-bottom: 2px; }
-    .nd-desc  { font-size: 12px; color: var(--muted, #888); line-height: 1.5; }
-    .nd-time  { font-size: 11px; color: var(--muted, #888); margin-top: 4px; }
-    .nd-dot   { width: 7px; height: 7px; border-radius: 50%; background: var(--cyan, #69daff); flex-shrink: 0; margin-top: 6px; }
-    .notif-drawer-footer {
-      padding: 12px 20px;
-      border-top: 1px solid rgba(255,255,255,.08);
-      flex-shrink: 0;
-    }
-
-    /* ── Mobile Bottom Navigation ─────────────────────── */
-    .mobile-bottom-nav {
-      display: none;
-      position: fixed; bottom: 0; left: 0; right: 0;
-      height: 62px;
-      background: var(--card, #1a1a2e);
-      border-top: 1px solid rgba(255,255,255,.1);
-      z-index: 1000;
-      align-items: stretch;
-      justify-content: space-around;
-      padding-bottom: env(safe-area-inset-bottom);
-    }
-    @media (max-width: 767px) {
-      .mobile-bottom-nav { display: flex; }
-      .main-content { padding-bottom: 70px !important; } /* prevent content hidden behind bar */
-    }
-    .mbn-btn {
-      flex: 1;
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      gap: 3px;
-      background: none; border: none;
-      color: var(--muted, #888);
-      font-size: 10px; font-weight: 600;
-      cursor: pointer;
-      transition: color .15s;
-      -webkit-tap-highlight-color: transparent;
-      padding: 0;
-    }
-    .mbn-btn .material-symbols-outlined { font-size: 22px; transition: transform .2s; }
-    .mbn-btn.active { color: var(--cyan, #69daff); }
-    .mbn-btn.active .material-symbols-outlined { transform: translateY(-2px); }
-    .mbn-btn:active .material-symbols-outlined { transform: scale(.88); }
-
-    /* ── Floating Action Button ───────────────────────── */
-    .fab {
-      position: fixed;
-      bottom: 82px; right: 22px;
-      width: 52px; height: 52px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, #69daff, #a68cff);
-      border: none; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 6px 24px rgba(105,218,255,.35);
-      color: #0d0b1e;
-      z-index: 900;
-      transition: transform .2s, box-shadow .2s, opacity .2s;
-      opacity: 0; pointer-events: none;
-    }
-    .fab.visible { opacity: 1; pointer-events: auto; }
-    .fab:hover { transform: scale(1.1); box-shadow: 0 8px 30px rgba(105,218,255,.5); }
-    .fab:active { transform: scale(.93); }
-    .fab .material-symbols-outlined { font-size: 24px; font-variation-settings: 'FILL' 1; }
-    @media (max-width: 767px) { .fab { bottom: 74px; } }
-
-    /* ── Quick Log Modal ──────────────────────────────── */
-    .quick-log-grid {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
-      margin-top: 8px;
-    }
-    .ql-mood-btn {
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      gap: 6px; padding: 14px 8px;
-      background: rgba(255,255,255,.05);
-      border: 2px solid rgba(255,255,255,.08);
-      border-radius: 14px; cursor: pointer;
-      font-size: 12px; font-weight: 600; color: var(--muted, #888);
-      transition: all .18s;
-    }
-    .ql-mood-btn .emoji { font-size: 26px; }
-    .ql-mood-btn:hover { background: rgba(255,255,255,.1); color: var(--fg, #fff); transform: translateY(-2px); }
-    .ql-mood-btn.selected { border-color: var(--cyan, #69daff); background: rgba(105,218,255,.12); color: var(--cyan, #69daff); }
-
-    /* ── Enhanced Toast ───────────────────────────────── */
-    .ux-toast-wrap {
-      position: fixed; top: 70px; right: 16px;
-      z-index: 9999;
-      display: flex; flex-direction: column; gap: 8px;
-      pointer-events: none;
-    }
-    .ux-toast {
-      display: flex; align-items: flex-start; gap: 10px;
-      background: var(--card, #1a1a2e);
-      border: 1px solid rgba(255,255,255,.12);
-      border-radius: 14px;
-      padding: 12px 16px;
-      min-width: 240px; max-width: 320px;
-      box-shadow: 0 8px 28px rgba(0,0,0,.4);
-      pointer-events: auto;
-      animation: toastIn .3s cubic-bezier(.4,0,.2,1) forwards;
-      position: relative; overflow: hidden;
-    }
-    .ux-toast.removing { animation: toastOut .25s forwards; }
-    @keyframes toastIn  { from { opacity:0; transform:translateX(30px); } to { opacity:1; transform:translateX(0); } }
-    @keyframes toastOut { from { opacity:1; transform:translateX(0);   } to { opacity:0; transform:translateX(30px); } }
-    .ux-toast-icon { font-size: 20px; flex-shrink: 0; margin-top: 1px; }
-    .ux-toast-body { flex: 1; min-width: 0; }
-    .ux-toast-msg  { font-size: 13px; font-weight: 600; }
-    .ux-toast-bar  {
-      position: absolute; bottom: 0; left: 0;
-      height: 3px; border-radius: 0 0 14px 14px;
-      animation: toastBar 3s linear forwards;
-    }
-    @keyframes toastBar { from { width:100%; } to { width:0%; } }
-    .ux-toast.success .ux-toast-bar { background: var(--mint, #4ecdc4); }
-    .ux-toast.error   .ux-toast-bar { background: var(--coral, #ff6b6b); }
-    .ux-toast.info    .ux-toast-bar { background: var(--cyan, #69daff); }
-    .ux-toast.warning .ux-toast-bar { background: var(--gold, #ffd166); }
-
-    /* ── News Hero hide on search ─────────────────────────── */
-    #newsHero {
-      transition: opacity .25s ease, max-height .35s cubic-bezier(.4,0,.2,1),
-                  margin .3s ease, padding .3s ease;
-      overflow: hidden;
-      max-height: 600px;
-      opacity: 1;
-    }
-    #newsHero.hidden {
-      max-height: 0 !important;
-      opacity: 0;
-      margin-bottom: 0 !important;
-      pointer-events: none;
-    }
-
-    /* ── Command Palette ──────────────────────────────────── */
-    .cmd-backdrop {
-      position: fixed; inset: 0;
-      background: rgba(0,0,0,.6);
-      backdrop-filter: blur(6px);
-      z-index: 9998;
-      opacity: 0; pointer-events: none;
-      transition: opacity .2s;
-    }
-    .cmd-backdrop.open { opacity: 1; pointer-events: auto; }
-
-    .cmd-palette {
-      position: fixed;
-      top: 18vh; left: 50%;
-      transform: translateX(-50%) translateY(-10px);
-      width: min(580px, calc(100vw - 32px));
-      background: var(--card, #1a1a2e);
-      border: 1px solid rgba(255,255,255,.14);
-      border-radius: 18px;
-      box-shadow: 0 24px 80px rgba(0,0,0,.55);
-      z-index: 9999;
-      overflow: hidden;
-      opacity: 0; pointer-events: none;
-      transition: opacity .2s, transform .22s cubic-bezier(.4,0,.2,1);
-    }
-    .cmd-palette.open {
-      opacity: 1; pointer-events: auto;
-      transform: translateX(-50%) translateY(0);
-    }
-    .cmd-input-row {
-      display: flex; align-items: center; gap: 10px;
-      padding: 14px 18px;
-      border-bottom: 1px solid rgba(255,255,255,.08);
-    }
-    .cmd-input-row .material-symbols-outlined { color: var(--muted, #888); font-size: 20px; flex-shrink: 0; }
-    .cmd-input {
-      flex: 1; background: none; border: none; outline: none;
-      font-size: 15px; font-weight: 500; color: var(--fg, #fff);
-      font-family: var(--fb, inherit);
-    }
-    .cmd-input::placeholder { color: var(--muted, #888); }
-    .cmd-hint { font-size: 11px; color: var(--muted, #888); flex-shrink: 0; }
-
-    .cmd-results { max-height: 380px; overflow-y: auto; padding: 8px; }
-    .cmd-section-label {
-      font-size: 10px; font-weight: 700; text-transform: uppercase;
-      letter-spacing: .08em; color: var(--muted, #888);
-      padding: 6px 10px 4px;
-    }
-    .cmd-item {
-      display: flex; align-items: center; gap: 12px;
-      padding: 10px 12px;
-      border-radius: 10px; cursor: pointer;
-      font-size: 13px; font-weight: 500;
-      transition: background .12s;
-    }
-    .cmd-item:hover, .cmd-item.focused { background: rgba(105,218,255,.1); color: var(--cyan, #69daff); }
-    .cmd-item .cmd-icon { font-size: 18px; width: 28px; text-align: center; flex-shrink: 0; }
-    .cmd-item .cmd-label { flex: 1; }
-    .cmd-item .cmd-kbd {
-      font-size: 10px; color: var(--muted, #888);
-      background: rgba(255,255,255,.07);
-      border-radius: 5px; padding: 2px 6px;
-    }
-    .cmd-empty {
-      text-align: center; padding: 32px 16px;
-      color: var(--muted, #888); font-size: 13px;
-    }
-    .cmd-footer {
-      border-top: 1px solid rgba(255,255,255,.07);
-      padding: 8px 14px;
-      display: flex; gap: 16px;
-      font-size: 11px; color: var(--muted, #888);
-    }
-    .cmd-footer kbd {
-      background: rgba(255,255,255,.08);
-      border-radius: 4px; padding: 1px 5px;
-      font-family: monospace;
-    }
-
-    /* ── Skeleton Loaders ─────────────────────────────────── */
-    @keyframes shimmer {
-      0%   { background-position: -400px 0; }
-      100% { background-position:  400px 0; }
-    }
-    .skeleton {
-      background: linear-gradient(90deg,
-        rgba(255,255,255,.06) 25%,
-        rgba(255,255,255,.12) 50%,
-        rgba(255,255,255,.06) 75%);
-      background-size: 800px 100%;
-      animation: shimmer 1.4s infinite linear;
-      border-radius: 8px;
-    }
-    .skel-stat {
-      height: 110px; border-radius: 16px; margin-bottom: 0;
-    }
-    .skel-card { height: 200px; border-radius: 16px; }
-    .skel-news { height: 130px; border-radius: 14px; }
-    .skel-line { height: 12px; border-radius: 6px; margin-bottom: 8px; }
-
-    /* ── Scroll-to-Top Button ─────────────────────────────── */
-    .scroll-top-btn {
-      position: fixed;
-      bottom: 82px; right: 84px;
-      width: 40px; height: 40px;
-      border-radius: 50%;
-      background: rgba(255,255,255,.1);
-      border: 1px solid rgba(255,255,255,.15);
-      cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      color: var(--fg, #fff);
-      z-index: 890;
-      opacity: 0; pointer-events: none;
-      transition: opacity .25s, transform .2s, background .2s;
-      transform: translateY(8px);
-      backdrop-filter: blur(6px);
-    }
-    .scroll-top-btn.visible { opacity: 1; pointer-events: auto; transform: translateY(0); }
-    .scroll-top-btn:hover { background: rgba(255,255,255,.18); }
-    @media (max-width: 767px) { .scroll-top-btn { bottom: 74px; right: 16px; } }
-
-    /* ── Page Transitions (polished) ─────────────────────── */
-    @keyframes pageSlideIn {
-      from { opacity:0; transform: translateY(12px) scale(.99); }
-      to   { opacity:1; transform: translateY(0)   scale(1);    }
-    }
-    .page.active { animation: pageSlideIn .28s cubic-bezier(.4,0,.2,1) forwards; }
-
-    /* ── Swipe indicator flash ────────────────────────────── */
-    .swipe-hint {
-      position: fixed; left: 0; top: 50%; transform: translateY(-50%);
-      width: 4px; height: 60px;
-      background: linear-gradient(180deg, transparent, var(--cyan, #69daff), transparent);
-      border-radius: 0 4px 4px 0;
-      z-index: 9000;
-      opacity: 0; pointer-events: none;
-      transition: opacity .3s;
-    }
-    .swipe-hint.show { opacity: 1; }
-
-    /* ── Progress bar on page navigation ─────────────────── */
-    .nav-progress {
-      position: fixed; top: 0; left: 0;
-      height: 2px;
-      background: linear-gradient(90deg, var(--cyan, #69daff), var(--violet, #a68cff));
-      z-index: 9997;
-      width: 0%;
-      transition: width .3s ease, opacity .3s;
-      opacity: 0;
-    }
-    .nav-progress.active { opacity: 1; }
-    /* ====================== THEME VARIABLES ====================== */
-:root {
-  /* Light mode (default) */
-  --bg: #f8f9ff;
-  --bg2: #ffffff;
-  --bg3: #f1f3f9;
-  --fg: #1a1433;
-  --fg2: #6b6b8f;
-  --muted: #8a8aa8;
-  --cyan: #69daff;
-  --violet: #a68cff;
-  --gold: #ffd166;
-  --mint: #4ecdc4;
-  --coral: #ff6b6b;
-  --border: rgba(154, 146, 210, 0.15);
-}
-
-[data-theme="dark"] {
-  /* Dark mode */
-  --bg: #0f0a1f;
-  --bg2: #1a1433;
-  --bg3: #251f42;
-  --fg: #f0eef8;
-  --fg2: #c0b8da;
-  --muted: #a8a3c2;
-  --cyan: #69daff;
-  --violet: #a68cff;
-  --gold: #ffd166;
-  --mint: #4ecdc4;
-  --coral: #ff6b6b;
-  --border: rgba(154, 146, 210, 0.25);
-}
-
-/* Apply variables everywhere */
-body, .page, .card, .nav, .sidebar {
-  background: var(--bg) !important;
-  color: var(--fg);
-}
-
-.bg2 { background: var(--bg2) !important; }
-.bg3 { background: var(--bg3) !important; }
-.text-muted { color: var(--muted) !important; }
-.text-fg2 { color: var(--fg2) !important; }
-
-/* Add more classes you use (examples) */
-.news-card, .char-card, .notif-item, .report-item {
-  background: var(--bg2);
-  border-color: var(--border);
-}
-  </style>
+  <link rel="stylesheet" href="Guide.css"/>
+  <script>
+    window.SH_BASE_PATH = "<?= htmlspecialchars($basePath, ENT_QUOTES, 'UTF-8') ?>";
+  </script>
 </head>
 <body>
 
@@ -612,134 +139,6 @@ body, .page, .card, .nav, .sidebar {
   </div>
 </div>
 
-<!-- ═══════════════════════════════════════════════════════════ NOTIFICATION DRAWER -->
-<div class="notif-drawer-backdrop" id="notifDrawerBackdrop"></div>
-<aside class="notif-drawer" id="notifDrawer" aria-label="Notifications panel">
-  <div class="notif-drawer-hdr">
-    <span class="notif-drawer-title">🔔 Notifications</span>
-    <div class="d-flex align-items-center gap-2">
-      <button class="btn btn-ghost btn-sm" id="ndMarkAllBtn" style="font-size:12px">Mark all read</button>
-      <button class="icon-btn" id="closeNotifDrawer" aria-label="Close"><span class="material-symbols-outlined">close</span></button>
-    </div>
-  </div>
-  <div class="notif-drawer-body" id="notifDrawerBody">
-    <div class="nd-item unread">
-      <div class="nd-icon">⚠️</div>
-      <div class="nd-content">
-        <div class="nd-title">Sophia — Stress Spike Detected</div>
-        <div class="nd-desc">Wednesday 3–5 PM shows repeated frustration peaks. Consider a schedule adjustment.</div>
-        <div class="nd-time">2 hours ago</div>
-      </div>
-      <div class="nd-dot"></div>
-    </div>
-    <div class="nd-item unread">
-      <div class="nd-icon">🌟</div>
-      <div class="nd-content">
-        <div class="nd-title">Ava's Joy Score Improved!</div>
-        <div class="nd-desc">Ava's weekly joy score rose 18% — her best result in 3 weeks.</div>
-        <div class="nd-time">5 hours ago</div>
-      </div>
-      <div class="nd-dot"></div>
-    </div>
-    <div class="nd-item unread">
-      <div class="nd-icon">📊</div>
-      <div class="nd-content">
-        <div class="nd-title">Weekly Report Ready</div>
-        <div class="nd-desc">Your family's weekly emotional intelligence report is ready to view.</div>
-        <div class="nd-time">Yesterday</div>
-      </div>
-      <div class="nd-dot"></div>
-    </div>
-    <div class="nd-item">
-      <div class="nd-icon">🧘</div>
-      <div class="nd-content">
-        <div class="nd-title">Leo — Calm Session Recorded</div>
-        <div class="nd-desc">Leo completed a 20-min calm session. Focus index up by 9 points.</div>
-        <div class="nd-time">2 days ago</div>
-      </div>
-    </div>
-    <div class="nd-item">
-      <div class="nd-icon">💡</div>
-      <div class="nd-content">
-        <div class="nd-title">New Insight Available</div>
-        <div class="nd-desc">Morning routines correlate with 31% higher focus scores across all children.</div>
-        <div class="nd-time">3 days ago</div>
-      </div>
-    </div>
-  </div>
-  <div class="notif-drawer-footer">
-    <button class="btn btn-ghost w-100" onclick="showPage('notifications');closeNotifDrawer()">View all in Notifications page</button>
-  </div>
-</aside>
-
-<!-- ═══════════════════════════════════════════════════════════ QUICK LOG MODAL -->
-<div class="modal-overlay" id="quickLogModal" role="dialog" aria-modal="true" aria-labelledby="quickLogTitle">
-  <div class="modal-box" style="max-width:440px">
-    <div class="modal-header">
-      <h2 id="quickLogTitle">✏️ Quick Mood Log</h2>
-      <button class="icon-btn" id="closeQuickLog" aria-label="Close"><span class="material-symbols-outlined">close</span></button>
-    </div>
-    <div class="modal-body">
-      <p style="font-size:13px;color:var(--muted);margin-bottom:14px">How is your child feeling right now?</p>
-      <div style="margin-bottom:14px">
-        <label class="form-label">Select child</label>
-        <select class="form-input" id="qlChildSelect">
-          <option>🧒 Leo</option>
-          <option>👧 Sophia</option>
-          <option>🌱 Ava</option>
-        </select>
-      </div>
-      <label class="form-label">Current mood</label>
-      <div class="quick-log-grid">
-        <button class="ql-mood-btn selected" data-mood="happy"><span class="emoji">😊</span>Happy</button>
-        <button class="ql-mood-btn" data-mood="calm"><span class="emoji">😌</span>Calm</button>
-        <button class="ql-mood-btn" data-mood="energetic"><span class="emoji">⚡</span>Energetic</button>
-        <button class="ql-mood-btn" data-mood="stressed"><span class="emoji">😰</span>Stressed</button>
-        <button class="ql-mood-btn" data-mood="sad"><span class="emoji">😢</span>Sad</button>
-        <button class="ql-mood-btn" data-mood="angry"><span class="emoji">😠</span>Angry</button>
-      </div>
-      <div class="form-group mt-3 mb-0">
-        <label class="form-label" for="qlNote">Add a note <span style="color:var(--muted)">(optional)</span></label>
-        <input class="form-input" id="qlNote" type="text" placeholder="e.g. After school, seemed tired…"/>
-      </div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="document.getElementById('quickLogModal').classList.remove('active')">Cancel</button>
-      <button class="btn btn-primary" id="qlSubmitBtn">✓ Log Mood</button>
-    </div>
-  </div>
-</div>
-
-<!-- ═══════════════════════════════════════════════════════════ TOAST CONTAINER -->
-<div class="ux-toast-wrap" id="uxToastWrap" aria-live="assertive" aria-atomic="true"></div>
-
-<!-- ═══════════════════════════════════════════════════════════ COMMAND PALETTE -->
-<div class="cmd-backdrop" id="cmdBackdrop"></div>
-<div class="cmd-palette" id="cmdPalette" role="dialog" aria-label="Command palette" aria-modal="true">
-  <div class="cmd-input-row">
-    <span class="material-symbols-outlined">search</span>
-    <input class="cmd-input" id="cmdInput" type="text" placeholder="Search pages, children, actions…" autocomplete="off" spellcheck="false"/>
-    <span class="cmd-hint">ESC to close</span>
-  </div>
-  <div class="cmd-results" id="cmdResults"></div>
-  <div class="cmd-footer">
-    <span><kbd>↑↓</kbd> navigate</span>
-    <span><kbd>↵</kbd> select</span>
-    <span><kbd>⌘K</kbd> toggle</span>
-  </div>
-</div>
-
-<!-- ═══════════════════════════════════════════════════════════ SCROLL TO TOP -->
-<button class="scroll-top-btn" id="scrollTopBtn" aria-label="Scroll to top">
-  <span class="material-symbols-outlined" style="font-size:20px">arrow_upward</span>
-</button>
-
-<!-- ═══════════════════════════════════════════════════════════ NAV PROGRESS BAR -->
-<div class="nav-progress" id="navProgress"></div>
-
-<!-- ═══════════════════════════════════════════════════════════ SWIPE HINT -->
-<div class="swipe-hint" id="swipeHint"></div>
-
 <!-- ═══════════════════════════════════════════════════════════ LAYOUT WRAPPER -->
 <div class="app-layout" id="appLayout">
 
@@ -756,9 +155,6 @@ body, .page, .card, .nav, .sidebar {
     <div class="sidebar-top">
       <div class="sidebar-logo" id="sidebarLogo" tabindex="0" aria-label="Sentiment Hub">🧠</div>
       <span class="sidebar-brand">Sentiment Hub</span>
-      <button class="sidebar-collapse-btn" id="sidebarCollapseBtn" aria-label="Collapse sidebar" title="Collapse sidebar">
-        <span class="material-symbols-outlined" style="font-size:20px">dock_to_right</span>
-      </button>
     </div>
 
     <nav class="sidebar-nav" aria-label="Primary navigation">
@@ -823,33 +219,11 @@ body, .page, .card, .nav, .sidebar {
       </button>
       <h1 class="topbar-title" id="pageTitle">Dashboard</h1>
 
-      <!-- Child Quick-Switcher (shown on dashboard / child pages) -->
-      <div class="child-switcher" id="childSwitcher" role="button" tabindex="0" aria-haspopup="listbox" aria-expanded="false" aria-label="Switch active child">
-        <span class="cs-avatar" id="csSwitcherAvatar">🧒</span>
-        <span id="csSwitcherName">Leo</span>
-        <span class="material-symbols-outlined cs-arrow">expand_more</span>
-        <div class="child-dropdown" id="childDropdown" role="listbox">
-          <div class="child-dropdown-item active" data-child="Leo" data-emoji="🧒" role="option" aria-selected="true">
-            <span class="cdi-emoji">🧒</span> Leo
-          </div>
-          <div class="child-dropdown-item" data-child="Sophia" data-emoji="👧" role="option">
-            <span class="cdi-emoji">👧</span> Sophia
-          </div>
-          <div class="child-dropdown-item" data-child="Ava" data-emoji="🌱" role="option">
-            <span class="cdi-emoji">🌱</span> Ava
-          </div>
-          <div class="child-dropdown-divider"></div>
-          <div class="child-dropdown-item child-dropdown-add" onclick="showPage('add-child')">
-            <span class="cdi-emoji">➕</span> Add child…
-          </div>
-        </div>
-      </div>
-
       <div class="topbar-actions">
         <button class="icon-btn" id="themeToggleBtn" aria-label="Toggle theme">
           <span class="material-symbols-outlined" id="themeIcon">light_mode</span>
         </button>
-        <button class="icon-btn position-relative" id="notifTopBtn" aria-label="Notifications" aria-haspopup="true">
+        <button class="icon-btn position-relative" id="notifTopBtn" aria-label="Notifications">
           <span class="material-symbols-outlined">notifications</span>
           <div class="notif-dot" id="notifDot"></div>
         </button>
@@ -874,9 +248,9 @@ body, .page, .card, .nav, .sidebar {
                 <div class="stat-icon" style="background:rgba(105,218,255,0.12);color:var(--cyan)">
                   <span class="material-symbols-outlined">sentiment_very_satisfied</span>
                 </div>
-                <div class="stat-value gradient-text">84</div>
+                <div class="stat-value gradient-text" id="statBalance">--</div>
                 <div class="stat-label">Balance Score</div>
-                <div class="stat-trend up">↑ +12% vs last week</div>
+                <div class="stat-trend up" id="statBalanceTrend">--</div>
               </div>
             </div>
             <div class="col-6 col-xl-3" role="listitem">
@@ -894,9 +268,9 @@ body, .page, .card, .nav, .sidebar {
                 <div class="stat-icon" style="background:rgba(255,209,102,0.12);color:var(--gold)">
                   <span class="material-symbols-outlined">trending_up</span>
                 </div>
-                <div class="stat-value" style="color:var(--gold)">+12%</div>
+                <div class="stat-value" style="color:var(--gold)" id="statGrowth">--</div>
                 <div class="stat-label">Weekly Growth</div>
-                <div class="stat-trend up">↑ Best month yet</div>
+                <div class="stat-trend" id="statGrowthNote">--</div>
               </div>
             </div>
             <div class="col-6 col-xl-3" role="listitem">
@@ -932,9 +306,9 @@ body, .page, .card, .nav, .sidebar {
                         style="filter:drop-shadow(0 0 10px rgba(105,218,255,0.5))"/>
                     </svg>
                     <div class="score-center">
-                      <div class="score-num">84</div>
+                        <div class="score-num" id="scoreNum">--</div>
                       <div class="score-lbl">Balance Score</div>
-                      <span class="chip chip-cyan mt-2" style="font-size:10px">↑ +12% this week</span>
+                        <span class="chip chip-cyan mt-2" style="font-size:10px" id="scoreChip">--</span>
                     </div>
                   </div>
                   <p class="label text-center mt-3">Weekly Emotional Balance</p>
@@ -947,44 +321,7 @@ body, .page, .card, .nav, .sidebar {
                 <span class="label">Emotional Summary</span>
                 <h2 class="gradient-text" style="font-family:var(--fh);font-size:clamp(18px,3vw,22px);font-weight:800;margin:6px 0 3px">Your Child's Emotional World</h2>
                 <p style="font-size:12px;color:var(--muted);margin-bottom:18px">Emotional states through friendly companions</p>
-                <div class="row g-2">
-                  <div class="col-6 col-sm-3">
-                    <div class="char-card" style="border-color:rgba(255,209,102,0.3)">
-                      <span class="char-emoji">✨</span>
-                      <div class="char-name" style="color:var(--gold)">Happy</div>
-                      <div class="char-trait">Full of Sunshine</div>
-                      <div class="char-pct" style="color:var(--gold)">92%</div>
-                      <div class="prog-track mt-2"><div class="prog-fill" style="width:92%;background:var(--gold)"></div></div>
-                    </div>
-                  </div>
-                  <div class="col-6 col-sm-3">
-                    <div class="char-card" style="border-color:rgba(255,107,107,0.3)">
-                      <span class="char-emoji">🔥</span>
-                      <div class="char-name" style="color:var(--coral)">Angry</div>
-                      <div class="char-trait">Fierce &amp; Fearless</div>
-                      <div class="char-pct" style="color:var(--coral)">78%</div>
-                      <div class="prog-track mt-2"><div class="prog-fill" style="width:78%;background:var(--coral)"></div></div>
-                    </div>
-                  </div>
-                  <div class="col-6 col-sm-3">
-                    <div class="char-card" style="border-color:rgba(105,218,255,0.3)">
-                      <span class="char-emoji">🌀</span>
-                      <div class="char-name" style="color:var(--cyan)">Stressed</div>
-                      <div class="char-trait">Alert &amp; Thoughtful</div>
-                      <div class="char-pct" style="color:var(--cyan)">65%</div>
-                      <div class="prog-track mt-2"><div class="prog-fill" style="width:65%;background:var(--cyan)"></div></div>
-                    </div>
-                  </div>
-                  <div class="col-6 col-sm-3">
-                    <div class="char-card" style="border-color:rgba(166,140,255,0.3)">
-                      <span class="char-emoji">💜</span>
-                      <div class="char-name" style="color:var(--violet)">Sad</div>
-                      <div class="char-trait">Brave at Heart</div>
-                      <div class="char-pct" style="color:var(--violet)">14%</div>
-                      <div class="prog-track mt-2"><div class="prog-fill" style="width:14%;background:var(--violet)"></div></div>
-                    </div>
-                  </div>
-                </div>
+                <div class="row g-2" id="summaryGrid"></div>
               </div>
             </div>
           </div>
@@ -997,10 +334,16 @@ body, .page, .card, .nav, .sidebar {
                 <h3 style="font-family:var(--fh);font-size:18px;font-weight:700;margin-top:3px">Continuous Sentiment Tracking</h3>
                 <p style="font-size:12px;color:var(--muted);margin-top:1px">Active sessions <span id="timeRangeLabel">today</span></p>
               </div>
-              <div class="period-btns" role="group" aria-label="Time period">
-                <button class="period-btn active" id="btnDay">Day</button>
-                <button class="period-btn" id="btnWeek">Week</button>
-                <button class="period-btn" id="btnMonth">Month</button>
+              <div class="range-controls" role="group" aria-label="Date range">
+                <div class="range-field">
+                  <span>From</span>
+                  <input type="date" id="rangeStart" class="range-input" />
+                </div>
+                <div class="range-field">
+                  <span>To</span>
+                  <input type="date" id="rangeEnd" class="range-input" />
+                </div>
+                <button class="btn btn-ghost btn-sm" id="applyRange">Apply</button>
               </div>
             </div>
             <div style="height:180px;position:relative">
@@ -1008,6 +351,47 @@ body, .page, .card, .nav, .sidebar {
             </div>
             <div class="time-label-row" id="timeLabelRow">
               <span>08:00</span><span>12:00</span><span>16:00</span><span>20:00</span><span>00:00</span>
+            </div>
+          </div>
+
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-lg-4">
+              <div class="card p-4 h-100">
+                <div class="section-hdr mb-3">
+                  <div>
+                    <h3>Insights</h3>
+                    <p>Signals derived from recent sessions</p>
+                  </div>
+                </div>
+                <div class="insights-list" id="insightsList"></div>
+              </div>
+            </div>
+            <div class="col-12 col-lg-8">
+              <div class="card p-4 h-100">
+                <div class="section-hdr mb-3">
+                  <div>
+                    <h3>Analysis History</h3>
+                    <p>Chronological sessions in the selected range</p>
+                  </div>
+                  <span class="chip chip-cyan" id="historyCount">0 entries</span>
+                </div>
+                <div class="table-wrap">
+                  <table class="analysis-table" aria-label="Analysis history">
+                    <thead>
+                      <tr>
+                        <th>Child</th>
+                        <th>Session</th>
+                        <th>State</th>
+                        <th>Confidence</th>
+                        <th>Game</th>
+                      </tr>
+                    </thead>
+                    <tbody id="analysisTableBody">
+                      <tr><td colspan="5" class="muted">Loading analysis…</td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             </div>
           </div>
 
@@ -1020,11 +404,6 @@ body, .page, .card, .nav, .sidebar {
             <button class="btn btn-ghost btn-sm" id="viewLibraryBtn">View Library →</button>
           </div>
           <div class="dash-news-row" id="dashNewsRow" aria-label="News cards"></div>
-
-          <!-- FAB: Quick mood log -->
-          <button class="fab visible" id="quickLogFab" aria-label="Quick mood log" title="Log a mood">
-            <span class="material-symbols-outlined">edit_note</span>
-          </button>
 
         </div>
       </article>
@@ -1074,12 +453,12 @@ body, .page, .card, .nav, .sidebar {
           <div class="ai-card mb-4">
             <div class="ai-badge"><span class="ai-dot"></span> AI Analysis Active</div>
             <h2 style="font-family:var(--fh);font-size:clamp(16px,3vw,20px);font-weight:800;margin-bottom:10px">✨ This Week's Emotional Story</h2>
-            <p style="font-size:14px;color:var(--muted);line-height:1.75;max-width:680px">
+            <p style="font-size:14px;color:var(--muted);line-height:1.75;max-width:680px" id="insightsStory">
               Based on this week's data across all 3 children, <strong style="color:var(--cyan)">Leo</strong> is experiencing a curiosity surge.
               <strong style="color:var(--violet)">Sophia</strong> shows strong social engagement but anxiety spikes on Wednesday afternoons.
               <strong style="color:var(--gold)">Ava</strong> is gradually improving — her joy score rose <strong>18%</strong> this week.
             </p>
-            <div class="d-flex gap-2 mt-3 flex-wrap">
+            <div class="d-flex gap-2 mt-3 flex-wrap" id="insightsChips">
               <span class="chip chip-cyan">📈 Joy ↑ 12%</span>
               <span class="chip chip-violet">🧘 Calm stable</span>
               <span class="chip chip-coral">⚠️ Wed anxiety spike</span>
@@ -1091,33 +470,33 @@ body, .page, .card, .nav, .sidebar {
             <div class="col-6 col-lg-3">
               <div class="trend-card">
                 <div class="trend-icon">😊</div>
-                <div class="trend-val gradient-text" data-target="88">0</div>
+                <div class="trend-val gradient-text" data-target="88" id="trendWellness">0</div>
                 <div class="trend-lbl">Wellness Score</div>
-                <div class="trend-diff up">↑ +6 pts this week</div>
+                <div class="trend-diff up" id="trendWellnessDiff">↑ +6 pts this week</div>
               </div>
             </div>
             <div class="col-6 col-lg-3">
               <div class="trend-card">
                 <div class="trend-icon">🎯</div>
-                <div class="trend-val" style="color:var(--violet)" data-target="74">0</div>
+                <div class="trend-val" style="color:var(--violet)" data-target="74" id="trendFocus">0</div>
                 <div class="trend-lbl">Focus Index</div>
-                <div class="trend-diff up">↑ +9 pts</div>
+                <div class="trend-diff up" id="trendFocusDiff">↑ +9 pts</div>
               </div>
             </div>
             <div class="col-6 col-lg-3">
               <div class="trend-card">
                 <div class="trend-icon">😰</div>
-                <div class="trend-val" style="color:var(--coral)" data-target="23">0</div>
+                <div class="trend-val" style="color:var(--coral)" data-target="23" id="trendStress">0</div>
                 <div class="trend-lbl">Stress Level</div>
-                <div class="trend-diff up">↓ −5 pts (improved)</div>
+                <div class="trend-diff up" id="trendStressDiff">↓ −5 pts (improved)</div>
               </div>
             </div>
             <div class="col-6 col-lg-3">
               <div class="trend-card">
                 <div class="trend-icon">🤝</div>
-                <div class="trend-val" style="color:var(--mint)" data-target="91">0</div>
+                <div class="trend-val" style="color:var(--mint)" data-target="91" id="trendSocial">0</div>
                 <div class="trend-lbl">Social Score</div>
-                <div class="trend-diff up">↑ +14 pts</div>
+                <div class="trend-diff up" id="trendSocialDiff">↑ +14 pts</div>
               </div>
             </div>
           </div>
@@ -1299,7 +678,7 @@ body, .page, .card, .nav, .sidebar {
           </div>
           <div id="resultsContainer"></div>
 
-          <div class="news-hero mb-4" id="newsHero">
+          <div class="news-hero mb-4">
             <div class="news-hero-content">
               <span class="chip chip-coral mb-3">🔥 Daily Deep Dive</span>
               <h2 style="font-family:var(--fh);font-size:clamp(18px,4vw,24px);font-weight:800;margin-bottom:10px;line-height:1.3">Understanding <span class="gradient-text">Frustration</span> Peaks in Children</h2>
@@ -1412,7 +791,7 @@ body, .page, .card, .nav, .sidebar {
               <span class="chip chip-cyan mb-2">Premium Plan</span>
               <div class="profile-name" id="profileName">Alex Mercer</div>
               <div class="profile-role">Managing Director of Analytics · Member since <span id="profileMemberSince">2023</span></div>
-              <div style="font-size:12px;color:var(--muted);margin-top:4px" id="profileEmail"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="9efff2fbe6b0f3fbecfdfbecdeeeecf7edf3b0f7f1">[email&#160;protected]</a></div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px" id="profileEmail">alex.mercer@prism.io</div>
               <div class="profile-stat-row" aria-label="Profile statistics">
                 <div class="psi"><div class="psi-val" id="profileChildCount">3</div><div class="psi-lbl">Children</div></div>
                 <div class="psi"><div class="psi-val">247</div><div class="psi-lbl">Reports</div></div>
@@ -1432,7 +811,7 @@ body, .page, .card, .nav, .sidebar {
                 <span class="material-symbols-outlined edit-icon">edit</span>
               </div>
               <div class="editable-field" onclick="document.getElementById('editProfileBtn').click()">
-                <div><div class="editable-lbl">Email</div><div class="editable-val" id="profileEmail2"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="9efff2fbe6b0f3fbecfdfbecdeeeecf7edf3b0f7f1">[email&#160;protected]</a></div></div>
+                <div><div class="editable-lbl">Email</div><div class="editable-val" id="profileEmail2">alex.mercer@prism.io</div></div>
                 <span class="material-symbols-outlined edit-icon">edit</span>
               </div>
               <div class="editable-field" onclick="document.getElementById('editProfileBtn').click()">
@@ -1485,7 +864,7 @@ body, .page, .card, .nav, .sidebar {
               Account &amp; Security
             </h3>
             <div class="setting-row">
-              <div class="setting-info"><h4>Email Address</h4><p><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="ea8b868f92c4878f98898f98aa9a98839987c48385">[email&#160;protected]</a></p></div>
+              <div class="setting-info"><h4>Email Address</h4><p>alex.mercer@prism.io</p></div>
               <button class="btn btn-ghost btn-sm" onclick="showToast('Opening email change…','info')">Change</button>
             </div>
             <div class="setting-row">
@@ -1569,42 +948,16 @@ body, .page, .card, .nav, .sidebar {
 
     </main>
   </div><!-- .main-content -->
-
-  <!-- ─── MOBILE BOTTOM NAVIGATION ─── -->
-  <nav class="mobile-bottom-nav" aria-label="Mobile primary navigation">
-    <button class="mbn-btn active" data-mbn-page="dashboard" aria-label="Dashboard">
-      <span class="material-symbols-outlined">grid_view</span>
-      Dashboard
-    </button>
-    <button class="mbn-btn" data-mbn-page="moodmap" aria-label="Mood Map">
-      <span class="material-symbols-outlined">explore</span>
-      Mood Map
-    </button>
-    <button class="mbn-btn" data-mbn-page="insights" aria-label="Insights">
-      <span class="material-symbols-outlined">psychology</span>
-      Insights
-    </button>
-    <button class="mbn-btn" data-mbn-page="manage-children" aria-label="Children">
-      <span class="material-symbols-outlined">groups</span>
-      Children
-    </button>
-    <button class="mbn-btn" data-mbn-page="profile" aria-label="Profile">
-      <span class="material-symbols-outlined">person</span>
-      Profile
-    </button>
-  </nav>
-
 </div><!-- .app-layout -->
 
 <!-- Bootstrap 5 JS -->
-<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 <!-- App Scripts -->
 <script src="data.js"></script>
 <script src="app.js"></script>
 <script src="bgthreejs.js"></script>
 <script src="search-integration.js"></script>
-<script src="script.js"></script>
-<script src="guide.js"></script>
+<script src="Guide.js"></script>
 
 <!-- THREE.JS ANIMATED BACKGROUND -->
 <script>
@@ -1643,486 +996,19 @@ body, .page, .card, .nav, .sidebar {
   scene.add(particles2);
   function animate() {
     requestAnimationFrame(animate);
-    particles.rotation.y  += 0.0003;
-    particles2.rotation.y -= 0.0002;
+    particles.rotation.y  += 0.00028;
+    particles.rotation.x  += 0.00010;
+    particles2.rotation.y -= 0.00018;
+    particles2.rotation.z += 0.00008;
     renderer.render(scene, camera);
   }
   animate();
   window.addEventListener('resize', () => {
+    renderer.setSize(window.innerWidth, window.innerHeight);
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
   });
 })();
 </script>
-
-<script>
-/* ═══════════════════════════════ UX IMPROVEMENTS ════════════════════════════ */
-(function () {
-
-  /* ── Enhanced Toast ─────────────────────────────────────────────────── */
-  const TOAST_ICONS = { success:'✅', error:'❌', info:'💡', warning:'⚠️' };
-  const wrap = document.getElementById('uxToastWrap');
-  const _origToast = window.showToast;
-  window.showToast = function(msg, type='info') {
-    if (!wrap) { _origToast && _origToast(msg, type); return; }
-    const t = document.createElement('div');
-    t.className = `ux-toast ${type}`;
-    t.innerHTML = `<span class="ux-toast-icon">${TOAST_ICONS[type]||'💡'}</span><div class="ux-toast-body"><div class="ux-toast-msg">${msg}</div></div><div class="ux-toast-bar"></div>`;
-    wrap.appendChild(t);
-    setTimeout(() => { t.classList.add('removing'); t.addEventListener('animationend', () => t.remove(), {once:true}); }, 3100);
-  };
-
-  /* ── News Hero: hide while searching ───────────────────────────────── */
-  const searchInput = document.getElementById('searchInput');
-  const newsHero    = document.getElementById('newsHero');
-  const filterRow   = document.querySelector('.filter-row');
-
-  if (searchInput && newsHero) {
-    searchInput.addEventListener('input', () => {
-      const hasQuery = searchInput.value.trim().length > 0;
-      newsHero.classList.toggle('hidden', hasQuery);
-      // Also collapse the filter pills so results get more breathing room
-      if (filterRow) filterRow.style.display = hasQuery ? 'none' : '';
-    });
-    // Restore on clear (e.g. clicking × or pressing Escape inside input)
-    searchInput.addEventListener('search', () => {
-      newsHero.classList.remove('hidden');
-      if (filterRow) filterRow.style.display = '';
-    });
-    // Restore when the News page is re-entered
-    document.querySelectorAll('.nav-item[data-page]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        if (btn.dataset.page !== 'news') return;
-        searchInput.value = '';
-        newsHero.classList.remove('hidden');
-        if (filterRow) filterRow.style.display = '';
-      });
-    });
-  }
-
-  /* ── Notification Drawer ────────────────────────────────────────────── */
-  const drawer   = document.getElementById('notifDrawer');
-  const backdrop = document.getElementById('notifDrawerBackdrop');
-  const notifBtn = document.getElementById('notifTopBtn');
-  const closeBtn = document.getElementById('closeNotifDrawer');
-  const ndMark   = document.getElementById('ndMarkAllBtn');
-
-  window.closeNotifDrawer = function() {
-    drawer && drawer.classList.remove('open');
-    backdrop && backdrop.classList.remove('open');
-    document.body.style.overflow = '';
-  };
-
-  notifBtn && notifBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    drawer.classList.add('open');
-    backdrop.classList.add('open');
-    document.body.style.overflow = 'hidden';
-  });
-  closeBtn && closeBtn.addEventListener('click', closeNotifDrawer);
-  backdrop && backdrop.addEventListener('click', closeNotifDrawer);
-
-  ndMark && ndMark.addEventListener('click', () => {
-    document.querySelectorAll('.nd-item.unread').forEach(el => {
-      el.classList.remove('unread');
-      el.querySelector('.nd-dot')?.remove();
-    });
-    const dot = document.getElementById('notifDot');
-    const badge = document.getElementById('navNotifBadge');
-    if (dot) dot.style.display = 'none';
-    if (badge) badge.textContent = '0';
-    showToast('All notifications marked as read', 'success');
-  });
-
-  /* ── Theme Toggle (data-theme aware) ───────────────────────────────── */
-  const themeToggleBtn = document.getElementById('themeToggleBtn');
-  const themeIcon      = document.getElementById('themeIcon');
-  const lightBtn       = document.getElementById('lightModeBtn');
-  const darkBtn        = document.getElementById('darkModeBtn');
-  const html           = document.documentElement;
-
-  function applyTheme(theme) {
-    html.setAttribute('data-theme', theme);
-    localStorage.setItem('sh-theme', theme);
-    if (themeIcon) themeIcon.textContent = theme === 'dark' ? 'light_mode' : 'dark_mode';
-    if (lightBtn) lightBtn.classList.toggle('active', theme === 'light');
-    if (darkBtn)  darkBtn.classList.toggle('active',  theme === 'dark');
-  }
-
-  // Load saved theme
-  const savedTheme = localStorage.getItem('sh-theme') || 'dark';
-  applyTheme(savedTheme);
-
-  themeToggleBtn && themeToggleBtn.addEventListener('click', () => {
-    const current = html.getAttribute('data-theme') || 'dark';
-    applyTheme(current === 'dark' ? 'light' : 'dark');
-    showToast(current === 'dark' ? '☀️ Light mode on' : '🌙 Dark mode on', 'info');
-  });
-  lightBtn && lightBtn.addEventListener('click', () => { applyTheme('light'); showToast('☀️ Light mode on', 'info'); });
-  darkBtn  && darkBtn.addEventListener('click',  () => { applyTheme('dark');  showToast('🌙 Dark mode on',  'info'); });
-
-  /* ── Sidebar Collapse ───────────────────────────────────────────────── */
-  const sidebar     = document.getElementById('sidebar');
-  const collapseBtn = document.getElementById('sidebarCollapseBtn');
-  let collapsed = false;
-  collapseBtn && collapseBtn.addEventListener('click', () => {
-    collapsed = !collapsed;
-    sidebar && sidebar.classList.toggle('collapsed', collapsed);
-  });
-
-  /* ── Child Quick-Switcher ───────────────────────────────────────────── */
-  const switcher = document.getElementById('childSwitcher');
-  const dropdown = document.getElementById('childDropdown');
-  const csAvatar = document.getElementById('csSwitcherAvatar');
-  const csName   = document.getElementById('csSwitcherName');
-
-  switcher && switcher.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const open = dropdown.classList.toggle('open');
-    switcher.classList.toggle('open', open);
-  });
-
-  document.querySelectorAll('.child-dropdown-item[data-child]').forEach(item => {
-    item.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const child = item.dataset.child;
-      const emoji = item.dataset.emoji;
-      if (!child) return;
-      document.querySelectorAll('.child-dropdown-item[data-child]').forEach(i => i.classList.remove('active'));
-      item.classList.add('active');
-      if (csAvatar) csAvatar.textContent = emoji;
-      if (csName)   csName.textContent   = child;
-      dropdown.classList.remove('open');
-      switcher.classList.remove('open');
-      showToast(`Switched to ${emoji} ${child}`, 'info');
-    });
-  });
-
-  document.addEventListener('click', () => {
-    dropdown && dropdown.classList.remove('open');
-    switcher && switcher.classList.remove('open');
-  });
-
-  /* ── Mobile Bottom Navigation ───────────────────────────────────────── */
-  function syncMobileNav(page) {
-    document.querySelectorAll('.mbn-btn').forEach(b => b.classList.toggle('active', b.dataset.mbnPage === page));
-  }
-  function syncFab(page) {
-    const fab = document.getElementById('quickLogFab');
-    if (fab) fab.classList.toggle('visible', page === 'dashboard');
-  }
-
-  document.querySelectorAll('.mbn-btn[data-mbn-page]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const page = btn.dataset.mbnPage;
-      if (typeof showPage === 'function') showPage(page);
-      syncMobileNav(page);
-      syncFab(page);
-    });
-  });
-
-  document.querySelectorAll('.nav-item[data-page]').forEach(btn => {
-    btn.addEventListener('click', () => { syncMobileNav(btn.dataset.page); syncFab(btn.dataset.page); });
-  });
-
-  /* ── Floating Action Button ─────────────────────────────────────────── */
-  const fab = document.getElementById('quickLogFab');
-  const qlModal = document.getElementById('quickLogModal');
-  const closeQl = document.getElementById('closeQuickLog');
-  const qlSubmit = document.getElementById('qlSubmitBtn');
-
-  fab && fab.addEventListener('click', () => qlModal && qlModal.classList.add('active'));
-  closeQl && closeQl.addEventListener('click', () => qlModal && qlModal.classList.remove('active'));
-  qlModal && qlModal.addEventListener('click', (e) => { if (e.target === qlModal) qlModal.classList.remove('active'); });
-
-  document.querySelectorAll('.ql-mood-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.ql-mood-btn').forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
-    });
-  });
-
-  qlSubmit && qlSubmit.addEventListener('click', () => {
-    const child = document.getElementById('qlChildSelect')?.value || 'Child';
-    const mood  = document.querySelector('.ql-mood-btn.selected')?.dataset.mood || 'happy';
-    qlModal && qlModal.classList.remove('active');
-    showToast(`Logged ${mood} mood for ${child}! 📝`, 'success');
-  });
-
-  /* ── Keyboard Shortcuts ─────────────────────────────────────────────── */
-  document.addEventListener('keydown', (e) => {
-    if (e.target.matches('input, textarea, select')) return;
-    if (e.key === 'Escape') {
-      closeNotifDrawer();
-      document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
-    }
-    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-      e.preventDefault();
-      if (typeof showPage === 'function') showPage('news');
-    }
-  });
-
-})();
-</script>
-
-<script>
-/* ═══════════════════════════════ UX IMPROVEMENTS — WAVE 2 ═══════════════════ */
-(function () {
-
-  /* ── Navigation Progress Bar ─────────────────────────────────────────── */
-  const navBar = document.getElementById('navProgress');
-  function showNavProgress() {
-    if (!navBar) return;
-    navBar.style.width = '0%';
-    navBar.classList.add('active');
-    requestAnimationFrame(() => {
-      navBar.style.transition = 'width .3s ease';
-      navBar.style.width = '70%';
-    });
-  }
-  function finishNavProgress() {
-    if (!navBar) return;
-    navBar.style.width = '100%';
-    setTimeout(() => {
-      navBar.style.transition = 'opacity .3s';
-      navBar.classList.remove('active');
-      navBar.style.width = '0%';
-    }, 300);
-  }
-
-  // Hook into nav clicks
-  document.querySelectorAll('.nav-item[data-page], .mbn-btn[data-mbn-page], .back-btn').forEach(el => {
-    el.addEventListener('click', () => { showNavProgress(); setTimeout(finishNavProgress, 350); });
-  });
-
-  /* ── Scroll-to-Top Button ────────────────────────────────────────────── */
-  const scrollBtn = document.getElementById('scrollTopBtn');
-  const mainEl    = document.getElementById('main');
-  const scrollTarget = mainEl || window;
-
-  if (mainEl) {
-    mainEl.addEventListener('scroll', () => {
-      const scrolled = mainEl.scrollTop > 280;
-      scrollBtn && scrollBtn.classList.toggle('visible', scrolled);
-    }, { passive: true });
-  }
-  scrollBtn && scrollBtn.addEventListener('click', () => {
-    (mainEl || document.documentElement).scrollTo({ top: 0, behavior: 'smooth' });
-  });
-
-  /* ── Skeleton Loading on Page Switch ─────────────────────────────────── */
-  function injectSkeletons(pageId) {
-    const skels = {
-      'dashboardPage': () => `
-        <div class="row g-3 mb-4">
-          ${[1,2,3,4].map(() => `<div class="col-6 col-xl-3"><div class="skeleton skel-stat"></div></div>`).join('')}
-        </div>
-        <div class="row g-3 mb-4">
-          <div class="col-12 col-lg-4"><div class="skeleton skel-card"></div></div>
-          <div class="col-12 col-lg-8"><div class="skeleton skel-card"></div></div>
-        </div>
-        <div class="row g-3">
-          ${[1,2,3].map(() => `<div class="col-12 col-md-4"><div class="skeleton skel-news"></div></div>`).join('')}
-        </div>`,
-      'newsPage': () => `
-        <div class="skeleton skel-card mb-4"></div>
-        <div class="row g-3">
-          ${[1,2,3,4,5,6].map(() => `<div class="col-12 col-sm-6 col-lg-4"><div class="skeleton skel-news"></div></div>`).join('')}
-        </div>`,
-      'manageChildrenPage': () => `
-        <div class="row g-3">
-          ${[1,2,3].map(() => `<div class="col-12 col-sm-6 col-lg-4"><div class="skeleton" style="height:180px;border-radius:16px"></div></div>`).join('')}
-        </div>`
-    };
-    const page = document.getElementById(pageId);
-    if (!page || !skels[pageId]) return;
-    const inner = page.querySelector('.page-inner');
-    if (!inner) return;
-    const skel = document.createElement('div');
-    skel.id = `skel-${pageId}`;
-    skel.innerHTML = skels[pageId]();
-    skel.style.cssText = 'position:absolute;inset:0;padding:inherit;z-index:5;pointer-events:none;';
-    inner.style.position = 'relative';
-    inner.appendChild(skel);
-    // Auto-remove after realistic delay
-    setTimeout(() => skel.remove(), 800);
-  }
-
-  // Patch showPage to show skeletons
-  const _sp2 = window.showPage;
-  if (typeof _sp2 === 'function') {
-    window.showPage = function(page) {
-      const pageMap = { dashboard:'dashboardPage', news:'newsPage', 'manage-children':'manageChildrenPage' };
-      if (pageMap[page]) injectSkeletons(pageMap[page]);
-      _sp2(page);
-    };
-  }
-
-  /* ── Command Palette ─────────────────────────────────────────────────── */
-  const cmdBackdrop = document.getElementById('cmdBackdrop');
-  const cmdPalette  = document.getElementById('cmdPalette');
-  const cmdInput    = document.getElementById('cmdInput');
-  const cmdResults  = document.getElementById('cmdResults');
-
-  const CMD_ITEMS = [
-    { section: 'Navigate', items: [
-      { icon: '📊', label: 'Dashboard',        action: () => showPage('dashboard'),        kbd: 'G D' },
-      { icon: '🗺️',  label: 'Mood Map',         action: () => showPage('moodmap') },
-      { icon: '🧠', label: 'Deep Insights',    action: () => showPage('insights') },
-      { icon: '👨‍👩‍👧', label: 'Manage Children',  action: () => showPage('manage-children') },
-      { icon: '➕', label: 'Add Child',        action: () => showPage('add-child') },
-      { icon: '📰', label: 'News & Insights',  action: () => showPage('news') },
-      { icon: '📄', label: 'PDF Reports',      action: () => showPage('reports') },
-      { icon: '🔔', label: 'Notifications',    action: () => showPage('notifications') },
-      { icon: '👤', label: 'Profile',          action: () => showPage('profile') },
-      { icon: '⚙️', label: 'Settings',         action: () => showPage('settings') },
-    ]},
-    { section: 'Quick Actions', items: [
-      { icon: '✏️', label: 'Quick Mood Log',    action: () => document.getElementById('quickLogModal')?.classList.add('active'), kbd: 'L' },
-      { icon: '🔔', label: 'Open Notifications', action: () => { document.getElementById('notifDrawer')?.classList.add('open'); document.getElementById('notifDrawerBackdrop')?.classList.add('open'); } },
-      { icon: '🌙', label: 'Toggle Dark/Light Mode', action: () => document.getElementById('themeToggleBtn')?.click() },
-      { icon: '📊', label: 'Generate Report',   action: () => { showPage('reports'); setTimeout(() => document.getElementById('generateReportBtn')?.click(), 400); } },
-    ]},
-    { section: 'Children', items: [
-      { icon: '🧒', label: 'Switch to Leo',    action: () => { document.querySelector('.child-dropdown-item[data-child="Leo"]')?.click(); } },
-      { icon: '👧', label: 'Switch to Sophia', action: () => { document.querySelector('.child-dropdown-item[data-child="Sophia"]')?.click(); } },
-      { icon: '🌱', label: 'Switch to Ava',    action: () => { document.querySelector('.child-dropdown-item[data-child="Ava"]')?.click(); } },
-    ]},
-  ];
-
-  let cmdFocusIndex = -1;
-  let visibleItems  = [];
-
-  function renderCmdResults(query) {
-    query = (query || '').toLowerCase().trim();
-    visibleItems = [];
-    let html = '';
-
-    CMD_ITEMS.forEach(({ section, items }) => {
-      const filtered = query
-        ? items.filter(i => i.label.toLowerCase().includes(query))
-        : items;
-      if (!filtered.length) return;
-      html += `<div class="cmd-section-label">${section}</div>`;
-      filtered.forEach((item, i) => {
-        const idx = visibleItems.length;
-        visibleItems.push(item);
-        html += `<div class="cmd-item" data-idx="${idx}" tabindex="-1">
-          <span class="cmd-icon">${item.icon}</span>
-          <span class="cmd-label">${item.label}</span>
-          ${item.kbd ? `<span class="cmd-kbd">${item.kbd}</span>` : ''}
-        </div>`;
-      });
-    });
-
-    if (!html) html = `<div class="cmd-empty">No results for "<strong>${query}</strong>"</div>`;
-    cmdResults.innerHTML = html;
-    cmdFocusIndex = -1;
-
-    cmdResults.querySelectorAll('.cmd-item').forEach(el => {
-      el.addEventListener('click', () => {
-        const idx = +el.dataset.idx;
-        closeCmdPalette();
-        visibleItems[idx]?.action();
-      });
-      el.addEventListener('mouseenter', () => {
-        cmdResults.querySelectorAll('.cmd-item').forEach(e => e.classList.remove('focused'));
-        el.classList.add('focused');
-        cmdFocusIndex = +el.dataset.idx;
-      });
-    });
-  }
-
-  function openCmdPalette() {
-    cmdBackdrop.classList.add('open');
-    cmdPalette.classList.add('open');
-    cmdInput.value = '';
-    renderCmdResults('');
-    setTimeout(() => cmdInput.focus(), 50);
-  }
-  function closeCmdPalette() {
-    cmdBackdrop.classList.remove('open');
-    cmdPalette.classList.remove('open');
-  }
-
-  // Ctrl/Cmd+K
-  document.addEventListener('keydown', (e) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-      e.preventDefault();
-      cmdPalette.classList.contains('open') ? closeCmdPalette() : openCmdPalette();
-    }
-    if (!cmdPalette.classList.contains('open')) return;
-    if (e.key === 'Escape') { e.preventDefault(); closeCmdPalette(); }
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      const items = cmdResults.querySelectorAll('.cmd-item');
-      items.forEach(i => i.classList.remove('focused'));
-      cmdFocusIndex = Math.min(cmdFocusIndex + 1, visibleItems.length - 1);
-      items[cmdFocusIndex]?.classList.add('focused');
-      items[cmdFocusIndex]?.scrollIntoView({ block: 'nearest' });
-    }
-    if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      const items = cmdResults.querySelectorAll('.cmd-item');
-      items.forEach(i => i.classList.remove('focused'));
-      cmdFocusIndex = Math.max(cmdFocusIndex - 1, 0);
-      items[cmdFocusIndex]?.classList.add('focused');
-      items[cmdFocusIndex]?.scrollIntoView({ block: 'nearest' });
-    }
-    if (e.key === 'Enter' && cmdFocusIndex >= 0) {
-      closeCmdPalette();
-      visibleItems[cmdFocusIndex]?.action();
-    }
-  });
-
-  cmdInput && cmdInput.addEventListener('input', () => renderCmdResults(cmdInput.value));
-  cmdBackdrop && cmdBackdrop.addEventListener('click', closeCmdPalette);
-
-  /* ── Swipe-Back Gesture (mobile) ────────────────────────────────────── */
-  const swipeHint = document.getElementById('swipeHint');
-  let touchStartX = 0;
-  let touchStartY = 0;
-
-  document.addEventListener('touchstart', (e) => {
-    touchStartX = e.touches[0].clientX;
-    touchStartY = e.touches[0].clientY;
-    if (touchStartX < 30 && swipeHint) swipeHint.classList.add('show');
-  }, { passive: true });
-
-  document.addEventListener('touchend', (e) => {
-    swipeHint && swipeHint.classList.remove('show');
-    const dx = e.changedTouches[0].clientX - touchStartX;
-    const dy = Math.abs(e.changedTouches[0].clientY - touchStartY);
-    if (touchStartX < 40 && dx > 60 && dy < 80) {
-      // Swipe right from edge = go back
-      const backBtn = document.querySelector('.page.active .back-btn');
-      if (backBtn) {
-        backBtn.click();
-        showToast('Navigated back', 'info');
-      }
-    }
-  }, { passive: true });
-
-  /* ── Letter shortcuts ─────────────────────────────────────────────────── */
-  document.addEventListener('keydown', (e) => {
-    if (e.target.matches('input, textarea, select')) return;
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (cmdPalette.classList.contains('open')) return;
-    const shortcuts = {
-      'd': () => showPage && showPage('dashboard'),
-      'm': () => showPage && showPage('moodmap'),
-      'i': () => showPage && showPage('insights'),
-      'n': () => showPage && showPage('notifications'),
-      'r': () => showPage && showPage('reports'),
-      'l': () => document.getElementById('quickLogModal')?.classList.add('active'),
-      '?': openCmdPalette,
-    };
-    shortcuts[e.key]?.();
-  });
-
-  /* ── Expose command palette to existing keyboard handler ────────────── */
-  window.openCmdPalette = openCmdPalette;
-
-})();
-</script>
+</body>
+</html>

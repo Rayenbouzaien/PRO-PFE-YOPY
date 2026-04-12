@@ -121,29 +121,12 @@ window.addEventListener('resize', () => {
 /* ─── THEME ─── */
 function applyTheme(isDark) {
   document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-  
-  // Update icon
-  const icon = document.getElementById('themeIcon');
-  if (icon) icon.textContent = isDark ? 'light_mode' : 'dark_mode';
-
-  // Save preference
-  const themeVal = isDark ? 'dark' : 'light';
-  localStorage.setItem('sh_theme', themeVal);
-  localStorage.setItem('sh-theme', themeVal);
-  
-  // Update toggle buttons
+  document.getElementById('themeIcon').textContent = isDark ? 'light_mode' : 'dark_mode';
+  localStorage.setItem('sh_theme', isDark ? 'dark' : 'light');
   document.getElementById('darkModeBtn')?.classList.toggle('active', isDark);
   document.getElementById('lightModeBtn')?.classList.toggle('active', !isDark);
-
-  // Force browser to repaint (fixes some stubborn cases)
-  document.documentElement.style.display = 'none';
-  void document.documentElement.offsetHeight; // trigger reflow
-  document.documentElement.style.display = '';
 }
-const savedTheme = DB.getSettings().theme
-  || localStorage.getItem('sh-theme')
-  || localStorage.getItem('sh_theme')
-  || 'dark';
+const savedTheme = DB.getSettings().theme || 'dark';
 applyTheme(savedTheme === 'dark');
 
 document.getElementById('themeToggleBtn').addEventListener('click', () => {
@@ -153,11 +136,7 @@ document.getElementById('themeToggleBtn').addEventListener('click', () => {
 });
 
 /* ─── TOPBAR BUTTONS ─── */
-// notifTopBtn is handled by the UX improvements script (opens the drawer).
-// Fallback: if the drawer isn't present, navigate to notifications page.
-document.getElementById('notifTopBtn').addEventListener('click', () => {
-  if (!document.getElementById('notifDrawer')) showPage('notifications');
-});
+document.getElementById('notifTopBtn').addEventListener('click', () => showPage('notifications'));
 document.getElementById('profileTopBtn').addEventListener('click', () => showPage('profile'));
 
 function updateNotifBadge() {
@@ -1066,12 +1045,8 @@ function resetAddChildForm() {
 }
 
 function clearErrors() {
-  document.querySelectorAll('.form-input.error, .form-input.invalid').forEach(i => {
-    i.classList.remove('error'); i.classList.remove('invalid');
-  });
-  document.querySelectorAll('.form-error.show, .form-error.visible').forEach(e => {
-    e.classList.remove('show'); e.classList.remove('visible');
-  });
+  document.querySelectorAll('.form-input.error').forEach(i => i.classList.remove('error'));
+  document.querySelectorAll('.form-error.show').forEach(e => e.classList.remove('show'));
 }
 
 document.querySelectorAll('.avatar-opt').forEach(o => {
@@ -1120,11 +1095,9 @@ document.getElementById('addChildSubmit')?.addEventListener('click', () => {
    NEWS
 ════════════════════════════════════════════════ */
 let activeNewsFilter = 'All';
-window.activeNewsFilter = 'All'; // expose for search-integration.js
 
 function renderNews(filter) {
   activeNewsFilter = filter;
-  window.activeNewsFilter = filter;
   const catColors = { Psychology:'chip-cyan', Health:'chip-violet', Education:'chip-gold', Research:'chip-mint' };
   const filtered = filter === 'All' ? CONTENT.news : CONTENT.news.filter(n => n.cat === filter);
   document.querySelectorAll('.filter-pill').forEach(p => p.classList.toggle('active', p.dataset.cat === filter));
@@ -1397,27 +1370,12 @@ document.querySelectorAll('.sign-out-btn').forEach(btn => {
 ════════════════════════════════════════════════ */
 const _oldGuide = document.getElementById('guideOverlay');
 if (_oldGuide) _oldGuide.remove();
-
 window.nextGuide  = () => window.Tour?.start?.();
 window.closeGuide = () => {};
 
 document.addEventListener('DOMContentLoaded', () => {
-    DB.init();
-    updateNotifBadge();
-    showPage('dashboard');
-    setTimeout(() => { if (window.Tour) window.Tour.initIfFirstVisit(); }, 1400);
-
-    // ====================== THEME TOGGLE BUTTON (TOP BAR) ======================
-    const themeBtn = document.getElementById('themeToggleBtn');
-    if (themeBtn) {
-        themeBtn.addEventListener('click', () => {
-            const currentIsDark = document.documentElement.getAttribute('data-theme') === 'dark';
-            const newIsDark = !currentIsDark;
-
-            applyTheme(newIsDark);
-            DB.updateSetting('theme', newIsDark ? 'dark' : 'light');
-
-            console.log('🌗 Theme toggled via top button →', newIsDark ? 'dark' : 'light');
-        });
-    }
+  DB.init();
+  updateNotifBadge();
+  showPage('dashboard');
+  setTimeout(() => { if (window.Tour) window.Tour.initIfFirstVisit(); }, 1400);
 });

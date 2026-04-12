@@ -282,13 +282,6 @@ class ChildCareNewsExtractor:
             connection = mysql.connector.connect(**self.db_config)
             cursor = connection.cursor()
 
-            # Ensure source and category columns exist (idempotent)
-            for col, definition in [('source', 'VARCHAR(255) NULL DEFAULT NULL'),
-                                     ('category', 'VARCHAR(100) NULL DEFAULT NULL')]:
-                cursor.execute(f"SHOW COLUMNS FROM unicef_news LIKE '{col}'")
-                if not cursor.fetchone():
-                    cursor.execute(f"ALTER TABLE unicef_news ADD COLUMN {col} {definition}")
-
             saved_count = 0
             for news in news_items:
                 cursor.execute(
@@ -298,15 +291,13 @@ class ChildCareNewsExtractor:
                 if not cursor.fetchone():
                     cursor.execute(
                         """INSERT INTO unicef_news
-                           (title, content, url, publish_date, source, category, is_indexed)
-                           VALUES (%s, %s, %s, %s, %s, %s, %s)""",
+                           (title, content, url, publish_date, is_indexed)
+                           VALUES (%s, %s, %s, %s, %s)""",
                         (
                             news['title'],
                             news['content'],
                             news['url'],
                             news['publish_date'],
-                            news.get('source', ''),
-                            news.get('category', ''),
                             False
                         )
                     )
