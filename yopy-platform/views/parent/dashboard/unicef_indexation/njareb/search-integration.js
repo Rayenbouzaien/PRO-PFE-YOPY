@@ -1,333 +1,388 @@
 /* ═══════════════════════════════════════════════════════════
-   SEARCH-INTEGRATION.JS — Sentiment Hub v2
-   Direct-to-PHP search. Python TF-IDF is optional enhancement.
+   SEARCH-INTEGRATION.JS — Indexation Search Module
+   Integrates search functionality from parent folder into Sentiment Hub
 ═══════════════════════════════════════════════════════════ */
 
 class SearchIntegration {
   constructor(options = {}) {
-    /*
-     * URL RESOLUTION — derive search-api.php URL from this very
-     * script tag's src attribute. This is always correct regardless
-     * of how many subdirectory levels the PHP app lives at, because
-     * search-api.php sits in the same folder as search-integration.js.
-     *
-     * e.g. <script src="/app/js/search-integration.js"> 
-     *       → apiUrl = "/app/js/search-api.php"
-     *
-     * Fallback: same-origin relative, works for flat layouts.
-     */
-    const tag = document.querySelector('script[src*="search-integration"]');
-    if (tag) {
-      const src = tag.src; // absolute URL from browser
-      this.apiUrl = src.replace(/search-integration\.js(\?.*)?$/, 'search-api.php');
-    } else {
-      // Flat layout fallback: same directory as index.php
-      const loc  = window.location.href.replace(/[?#].*$/, '');
-      const dir  = loc.endsWith('/') ? loc : loc.substring(0, loc.lastIndexOf('/') + 1);
-      this.apiUrl = dir + 'search-api.php';
-    }
-
-    this.searchInput   = document.getElementById(options.searchInputId || 'searchInput');
-    this.newsGrid      = document.getElementById(options.newsGridId    || 'newsGrid');
-    this.resultsInfoEl = document.getElementById(options.resultsInfoId || 'resultsContainer');
-    this.filterRow     = document.querySelector('.filter-row');
-    this.newsHero      = document.getElementById('newsHero');
-
-    this.loading        = false;
-    this.currentQuery   = '';
+    this.apiBase = options.apiBase || 'search-api.php';
+    this.searchInput = document.getElementById(options.searchInputId || 'searchInput');
+    this.resultsContainer = document.getElementById(options.resultsContainerId || 'newsGrid');
+    this.resultsInfoContainer = document.getElementById(options.resultsInfoId || 'resultsContainer');
+    this.loading = false;
+    this.currentQuery = '';
     this.currentResults = [];
-    this._debounceTimer = null;
-
+    
+    // Category color mapping (consistent with app.js)
     this.catColors = {
-      'Psychology':            'chip-cyan',
-      'Health':                'chip-violet',
-      'Health & Safety':       'chip-violet',
-      'Education':             'chip-gold',
-      'Research':              'chip-mint',
-      'Child Development':     'chip-cyan',
-      'Emotional Development': 'chip-gold',
-      'Play & Learning':       'chip-mint',
-      'Milestones':            'chip-violet',
-      'UNICEF':                'chip-mint',
-      'News':                  'chip-cyan',
+      'Psychology': 'chip-cyan',
+      'Health': 'chip-violet',
+      'Education': 'chip-gold',
+      'Research': 'chip-mint',
+      'Psychology': 'chip-cyan',
+      'UNICEF': 'chip-mint',
+      'News': 'chip-cyan',
+      'Technology': 'chip-violet'
     };
-
-    this._init();
+    
+    this.init();
   }
 
-  /* ── Boot ─────────────────────────────────────────────── */
-  _init() {
+  init() {
     if (!this.searchInput) {
-      console.warn('[Search] #searchInput not found');
+      console.warn('SearchIntegration: searchInput element not found');
       return;
     }
 
+    // Debounce search as user types
+    let searchTimeout;
     this.searchInput.addEventListener('input', (e) => {
-      clearTimeout(this._debounceTimer);
-      const q = e.target.value.trim();
-      if (q.length >= 2) {
-        this._debounceTimer = setTimeout(() => this.search(q), 400);
-      } else if (q.length === 0) {
+      clearTimeout(searchTimeout);
+      const query = e.target.value.trim();
+      
+      if (query.length > 0) {
+        searchTimeout = setTimeout(() => {
+          this.search(query);
+        }, 400);
+      } else if (query.length === 0 && this.currentQuery !== '') {
+        // Clear results when search is emptied
         this.clearResults();
       }
     });
 
-    this.searchInput.addEventListener('keydown', (e) => {
+    // Allow Enter key to trigger search
+    this.searchInput.addEventListener('keypress', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        clearTimeout(this._debounceTimer);
-        const q = this.searchInput.value.trim();
-        if (q) this.search(q);
+        clearTimeout(searchTimeout);
+        const query = e.target.value.trim();
+        if (query) {
+          this.search(query);
+        }
       }
-      if (e.key === 'Escape') this.clearResults();
     });
   }
 
-  /* ── Public: run search ───────────────────────────────── */
+  /**
+   * Perform search
+   * @param {string} query - Search query
+   */
   async search(query) {
-    if (!query || this.loading) return;
-    this.loading      = true;
-    this.currentQuery = query;
+    if (!query || query.trim() === '') {
+      this.clearResults();
+      return;
+    }
 
-    this._showHero(false);
-    this._setFilterRowVisible(false);
-    this._showLoading();
+    this.loading = true;
+    this.currentQuery = query;
+    this.showLoading(true);
 
     try {
-      const body = new FormData();
-      body.append('query', query);
+      const formData = new FormData();
+      formData.append('query', query);
 
-      const res = await fetch(this.apiUrl + '?action=search', {
-        method:      'POST',
-        headers:     { 'X-Requested-With': 'XMLHttpRequest' },
-        body,
-        credentials: 'same-origin',
-      });
+      const response = await fetch(
+        `${this.apiBase}?action=search`,
+        {
+          method: 'POST',
+          headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+          },
+          body: formData
+        }
+      );
 
-      let data;
-      try { data = await res.json(); }
-      catch (_) { throw new Error(`Server error (HTTP ${res.status}). Check search-api.php is reachable at: ${this.apiUrl}`); }
-
-      if (!res.ok || !data.success) {
-        throw new Error(data.error || `HTTP ${res.status}`);
+      if (!response.ok) {
+        let errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+        try {
+          const errorBody = await response.json();
+          if (errorBody && errorBody.error) {
+            errorMessage = errorBody.error;
+          }
+        } catch (e) {
+          // Ignore JSON parse errors and use the default message.
+        }
+        throw new Error(errorMessage);
       }
 
-      this.currentResults = data.results || [];
-      if (this.currentResults.length > 0) {
-        this._renderInfo(data);
-        this._renderCards(this.currentResults);
+      const result = await response.json();
+
+      // Check for API errors
+      if (result.error) {
+        this.showError(result.error);
+        this.showNoResults();
+        return;
+      }
+
+      if (result.success && result.results && result.results.length > 0) {
+        this.currentResults = result.results;
+        this.displayResults(result);
+      } else if (!result.success) {
+        // API returned success: false
+        this.showError(result.error || 'No results found');
+        this.showNoResults();
       } else {
-        this._renderNoResults(query);
+        // No results but no error
+        this.showNoResults();
       }
-
-    } catch (err) {
-      console.error('[Search]', err);
-      this._renderError(err.message);
-      this._renderNoResults(query);
+    } catch (error) {
+      console.error('Search error:', error);
+      this.showError(`Error performing search: ${error.message}`);
     } finally {
       this.loading = false;
-      this._clearSpinner();
+      this.showLoading(false);
     }
   }
 
-  /* ── Public: restore default state ───────────────────── */
-  clearResults() {
-    clearTimeout(this._debounceTimer);
-    this.currentQuery   = '';
-    this.currentResults = [];
-    this.loading        = false;
+  /**
+   * Display search results
+   * @param {Object} data - Result data
+   */
+  displayResults(data) {
+    if (!this.resultsContainer) return;
 
-    if (this.resultsInfoEl) this.resultsInfoEl.innerHTML = '';
-    if (this.searchInput)   this.searchInput.value       = '';
-
-    this._showHero(true);
-    this._setFilterRowVisible(true);
-
-    if (typeof renderNews === 'function') {
-      renderNews(window.activeNewsFilter || 'All');
+    // Display results info if container exists
+    if (this.resultsInfoContainer) {
+      const totalMatches = data.total_matches || data.results.length;
+      const html = `
+        <div style="padding: 16px 0; margin-bottom: 12px; border-bottom: 1px solid var(--border);">
+          <p style="font-size: 13px; color: var(--muted);">
+            Found <strong style="color: var(--cyan)">${totalMatches}</strong> results for "<strong>${this.escapeHtml(data.query || this.currentQuery)}</strong>"
+            ${data.indexed_count ? `(Indexed: <strong>${data.indexed_count}</strong> new)` : ''}
+          </p>
+        </div>
+      `;
+      this.resultsInfoContainer.innerHTML = html;
     }
-  }
 
-  /* ── Private: render helpers ──────────────────────────── */
+    // Display results as news cards
+    if (data.results && data.results.length > 0) {
+      const cardsHtml = data.results.map((article, index) => {
+        const category = article.category || article.cat || 'News';
+        const catClass = this.catColors[category] || 'chip-cyan';
+        
+        // Use article image or placeholder
+        const imgUrl = article.image || article.img || 'https://via.placeholder.com/260x160?text=No+Image';
+        
+        // Format date
+        const date = article.date || article.publish_date || 'Unknown';
+        
+        // Create readable title
+        const title = this.escapeHtml(article.title || '');
+        
+        // Create excerpt
+        const desc = this.escapeHtml((article.description || article.content || '').substring(0, 90));
+        
+        // Estimate read time
+        const readTime = article.readTime || Math.ceil((article.content || '').split(/\s+/).length / 200) + ' min';
 
-  _showHero(show) {
-    if (this.newsHero) this.newsHero.classList.toggle('hidden', !show);
-  }
-
-  _setFilterRowVisible(show) {
-    if (this.filterRow) this.filterRow.style.display = show ? '' : 'none';
-  }
-
-  _showLoading() {
-    if (!this.newsGrid) return;
-    this.newsGrid.innerHTML = `
-      <div class="si-loader" style="grid-column:1/-1;text-align:center;padding:60px 20px">
-        <div class="si-spinner"></div>
-        <p style="color:var(--muted,#888);font-size:13px;margin-top:16px">Searching articles…</p>
-      </div>`;
-  }
-
-  _clearSpinner() {
-    // Remove only if the grid still shows the loader (not replaced by results)
-    const loader = this.newsGrid?.querySelector('.si-loader');
-    if (loader) loader.remove();
-  }
-
-  _renderInfo(data) {
-    if (!this.resultsInfoEl) return;
-    const n   = data.total_matches ?? this.currentResults.length;
-    const via = data.engine === 'mysql' ? ' <span style="font-size:10px;opacity:.6">(MySQL)</span>'
-              : data.engine === 'python' ? ' <span style="font-size:10px;opacity:.6">(TF-IDF)</span>'
-              : '';
-    this.resultsInfoEl.innerHTML = `
-      <div class="si-results-bar">
-        <p class="si-results-text">
-          <strong style="color:var(--cyan,#69daff)">${n}</strong> result${n !== 1 ? 's' : ''}
-          for "<strong>${this._esc(data.query || this.currentQuery)}</strong>"${via}
-        </p>
-        <button class="btn btn-ghost btn-sm" onclick="window.searchIntegration.clearResults()">
-          ✕ Clear
-        </button>
-      </div>`;
-  }
-
-  _renderError(msg) {
-    if (!this.resultsInfoEl) return;
-    this.resultsInfoEl.innerHTML =
-      `<div class="si-error-bar">⚠️ ${this._esc(msg)}</div>`;
-  }
-
-  _renderCards(articles) {
-    if (!this.newsGrid) return;
-    this.newsGrid.innerHTML = articles.map((a, i) => {
-      const cat     = a.category || a.cat || 'News';
-      const cls     = this.catColors[cat] || 'chip-cyan';
-      const imgSrc  = a.image || a.img || '';
-      const date    = a.publish_date || a.date || '';
-      const wc      = String(a.content || '').split(/\s+/).length;
-      const rt      = a.readTime || (Math.max(1, Math.round(wc / 200)) + ' min');
-      const snippet = this._esc(String(a.content || a.description || '').slice(0, 90));
-
-      return `
-        <div class="news-card" onclick="window.searchIntegration.openArticle(${i})">
-          ${imgSrc
-            ? `<img class="news-card-img" src="${this._esc(imgSrc)}" alt="" width="260" height="160" loading="lazy" onerror="this.style.display='none'">`
-            : `<div class="news-card-img" style="background:rgba(255,255,255,.04)"></div>`}
-          <div class="news-card-body">
-            <span class="chip ${cls}">${this._esc(cat)}</span>
-            <div class="news-card-title">${this._esc(a.title || '')}</div>
-            <div class="news-card-desc">${snippet}${snippet.length >= 90 ? '…' : ''}</div>
-            <div class="news-card-meta">
-              <span>${this._esc(date)}</span>
-              <span style="color:var(--cyan,#69daff)">${rt} read</span>
+        return `
+          <div class="news-card" onclick="window.searchIntegration.openArticle(${index})">
+            <img class="news-card-img" src="${imgUrl}" alt="${title}" width="260" height="160" loading="lazy" onerror="this.src='https://via.placeholder.com/260x160?text=No+Image'"/>
+            <div class="news-card-body">
+              <span class="chip ${catClass}">${this.escapeHtml(category)}</span>
+              <div class="news-card-title">${title}</div>
+              <div class="news-card-desc">${desc}${desc.length >= 90 ? '…' : ''}</div>
+              <div class="news-card-meta">
+                <span>${date}</span>
+                <span style="color:var(--cyan)">${readTime} read</span>
+              </div>
             </div>
           </div>
-        </div>`;
-    }).join('');
+        `;
+      }).join('');
+
+      this.resultsContainer.innerHTML = cardsHtml;
+    } else {
+      this.showNoResults();
+    }
   }
 
-  _renderNoResults(query) {
-    if (this.resultsInfoEl) {
-      this.resultsInfoEl.innerHTML =
-        `<div class="si-error-bar">No results for "<strong>${this._esc(query)}</strong>".</div>`;
-    }
-    if (this.newsGrid) {
-      this.newsGrid.innerHTML = `
-        <div style="grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--muted,#888)">
-          <div style="font-size:48px;margin-bottom:16px">🔍</div>
-          <p style="font-size:14px">No articles match "<strong>${this._esc(query)}</strong>".</p>
-          <p style="font-size:12px;margin-top:8px">
-            <button class="btn btn-ghost btn-sm" onclick="window.searchIntegration.clearResults()">
-              Browse all articles
-            </button>
+  /**
+   * Show no results message
+   */
+  showNoResults() {
+    if (!this.resultsContainer) return;
+    
+    if (this.resultsInfoContainer) {
+      this.resultsInfoContainer.innerHTML = `
+        <div style="padding: 16px 0; margin-bottom: 12px; border-bottom: 1px solid var(--border);">
+          <p style="font-size: 13px; color: var(--coral);">
+            ❌ No results found for "<strong>${this.escapeHtml(this.currentQuery)}</strong>"
           </p>
-        </div>`;
+        </div>
+      `;
+    }
+
+    this.resultsContainer.innerHTML = `
+      <div style="grid-column: 1/-1; text-align: center; padding: 60px 20px; color: var(--muted);">
+        <div style="font-size: 48px; margin-bottom: 16px;">🔍</div>
+        <p style="font-size: 14px;">No articles found matching your search.</p>
+        <p style="font-size: 12px; margin-top: 8px;">Try different keywords or browse by category.</p>
+      </div>
+    `;
+  }
+
+  /**
+   * Show error message
+   * @param {string} message - Error message
+   */
+  showError(message) {
+    if (this.resultsInfoContainer) {
+      this.resultsInfoContainer.innerHTML = `
+        <div style="padding: 12px 16px; margin-bottom: 12px; background: rgba(255,107,107,0.1); border: 1px solid var(--coral); border-radius: 8px; color: var(--coral); font-size: 12px;">
+          ❌ ${this.escapeHtml(message)}
+        </div>
+      `;
+    }
+    console.error(message);
+  }
+
+  /**
+   * Show/hide loading state
+   * @param {boolean} show - Show or hide
+   */
+  showLoading(show) {
+    if (show && this.resultsContainer) {
+      this.resultsContainer.innerHTML = `
+        <div style="grid-column: 1/-1; text-align: center; padding: 60px 20px;">
+          <div class="spinner-border" style="color: var(--cyan); margin-bottom: 16px; width: 40px; height: 40px; border: 3px solid var(--glass); border-top-color: var(--cyan); animation: spin 0.8s linear infinite;"></div>
+          <p style="color: var(--muted); font-size: 13px;">Searching articles...</p>
+        </div>
+      `;
     }
   }
 
-  /* ── Public: open article modal ──────────────────────── */
-  openArticle(index) {
-    const a     = this.currentResults[index];
-    const modal = document.getElementById('articleModal');
-    const body  = document.getElementById('articleModalBody');
-    const title = document.getElementById('articleModalTitle');
-    if (!a || !modal || !body) return;
+  /**
+   * Clear search results
+   */
+  clearResults() {
+    this.currentQuery = '';
+    this.currentResults = [];
+    
+    if (this.resultsContainer) {
+      this.resultsContainer.innerHTML = '';
+    }
+    
+    if (this.resultsInfoContainer) {
+      this.resultsInfoContainer.innerHTML = '';
+    }
 
-    const cat  = a.category || a.cat || 'News';
-    const cls  = this.catColors[cat] || 'chip-cyan';
-    const img  = a.image || a.img || '';
-    const date = a.publish_date || a.date || '';
-    const wc   = String(a.content || '').split(/\s+/).length;
-    const rt   = a.readTime || (Math.max(1, Math.round(wc / 200)) + ' min');
-    const url  = a.url || '';
+    if (this.searchInput) {
+      this.searchInput.value = '';
+    }
 
-    if (title) title.textContent = a.title || 'Article';
-    body.innerHTML = `
-      ${img ? `<img src="${this._esc(img)}" alt="" style="width:100%;height:200px;object-fit:cover;border-radius:14px;margin-bottom:16px" loading="lazy" onerror="this.style.display='none'">` : ''}
-      <span class="chip ${cls}" style="margin-bottom:12px">${this._esc(cat)}</span>
-      <h2 style="font-family:var(--fh,sans-serif);font-size:20px;font-weight:800;margin:10px 0 8px;line-height:1.35">${this._esc(a.title || '')}</h2>
-      <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted,#888);margin-bottom:16px">
-        ${date ? `<span>📅 ${this._esc(date)}</span>` : ''}
-        <span>⏱ ${rt} read</span>
-        ${a.source ? `<span>📰 ${this._esc(a.source)}</span>` : ''}
-      </div>
-      <p style="font-size:14px;color:var(--muted,#888);line-height:1.75">${this._esc(a.content || a.description || '')}</p>
-      ${url ? `<a href="${this._esc(url)}" target="_blank" rel="noopener" class="btn btn-primary" style="margin-top:18px;display:inline-flex">Read Full Article →</a>` : ''}`;
-
-    modal.classList.add('active');
+    // Re-render default news
+    if (window.renderNews) {
+      renderNews('All');
+    }
   }
 
-  /* ── Utils ───────────────────────────────────────────── */
-  _esc(str) {
-    return String(str ?? '').replace(/[&<>"']/g, c =>
-      ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[c]));
+  /**
+   * Open article modal
+   * @param {number} index - Result index
+   */
+  openArticle(index) {
+    const article = this.currentResults[index];
+    if (!article) return;
+
+    const category = article.category || article.cat || 'News';
+    const catClass = this.catColors[category] || 'chip-cyan';
+    
+    const title = this.escapeHtml(article.title || '');
+    const imgUrl = article.image || article.img || 'https://via.placeholder.com/600x300?text=No+Image';
+    const date = article.date || article.publish_date || 'Unknown';
+    const readTime = article.readTime || Math.ceil((article.content || '').split(/\s+/).length / 200) + ' min';
+    const content = this.escapeHtml(article.description || article.content || '');
+    const url = article.url || '#';
+
+    // Check if article modal exists, if not create it
+    let modal = document.getElementById('articleModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'articleModal';
+      modal.className = 'modal';
+      modal.innerHTML = `
+        <div class="modal-content">
+          <button class="modal-close" id="closeArticleModal" aria-label="Close">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+          <div id="articleModalBody"></div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      
+      modal.addEventListener('click', e => {
+        if (e.target.id === 'articleModal') {
+          modal.classList.remove('active');
+        }
+      });
+      
+      document.getElementById('closeArticleModal').addEventListener('click', () => {
+        modal.classList.remove('active');
+      });
+    }
+
+    const body = document.getElementById('articleModalBody');
+    body.innerHTML = `
+      <img src="${imgUrl}" alt="${title}" style="width:100%;height:200px;object-fit:cover;border-radius:14px;margin-bottom:16px;" loading="lazy" onerror="this.src='https://via.placeholder.com/600x300?text=No+Image'"/>
+      <span class="chip ${catClass}" style="margin-bottom:12px">${this.escapeHtml(category)}</span>
+      <h2 style="font-family:var(--fh);font-size:20px;font-weight:800;margin:10px 0 8px;line-height:1.35">${title}</h2>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:16px">📅 ${date} · ⏱ ${readTime} read</div>
+      <p style="font-size:14px;color:var(--muted);line-height:1.75">${content}</p>
+      ${url && url !== '#' ? `<a href="${url}" target="_blank" class="btn btn-primary mt-3" style="margin-top:16px;">Read Full Article →</a>` : ''}
+    `;
+
+    if (modal) {
+      modal.classList.add('active');
+    }
+  }
+
+  /**
+   * Escape HTML special characters
+   * @param {string} text - Text to escape
+   * @returns {string} Escaped text
+   */
+  escapeHtml(text) {
+    const map = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#039;'
+    };
+    return String(text).replace(/[&<>"']/g, m => map[m]);
   }
 }
 
-/* ── Injected CSS ────────────────────────────────────────── */
-(function() {
-  if (document.getElementById('si-css')) return;
-  const s = document.createElement('style');
-  s.id = 'si-css';
-  s.textContent = `
-    @keyframes si-spin { to { transform: rotate(360deg); } }
-    .si-spinner {
+// Add CSS for spinner animation if not already present
+if (!document.getElementById('spinner-style')) {
+  const style = document.createElement('style');
+  style.id = 'spinner-style';
+  style.textContent = `
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .spinner-border {
       display: inline-block;
-      width: 36px; height: 36px;
-      border: 3px solid rgba(255,255,255,.08);
-      border-top-color: var(--cyan, #69daff);
       border-radius: 50%;
-      animation: si-spin .75s linear infinite;
-    }
-    .si-results-bar {
-      display: flex; align-items: center; justify-content: space-between;
-      padding: 12px 16px; margin-bottom: 16px; gap: 12px;
-      background: rgba(99,226,255,.06);
-      border: 1px solid rgba(99,226,255,.2);
-      border-radius: 12px;
-    }
-    .si-results-text { font-size: 13px; color: var(--fg2, #c0b8da); margin: 0; }
-    .si-error-bar {
-      padding: 10px 14px; margin-bottom: 12px;
-      background: rgba(255,123,123,.07);
-      border: 1px solid rgba(255,123,123,.22);
-      border-radius: 10px;
-      font-size: 12.5px; color: var(--coral, #ff7b7b);
     }
   `;
-  document.head.appendChild(s);
-})();
+  document.head.appendChild(style);
+}
 
-/* ── Auto-init ───────────────────────────────────────────── */
-function _initSearchIntegration() {
+// Initialize search integration when DOM is ready
+function initSearchIntegration() {
   window.searchIntegration = new SearchIntegration({
     searchInputId: 'searchInput',
-    newsGridId:    'newsGrid',
-    resultsInfoId: 'resultsContainer',
+    resultsContainerId: 'newsGrid',
+    resultsInfoId: 'resultsContainer'
   });
 }
+
+// Auto-init if DOM is ready
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', _initSearchIntegration);
+  document.addEventListener('DOMContentLoaded', initSearchIntegration);
 } else {
-  _initSearchIntegration();
+  initSearchIntegration();
 }
