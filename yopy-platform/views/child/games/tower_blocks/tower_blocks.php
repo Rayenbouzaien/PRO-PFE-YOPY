@@ -1,9 +1,10 @@
 <?php
-// views/child/games/tetris.php
-// YOPY Tetris | Category: Strategy / Reaction
+// views/child/games/tower_blocks.php
+// YOPY Tower Blocks | Category: Strategy / Reaction
 // SRS: REQ-13, REQ-14, REQ-15, REQ-18 | BR-05, BR-06, BR-07, BR-08
 
 session_start();
+
 if (!isset($_SESSION['user_id']) || ($_SESSION['chosen_mode'] ?? '') !== 'child') {
     header('Location: ../../../views/auth/login.php');
     exit;
@@ -29,7 +30,7 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
 </head>
 <body>
 
-
+<?php include '../ad.php'; ?>
 
 <?php include 'partials/topbar.php'; ?>
 <canvas id="particles"></canvas>

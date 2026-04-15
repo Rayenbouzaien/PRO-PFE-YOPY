@@ -5,6 +5,7 @@
 </head>
 
 <body>
+    <?php include '../ad.php'; ?>
 <div class="math-canvas">
     <div class="bg-grid"></div>
     <div class="bg-symbols"></div>

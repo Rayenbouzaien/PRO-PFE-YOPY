@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="hangman_quest_style.css">
 </head>
 <body>
+    <?php include '../ad.php'; ?>
     <canvas id="particles"></canvas>
 
     <?php include 'partials/topbar.php'; ?>

@@ -508,6 +508,17 @@ let collector = new BehaviorCollector('memory_game', SIGNAL_MAP);
             }
         }
 
+    // Test helper: reset internal game state (intended for test runner usage)
+    function resetGameState() {
+        first = null;
+        lock = false;
+        pairs = 0;
+        errors = 0;
+        time = 0;
+        if (timer) { clearInterval(timer); timer = null; }
+        try { updateHUD(); updateTime(); } catch (e) {}
+    }
+
         // ── goMenu ───────────────────────────────────────────────────────────────
         function goMenu() {
             if (collector) {

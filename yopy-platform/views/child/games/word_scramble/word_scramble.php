@@ -1,6 +1,7 @@
 <?php
 // views/child/games/word_scramble.php  — Egyptian Tomb Edition
 session_start();
+    
 if (!isset($_SESSION['user_id']) || ($_SESSION['chosen_mode'] ?? '') !== 'child') {
     header('Location: ../../../views/auth/login.php'); exit;
 }

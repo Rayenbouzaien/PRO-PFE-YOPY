@@ -2,6 +2,7 @@
 // views/child/games/spelling_bee.php
 // YOPY Spelling Bee | Harry Potter Theme
 session_start();
+
 if (!isset($_SESSION['user_id']) || ($_SESSION['chosen_mode'] ?? '') !== 'child') {
     header('Location: ../../../views/auth/login.php');
     exit;
@@ -20,7 +21,7 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
 </head>
 
 <body>
-
+<?php include '../ad.php'; ?>
     <!-- ── Backgrounds ── -->
     <div class="castle-bg"></div>
     <div class="moon" id="moon"></div>

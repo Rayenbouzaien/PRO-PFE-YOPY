@@ -18,7 +18,7 @@
     <link rel="stylesheet" href="image_puzzle_style.css">
 </head>
 <body>
-
+<?php include '../ad.php'; ?>
     <div class="cursor-glow" id="cursor-glow"></div>
     <div class="bg-layer back"></div>
     <div class="bg-layer mid" id="bg-mid"></div>
