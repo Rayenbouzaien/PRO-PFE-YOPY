@@ -1,7 +1,7 @@
 <?php
 // views/child/games/hangman_quest/hangman_quest.php
 session_start();
-
+  
 if (!isset($_SESSION['user_id']) || ($_SESSION['chosen_mode'] ?? '') !== 'child') {
     header('Location: ../../../views/auth/login.php');
     exit;

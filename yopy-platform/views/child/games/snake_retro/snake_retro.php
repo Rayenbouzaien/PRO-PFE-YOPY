@@ -1,6 +1,7 @@
 <?php
 // views/child/games/snake_retro/snake_retro.php
 session_start();
+  
 if (!isset($_SESSION['user_id']) || ($_SESSION['chosen_mode'] ?? '') !== 'child') {
     header('Location: ../../../views/auth/login.php');
     exit;
@@ -17,7 +18,7 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
     <?php include 'partials/header.php'; ?>
 </head>
 <body>
-
+<?php include '../ad.php'; ?>
 <canvas id="particles"></canvas>
 
 <!-- Sounds -->

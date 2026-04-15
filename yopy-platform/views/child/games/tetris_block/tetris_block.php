@@ -3,6 +3,7 @@
 // YOPY Tetris | Category: Strategy / Reaction
 // SRS: REQ-13, REQ-14, REQ-15, REQ-18 | BR-05, BR-06, BR-07, BR-08
 session_start();
+
 if (!isset($_SESSION['user_id']) || ($_SESSION['chosen_mode'] ?? '') !== 'child') {
     header('Location: ../../../views/auth/login.php'); exit;
 }
@@ -16,7 +17,7 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
   <?php include './partials/header.php'; ?>
 </head>
 <body>
-
+<?php include '../ad.php'; ?>
 <!-- ── Topbar ── -->
 <?php include './partials/topbar.php'; ?>
 

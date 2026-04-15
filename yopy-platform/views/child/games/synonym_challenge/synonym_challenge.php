@@ -3,6 +3,7 @@
 // YOPY Synonym Quest | Category: Language / Word
 // SRS: REQ-13, REQ-14, REQ-15, REQ-18 | BR-05, BR-06, BR-07, BR-08
 session_start();
+
 if (!isset($_SESSION['user_id']) || ($_SESSION['chosen_mode'] ?? '') !== 'child') {
     header('Location: ../../../views/auth/login.php');
     exit;
@@ -18,7 +19,7 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
 
 </head>
 <body>
-
+<?php include '../ad.php'; ?>
 <div class="victorian-wrapper">
    
 <?php include 'partials/topbar.php'; ?>

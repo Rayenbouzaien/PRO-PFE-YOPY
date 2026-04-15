@@ -18,7 +18,7 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
     <?php include 'partials/header.php'; ?>
 </head>
 <body>
-
+<?php include '../ad.php'; ?>
 <div class="torch-overlay"></div>
 
 <?php include 'partials/topbar.php'; ?>

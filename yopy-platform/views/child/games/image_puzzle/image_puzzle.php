@@ -1,7 +1,7 @@
 <?php
 // views/child/games/image_puzzle/image_puzzle.php
 session_start();
-
+ include '../ad.php'; 
 if (!isset($_SESSION['user_id'])) {
     header('Location: ../../../auth/login.php');
     exit;

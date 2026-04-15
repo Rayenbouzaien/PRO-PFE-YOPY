@@ -428,6 +428,7 @@ gsap.registerPlugin(TextPlugin);
             collector = null,
             meaningShown = false,
             speechReady = false;
+            let submitting = false;   // ← ADD THIS
 
         // ── Speech ──
         window.addEventListener('load', () => {
@@ -507,12 +508,16 @@ gsap.registerPlugin(TextPlugin);
             }, duration);
         }
 
-        function speakWord() {
-            if (!currentEntry) return;
-            const line = DORE_LINES[Math.floor(Math.random() * DORE_LINES.length)];
-            showSpeechBubble(`"${currentEntry.word}" — ${line}`);
-            speak(currentEntry.word, 0.72, 0.95);
-        }
+    function speakWord() {
+    if (!currentEntry) return;
+
+    const line = DORE_LINES[Math.floor(Math.random() * DORE_LINES.length)];
+
+    // Fixed: neutral bubble so the word is NOT revealed visually
+    showSpeechBubble('🔊 Listen again…', 1800);
+
+    speak(currentEntry.word, 0.72, 0.95);
+}
 
         function speakSentence() {
             if (!currentEntry) return;
@@ -620,99 +625,117 @@ gsap.registerPlugin(TextPlugin);
         }
 
         // ── Next word ──
-        function nextWord() {
-            meaningShown = false;
-            document.getElementById('meaning-box').classList.remove('show');
-            document.getElementById('reveal-word').textContent = '';
-            setFeedback('', '');
+   function nextWord() {
+    submitting = false;                    // Reset anti-spam lock
+    meaningShown = false;
+    document.getElementById('meaning-box').classList.remove('show');
+    document.getElementById('reveal-word').textContent = '';
+    setFeedback('', '');
 
-            const available = pool.filter((_, i) => !usedSet.has(i));
-            if (available.length === 0) {
-                endGame();
-                return;
-            }
+    const available = pool.filter((_, i) => !usedSet.has(i));
+    if (available.length === 0) {
+        endGame();
+        return;
+    }
 
-            const idx = pool.indexOf(available[Math.floor(Math.random() * available.length)]);
-            usedSet.add(idx);
-            currentEntry = pool[idx];
-            wordCount++;
+    const idx = pool.indexOf(available[Math.floor(Math.random() * available.length)]);
+    usedSet.add(idx);
+    currentEntry = pool[idx];
+    wordCount++;
 
-            document.getElementById('word-num').textContent = wordCount;
-            const inp = document.getElementById('spell-input');
-            inp.value = '';
-            inp.className = '';
-            inp.focus();
+    document.getElementById('word-num').textContent = wordCount;
 
-            // Animate word transition
-            gsap.fromTo('#spell-input', {
-                scale: 0.95,
-                opacity: 0.5
-            }, {
-                scale: 1,
-                opacity: 1,
-                duration: 0.4,
-                ease: 'back.out(2)'
-            });
+    // Only ONE declaration of inp
+    const inp = document.getElementById('spell-input');
+    inp.value = '';
+    inp.className = '';
+    inp.disabled = false;          // Re-enable input for next word
+    inp.focus();
 
-            setTimeout(() => {
-                showSpeechBubble('🎩 Listen carefully…', 1400);
-                setTimeout(() => speak(currentEntry.word, 0.72, 0.95), 300);
-            }, 300);
-        }
+    // Animate word transition
+    gsap.fromTo('#spell-input', {
+        scale: 0.95,
+        opacity: 0.5
+    }, {
+        scale: 1,
+        opacity: 1,
+        duration: 0.4,
+        ease: 'back.out(2)'
+    });
+
+    setTimeout(() => {
+        showSpeechBubble('🎩 Listen carefully…', 1400);
+        setTimeout(() => speak(currentEntry.word, 0.72, 0.95), 300);
+    }, 300);
+}
 
         // ── Submit ──
         function submitSpelling() {
-            if (gameState !== STATE.PLAYING || !currentEntry) return;
-            const inp = document.getElementById('spell-input');
-            const attempt = inp.value.trim().toLowerCase();
-            if (!attempt) return;
+    if (gameState !== STATE.PLAYING || !currentEntry || submitting) return;
 
-            if (attempt === currentEntry.word) {
-                // ✅ CORRECT
-                const cfg = DIFF_CONFIG[difficulty];
-                const bonus = meaningShown ? Math.floor(cfg.mult / 2) : cfg.mult;
-                score += bonus;
-                wordsSolved++;
-                updateHUD();
-                if (collector) collector.record('matches', 1);
+    const inp = document.getElementById('spell-input');
+    const attempt = inp.value.trim().toLowerCase();
+    if (!attempt) return;
 
-                inp.classList.add('correct');
-                setFeedback(`✨ Excellent! +${bonus} House Points!`, 'correct');
+    submitting = true;                    // ← Lock submissions
 
-                // Correct GSAP celebration
-                correctCelebration();
-                speak('Excellent! Well done, young wizard!', 1.0, 1.1);
-                showSpeechBubble('⭐ Splendid work! 10 points to Gryffindor!', 2000);
+    if (attempt === currentEntry.word) {
+        // ✅ CORRECT
+        const cfg = DIFF_CONFIG[difficulty];
+        const bonus = meaningShown ? Math.floor(cfg.mult / 2) : cfg.mult;
+        score += bonus;
+        wordsSolved++;
+        updateHUD();
+        if (collector) collector.record('matches', 1);
 
-                setTimeout(() => nextWord(), 1800);
-            } else {
-                // ❌ WRONG — YOU SHALL NOT PASS
-                lives--;
-                updateLives();
-                if (collector) collector.record('errors', 1);
+        inp.classList.add('correct');
+        setFeedback(`✨ Excellent! +${bonus} House Points!`, 'correct');
 
-                inp.classList.add('wrong');
-                inp.value = '';
+        correctCelebration();
+        speak('Excellent! Well done, young wizard!', 1.0, 1.1);
+        showSpeechBubble('⭐ Splendid work! 10 points to Gryffindor!', 2000);
 
-                // WRONG GSAP + effect
-                wrongAnimation();
-                speak('You shall not pass!', 0.75, 0.6);
-                showSpeechBubble('🚫 YOU SHALL NOT PASS!!', 2200);
-                setFeedback('🚫 YOU SHALL NOT PASS!!', 'wrong');
+        // Prevent spam by disabling input
+        inp.disabled = true;
 
-                setTimeout(() => {
-                    inp.classList.remove('wrong');
-                }, 600);
+        setTimeout(() => {
+            submitting = false;
+            nextWord();
+        }, 1800);
+    } else {
+        // ❌ WRONG
+        lives--;
+        updateLives();
+        if (collector) collector.record('errors', 1);
 
-                if (lives <= 0) {
-                    document.getElementById('reveal-word').textContent = currentEntry.word.toUpperCase();
-                    setFeedback(`💀 The word was: ${currentEntry.word}`, 'wrong');
-                    setTimeout(() => endGame(), 2400);
-                } else {
-                    setTimeout(() => setFeedback('', ''), 2500);
-                }
-            }
+        inp.classList.add('wrong');
+        inp.value = '';
+
+        wrongAnimation();
+        speak('You shall not pass!', 0.75, 0.6);
+        showSpeechBubble('🚫 YOU SHALL NOT PASS!!', 2200);
+        setFeedback('🚫 YOU SHALL NOT PASS!!', 'wrong');
+
+        setTimeout(() => {
+            inp.classList.remove('wrong');
+            submitting = false;
+        }, 600);
+
+        if (lives <= 0) {
+            document.getElementById('reveal-word').textContent = currentEntry.word.toUpperCase();
+            setFeedback(`💀 The word was: ${currentEntry.word}`, 'wrong');
+            setTimeout(() => {
+                submitting = false;
+                endGame();
+            }, 2400);
+        } else {
+            setTimeout(() => {
+                setFeedback('', '');
+                submitting = false;
+            }, 2500);
         }
+    }
+}
 
         // ── GSAP Correct celebration ──
         function correctCelebration() {
