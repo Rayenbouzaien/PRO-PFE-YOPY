@@ -165,3 +165,63 @@ Default weight for future games: 1.0
 - This system is a behavioral proxy. It measures actions, not internal emotional states.
 - It should be presented as a behavioral mood indicator, not a clinical diagnosis.
 - Touchscreen latency is not adjusted yet. If touchscreen use is common, consider adding +15% to baselines.
+
+---
+
+# AI Algorithm Choice
+
+This system uses a deterministic, rule-based behavioral scoring engine rather than a machine-learning model. The algorithm is a multi-tiered scoring framework that maps observable play behavior into four emotional buckets (Focus, Frustration, Boredom, Joy) and then derives a dominant state and confidence score.
+
+Why this choice:
+- The project requires interpretability for parents and admins.
+- The available data is event-level gameplay telemetry, not labeled emotion data.
+- The system must work offline and without ML training pipelines.
+- Rules can be tuned per game and per age group without retraining.
+
+Core algorithm summary:
+- Age-calibrated baselines for latency and error rate.
+- Rule triggers from raw_signals (event stream) with temporal decay.
+- Per-game weighting to reflect signal quality differences.
+- Confidence derived from bucket dominance.
+
+This is not a clinical diagnosis. It is a behavioral mood indicator grounded in measurable interactions.
+
+---
+
+# Technical Integration Details
+
+## Data Flow
+1. Games send behavioral telemetry to the backend (signals and raw_signals).
+2. Data is stored in game_behaviors and game_events.
+3. BehaviorAnalyzer parses sessions and applies the rule engine.
+4. Results are stored in child_behavior_analysis or served live via the parent API.
+
+## Components
+- Analysis Engine: ai/analysis/BehaviorAnalyzer.php
+  - analyzeSessionRecord(): computes per-session scores and state.
+  - analyzeChildPeriod(): aggregates sessions into a period analysis.
+  - storeAnalysis(): upserts the analysis into child_behavior_analysis.
+
+- Parent API: api/parent_analysis_api.php
+  - Validates parent session.
+  - Accepts start/end range.
+  - Returns children + per-session analysis results.
+
+- Parent UI: views/parent/dashboard/unicef_indexation/njareb
+  - app.js fetches live analysis and renders charts/insights.
+  - index.php contains placeholders and range controls.
+  - style.css styles the new dynamic components.
+
+## Storage
+- child_behavior_analysis: stores period summaries (scores, dominant state, confidence, details).
+- game_behaviors + game_events: store raw and aggregated game telemetry.
+
+## Runtime Behavior
+- Admin can run analysis manually or via scheduled CLI job.
+- Parent dashboard pulls analysis dynamically by date range.
+- For real-time trends, sessions are analyzed per session and plotted per child.
+
+## Error Handling and Fallbacks
+- If raw_signals are missing, summary signals are used with reduced weight.
+- If no valid signals exist, the analysis returns Neutral / Evaluating with 0 confidence.
+- Memory Match has special handling for error logic when pair metadata is missing.
