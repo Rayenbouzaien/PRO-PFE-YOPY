@@ -7,6 +7,59 @@ function destroyChart(key) {
   if (Charts[key]) { try { Charts[key].destroy(); } catch(e){} Charts[key] = null; }
 }
 
+const SettingsStore = {
+  defaults: {
+    theme: 'dark',
+    pushAlerts: true,
+    emailDigest: false,
+    quietHours: true,
+    shareTeachers: true,
+    analytics: true,
+    twoFactor: true,
+    loginNotifications: true,
+    dataRetention: '12 months'
+  },
+  get() {
+    const raw = localStorage.getItem('sh_settings');
+    if (!raw) return { ...this.defaults };
+    try {
+      return { ...this.defaults, ...JSON.parse(raw) };
+    } catch (err) {
+      return { ...this.defaults };
+    }
+  },
+  update(key, value) {
+    const settings = this.get();
+    settings[key] = value;
+    localStorage.setItem('sh_settings', JSON.stringify(settings));
+  },
+  reset() {
+    localStorage.setItem('sh_settings', JSON.stringify(this.defaults));
+  }
+};
+
+const Api = {
+  base: window.SH_BASE_PATH || '',
+  async request(path, options = {}) {
+    const res = await fetch(`${this.base}${path}`, {
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json', ...(options.headers || {}) },
+      ...options
+    });
+    const payload = await res.json().catch(() => ({}));
+    if (!res.ok || payload.status === 'error') {
+      throw new Error(payload.message || 'Request failed');
+    }
+    return payload;
+  }
+};
+
+const childrenState = { list: [] };
+const profileState = { data: null };
+const reportsState = { summary: null, reports: [] };
+const notificationsState = { items: [], readIds: new Set() };
+notificationsState.readIds = loadNotifReadState();
+
 /* ─── TOAST ─── */
 function showToast(msg, type = 'success') {
   const icons  = { success:'✅', error:'❌', info:'ℹ️', warning:'⚠️' };
@@ -33,20 +86,19 @@ function showConfirm(title, desc, onConfirm) {
 
 /* ─── NAVIGATION ─── */
 const PAGE_MAP = {
-  dashboard:'dashboardPage', moodmap:'moodmapPage', insights:'insightsPage',
+  dashboard:'dashboardPage', moodmap:'moodmapPage',
   'manage-children':'manageChildrenPage', 'add-child':'addChildPage',
   news:'newsPage', reports:'reportsPage', notifications:'notificationsPage',
   profile:'profilePage', settings:'settingsPage'
 };
 const PAGE_TITLES = {
-  dashboard:'Dashboard', moodmap:'Mood Map', insights:'Deep Insights',
+  dashboard:'Dashboard', moodmap:'Mood Map',
   'manage-children':'Manage Children', 'add-child':'Add Child Profile',
   news:'News & Insights', reports:'PDF Reports', notifications:'Notifications',
   profile:'Profile', settings:'Settings'
 };
 
 let currentPage = 'dashboard';
-let insightsInited = false;
 
 function showPage(id) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
@@ -63,7 +115,6 @@ function showPage(id) {
   switch(id) {
     case 'dashboard':       initDashboard();      break;
     case 'moodmap':         initMoodMap();        break;
-    case 'insights':        initInsights();       break;
     case 'manage-children': renderChildren();     break;
     case 'add-child':       resetAddChildForm();  break;
     case 'news':            renderNews('All');    break;
@@ -126,13 +177,13 @@ function applyTheme(isDark) {
   document.getElementById('darkModeBtn')?.classList.toggle('active', isDark);
   document.getElementById('lightModeBtn')?.classList.toggle('active', !isDark);
 }
-const savedTheme = DB.getSettings().theme || 'dark';
+const savedTheme = SettingsStore.get().theme || 'dark';
 applyTheme(savedTheme === 'dark');
 
 document.getElementById('themeToggleBtn').addEventListener('click', () => {
   const isDark = document.documentElement.getAttribute('data-theme') !== 'dark';
   applyTheme(isDark);
-  DB.updateSetting('theme', isDark ? 'dark' : 'light');
+  SettingsStore.update('theme', isDark ? 'dark' : 'light');
 });
 
 /* ─── TOPBAR BUTTONS ─── */
@@ -140,7 +191,7 @@ document.getElementById('notifTopBtn').addEventListener('click', () => showPage(
 document.getElementById('profileTopBtn').addEventListener('click', () => showPage('profile'));
 
 function updateNotifBadge() {
-  const count = DB.getUnreadCount();
+  const count = notificationsState.items.filter(n => !n.read && n.severity === 'critical').length;
   const badge = document.getElementById('navNotifBadge');
   const dot   = document.getElementById('notifDot');
   if (badge) badge.textContent = count > 0 ? count : '';
@@ -152,6 +203,39 @@ function updateNotifBadge() {
 ════════════════════════════════════════════════ */
 const analysisState = { data: null };
 let rangeBound = false;
+
+async function loadChildren() {
+  const payload = await Api.request('/api/parent_children_api.php');
+  childrenState.list = (payload.children || []).map(child => ({
+    ...child,
+    id: child.child_id,
+    name: child.nickname
+  }));
+  return childrenState.list;
+}
+
+async function loadProfile() {
+  const payload = await Api.request('/api/parent_profile_api.php');
+  profileState.data = payload.profile || null;
+  profileState.childCount = payload.child_count || 0;
+  return profileState.data;
+}
+
+async function loadReports(start, end) {
+  const qs = new URLSearchParams();
+  if (start) qs.set('start', start);
+  if (end) qs.set('end', end);
+  const url = `/api/parent_reports_api.php${qs.toString() ? `?${qs.toString()}` : ''}`;
+  const payload = await Api.request(url);
+  reportsState.summary = payload.summary || null;
+  reportsState.reports = payload.reports || [];
+  return reportsState;
+}
+
+function ensureAnalysisDataAsync() {
+  if (analysisState.data) return Promise.resolve(analysisState.data);
+  return loadAnalysisRange().then(() => analysisState.data);
+}
 
 function initDashboard() {
   updateNotifBadge();
@@ -242,7 +326,17 @@ function renderEmptyAnalysis() {
   const tableBody = document.getElementById('analysisTableBody');
   if (tableBody) tableBody.innerHTML = '<tr><td colspan="5" class="muted">No analysis yet.</td></tr>';
   document.getElementById('historyCount').textContent = '0 entries';
+  const gameEmpty = document.getElementById('gameImpactEmpty');
+  if (gameEmpty) gameEmpty.classList.add('active');
+  const qualityEmpty = document.getElementById('dataQualityEmpty');
+  if (qualityEmpty) qualityEmpty.classList.add('active');
+  const gameCanvas = document.getElementById('gameImpactChart');
+  if (gameCanvas) gameCanvas.style.display = 'none';
+  const qualityCanvas = document.getElementById('dataQualityChart');
+  if (qualityCanvas) qualityCanvas.style.display = 'none';
   destroyChart('pulse');
+  destroyChart('gameImpact');
+  destroyChart('dataQuality');
 }
 
 function renderAnalysisDashboard(payload) {
@@ -288,14 +382,11 @@ function renderAnalysisDashboard(payload) {
 
   const avgBalance = balanceScores.length ? average(balanceScores) : 0;
   const trend = computeTrend(balanceScores);
-  const alerts = sortedSessions.filter(s => s.state === 'Agitated / Angry' && s.confidence >= 40).length;
-
   document.getElementById('statChildren').textContent = children.length.toString();
   document.getElementById('statBalance').textContent = `${avgBalance.toFixed(0)}%`;
   document.getElementById('statBalanceTrend').textContent = trend.label;
   document.getElementById('statGrowth').textContent = trend.deltaLabel;
   document.getElementById('statGrowthNote').textContent = trend.note;
-  document.getElementById('statNotifs').textContent = alerts.toString();
 
   const scoreNum = document.getElementById('scoreNum');
   if (scoreNum) scoreNum.textContent = `${avgBalance.toFixed(0)}`;
@@ -313,6 +404,11 @@ function renderAnalysisDashboard(payload) {
   renderAnalysisChart(labelTimes, sessionByChild, childMap);
   renderInsightsPanel(sortedSessions, sessionByChild, childMap);
   renderHistoryTable(sortedSessions, childMap);
+  renderGameImpactChart(sortedSessions);
+  renderDataQualityChart(sortedSessions);
+  refreshNotificationsState(sortedSessions, childMap);
+  const criticalCount = notificationsState.items.filter(n => n.severity === 'critical').length;
+  document.getElementById('statNotifs').textContent = criticalCount.toString();
 
   const rangeLabel = document.getElementById('timeRangeLabel');
   if (rangeLabel) rangeLabel.textContent = `${payload.range.start} → ${payload.range.end}`;
@@ -328,6 +424,13 @@ function computeBalance(scores) {
   const total = (scores.focus || 0) + (scores.joy || 0) + (scores.frustration || 0) + (scores.boredom || 0);
   if (total <= 0) return null;
   return ((scores.focus || 0) + (scores.joy || 0)) / total * 100;
+}
+
+function scorePercent(scores, key) {
+  if (!scores) return 0;
+  const total = (scores.joy || 0) + (scores.focus || 0) + (scores.frustration || 0) + (scores.boredom || 0);
+  if (total <= 0) return 0;
+  return (scores[key] || 0) / total * 100;
 }
 
 function average(values) {
@@ -543,6 +646,262 @@ function renderHistoryTable(sessions, childMap) {
       </tr>
     `;
   }).join('');
+}
+
+function formatRelativeTime(date) {
+  if (!date) return '';
+  const diffMs = Date.now() - date.getTime();
+  const mins = Math.max(1, Math.floor(diffMs / 60000));
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  return `${days}d ago`;
+}
+
+function buildNotificationsFromSessions(sessions, childMap) {
+  if (!sessions.length) return [];
+
+  const items = [];
+  const sorted = sessions.slice().sort((a, b) => {
+    const aTime = parseDateTime(a.start_time)?.getTime() || 0;
+    const bTime = parseDateTime(b.start_time)?.getTime() || 0;
+    return bTime - aTime;
+  });
+
+  const peakBySignal = { frustration: null, boredom: null, joy: null };
+  sorted.forEach(session => {
+    const frustration = scorePercent(session.scores, 'frustration');
+    const boredom = scorePercent(session.scores, 'boredom');
+    const joy = scorePercent(session.scores, 'joy');
+    if (!peakBySignal.frustration || frustration > peakBySignal.frustration.value) {
+      peakBySignal.frustration = { session, value: frustration };
+    }
+    if (!peakBySignal.boredom || boredom > peakBySignal.boredom.value) {
+      peakBySignal.boredom = { session, value: boredom };
+    }
+    if (!peakBySignal.joy || joy > peakBySignal.joy.value) {
+      peakBySignal.joy = { session, value: joy };
+    }
+  });
+
+  const pushAlert = (session, value, label) => {
+    const child = childMap.get(Number(session.child_id));
+    const time = parseDateTime(session.start_time);
+    items.push({
+      id: `alert-${label}-${session.session_id}`,
+      type: 'alert',
+      severity: 'critical',
+      title: `${label} peak — ${child ? child.name : 'Child'}`,
+      desc: `${label} intensity reached ${Math.round(value)}% during ${formatGameLabel(session.game_slug)}.`,
+      time: time ? formatRelativeTime(time) : 'Recently',
+      action: 'Review'
+    });
+  };
+
+  if (peakBySignal.frustration && peakBySignal.frustration.value >= 55) {
+    pushAlert(peakBySignal.frustration.session, peakBySignal.frustration.value, 'Frustration');
+  }
+  if (peakBySignal.boredom && peakBySignal.boredom.value >= 55) {
+    pushAlert(peakBySignal.boredom.session, peakBySignal.boredom.value, 'Boredom');
+  }
+
+  if (peakBySignal.joy && peakBySignal.joy.value >= 70) {
+    const session = peakBySignal.joy.session;
+    const child = childMap.get(Number(session.child_id));
+    const time = parseDateTime(session.start_time);
+    items.push({
+      id: `joy-${session.session_id}`,
+      type: 'insight',
+      severity: 'info',
+      title: `Joy spike — ${child ? child.name : 'Child'}`,
+      desc: `Joy peaked at ${Math.round(peakBySignal.joy.value)}% during ${formatGameLabel(session.game_slug)}.`,
+      time: time ? formatRelativeTime(time) : 'Recently',
+      action: 'View'
+    });
+  }
+
+  sorted.slice(0, 6).forEach(session => {
+    const confidence = session.confidence || 0;
+    if (session.state === 'Agitated / Angry' && confidence >= 45) {
+      const child = childMap.get(Number(session.child_id));
+      const time = parseDateTime(session.start_time);
+      items.push({
+        id: `state-${session.session_id}`,
+        type: 'alert',
+        severity: 'critical',
+        title: `High stress detected — ${child ? child.name : 'Child'}`,
+        desc: `Session flagged as ${session.state} (${confidence.toFixed(0)}%) in ${formatGameLabel(session.game_slug)}.`,
+        time: time ? formatRelativeTime(time) : 'Recently',
+        action: 'Analyze'
+      });
+    }
+  });
+
+  return items.slice(0, 8);
+}
+
+function refreshNotificationsState(sessions, childMap) {
+  notificationsState.items = buildNotificationsFromSessions(sessions, childMap).map(item => ({
+    ...item,
+    read: notificationsState.readIds.has(item.id)
+  }));
+  updateNotifBadge();
+}
+
+function formatGameLabel(slug) {
+  if (!slug) return 'Unknown';
+  return slug
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, c => c.toUpperCase());
+}
+
+function buildGameStats(sessions) {
+  const stats = new Map();
+  sessions.forEach(session => {
+    const slug = session.game_slug || 'unknown';
+    if (!stats.has(slug)) {
+      stats.set(slug, { count: 0, balances: [], focus: [], joy: [], frustration: [], boredom: [] });
+    }
+    const entry = stats.get(slug);
+    entry.count += 1;
+    const balance = computeBalance(session.scores);
+    if (balance !== null) entry.balances.push(balance);
+    entry.focus.push(scorePercent(session.scores, 'focus'));
+    entry.joy.push(scorePercent(session.scores, 'joy'));
+    entry.frustration.push(scorePercent(session.scores, 'frustration'));
+    entry.boredom.push(scorePercent(session.scores, 'boredom'));
+  });
+
+  return Array.from(stats.entries()).map(([slug, entry]) => ({
+    slug,
+    label: formatGameLabel(slug),
+    count: entry.count,
+    balance: average(entry.balances),
+    focus: average(entry.focus),
+    joy: average(entry.joy),
+    frustration: average(entry.frustration),
+    boredom: average(entry.boredom)
+  }));
+}
+
+function renderGameImpactChart(sessions) {
+  const canvas = document.getElementById('gameImpactChart');
+  const empty = document.getElementById('gameImpactEmpty');
+  if (!canvas) return;
+
+  const stats = buildGameStats(sessions)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 6);
+
+  if (!stats.length) {
+    destroyChart('gameImpact');
+    if (empty) empty.classList.add('active');
+    canvas.style.display = 'none';
+    return;
+  }
+
+  if (empty) empty.classList.remove('active');
+  canvas.style.display = 'block';
+  destroyChart('gameImpact');
+
+  const ctx = canvas.getContext('2d');
+  const labels = stats.map(item => item.label);
+  const data = stats.map(item => Math.round(item.balance || 0));
+  const colors = ['#69DAFF', '#A68CFF', '#FFD166', '#4ECDC4', '#FF6B6B', '#5FCEFF'];
+
+  Charts.gameImpact = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Balance',
+        data,
+        backgroundColor: data.map((_, i) => colors[i % colors.length] + 'AA'),
+        borderColor: data.map((_, i) => colors[i % colors.length]),
+        borderWidth: 1,
+        borderRadius: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: 'rgba(19,16,30,0.95)',
+          borderColor: 'rgba(105,218,255,0.3)',
+          borderWidth: 1,
+          titleColor: '#69DAFF',
+          bodyColor: '#F0EEF8',
+          callbacks: {
+            label: ctx2 => `${ctx2.raw ?? '—'}% balance`
+          }
+        }
+      },
+      scales: {
+        x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: 'rgba(240,238,248,0.4)', font: { size: 10 } } },
+        y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: 'rgba(240,238,248,0.4)', font: { size: 10 } }, min: 0, max: 100 }
+      }
+    }
+  });
+}
+
+function renderDataQualityChart(sessions) {
+  const canvas = document.getElementById('dataQualityChart');
+  const empty = document.getElementById('dataQualityEmpty');
+  if (!canvas) return;
+
+  const counts = { raw_signals: 0, summary_only: 0, no_data: 0 };
+  sessions.forEach(session => {
+    const key = session.data_quality || 'no_data';
+    if (counts[key] === undefined) counts[key] = 0;
+    counts[key] += 1;
+  });
+
+  const total = Object.values(counts).reduce((sum, v) => sum + v, 0);
+  if (!total) {
+    destroyChart('dataQuality');
+    if (empty) empty.classList.add('active');
+    canvas.style.display = 'none';
+    return;
+  }
+
+  if (empty) empty.classList.remove('active');
+  canvas.style.display = 'block';
+  destroyChart('dataQuality');
+
+  const ctx = canvas.getContext('2d');
+  Charts.dataQuality = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Raw signals', 'Summary only', 'No data'],
+      datasets: [{
+        data: [counts.raw_signals || 0, counts.summary_only || 0, counts.no_data || 0],
+        backgroundColor: ['#69DAFF', '#A68CFF', '#FF6B6B'],
+        borderColor: 'rgba(13,11,20,0.9)',
+        borderWidth: 2
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'bottom', labels: { color: 'rgba(240,238,248,0.6)', font: { size: 11 } } },
+        tooltip: {
+          backgroundColor: 'rgba(19,16,30,0.95)',
+          borderColor: 'rgba(105,218,255,0.3)',
+          borderWidth: 1,
+          titleColor: '#69DAFF',
+          bodyColor: '#F0EEF8',
+          callbacks: {
+            label: ctx2 => `${ctx2.label}: ${ctx2.raw} sessions`
+          }
+        }
+      },
+      cutout: '62%'
+    }
+  });
 }
 
 function renderDashNews() {
@@ -762,285 +1121,242 @@ function renderWeeklyChart(moodData) {
   });
 }
 
-/* ════════════════════════════════════════════════
-   DEEP INSIGHTS
-════════════════════════════════════════════════ */
-function initInsights() {
-  ensureAnalysisData(data => {
-    renderInsightsOverview(data);
-    if (!insightsInited) {
-      animateCounters();
-      insightsInited = true;
-    }
-    renderGrowthChart(data);
-  });
-}
-
-function animateCounters() {
-  document.querySelectorAll('.trend-val[data-target]').forEach(el => {
-    const target = parseInt(el.dataset.target);
-    let cur = 0;
-    const step = Math.ceil(target / 38);
-    const timer = setInterval(() => {
-      cur = Math.min(cur + step, target);
-      el.textContent = cur;
-      if (cur >= target) clearInterval(timer);
-    }, 28);
-  });
-}
-
-function renderGrowthChart(payload) {
-  destroyChart('growth');
-  const ctx = document.getElementById('growthChart')?.getContext('2d');
-  if (!ctx) return;
-
-  const sessions = payload?.sessions || [];
-  const { labels, maturity, social } = buildWeeklySeries(sessions);
-
-  Charts.growth = new Chart(ctx, {
-    type: 'line',
-    data: {
-      labels,
-      datasets: [
-        { label:'Emotional Maturity', data:maturity, borderColor:'#69DAFF', backgroundColor:'rgba(105,218,255,0.1)', tension:0.4, fill:true, borderWidth:2 },
-        { label:'Social Interaction',  data:social, borderColor:'#A68CFF', backgroundColor:'rgba(166,140,255,0.05)', tension:0.4, borderWidth:2 }
-      ]
-    },
-    options: {
-      responsive:true, maintainAspectRatio:false,
-      plugins:{ legend:{labels:{color:'rgba(240,238,248,0.6)',font:{size:11},boxWidth:12}}, tooltip:{backgroundColor:'rgba(19,16,30,0.95)'} },
-      scales:{
-        x:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'rgba(240,238,248,0.4)',font:{size:11}}},
-        y:{grid:{color:'rgba(255,255,255,0.04)'},ticks:{color:'rgba(240,238,248,0.4)',font:{size:11}},min:0,max:100}
-      }
-    }
-  });
-}
-
-function buildWeeklySeries(sessions) {
-  if (!sessions.length) {
-    return { labels: ['WK 1','WK 2','WK 3','WK 4'], maturity: [0,0,0,0], social: [0,0,0,0] };
-  }
-  const weekMap = new Map();
-  sessions.forEach(session => {
-    const time = parseDateTime(session.start_time);
-    if (!time) return;
-    const weekKey = `${time.getFullYear()}-W${Math.ceil((time.getDate() + 6 - time.getDay()) / 7)}`;
-    if (!weekMap.has(weekKey)) {
-      weekMap.set(weekKey, []);
-    }
-    weekMap.get(weekKey).push(session);
-  });
-
-  const entries = Array.from(weekMap.entries()).slice(-6);
-  const labels = [];
-  const maturity = [];
-  const social = [];
-
-  entries.forEach(([key, sessionsForWeek]) => {
-    const balances = [];
-    const joyValues = [];
-    sessionsForWeek.forEach(session => {
-      const scores = session.scores || {};
-      const total = (scores.joy || 0) + (scores.focus || 0) + (scores.frustration || 0) + (scores.boredom || 0);
-      if (total > 0) {
-        balances.push(((scores.joy || 0) + (scores.focus || 0)) / total * 100);
-        joyValues.push((scores.joy || 0) / total * 100);
-      }
-    });
-    labels.push(key.replace('-', ' '));
-    maturity.push(Math.round(average(balances)) || 0);
-    social.push(Math.round(average(joyValues)) || 0);
-  });
-
-  return { labels, maturity, social };
-}
-
-function renderInsightsOverview(payload) {
-  const sessions = payload?.sessions || [];
-  const children = payload?.children || [];
-  const childMap = new Map(children.map(c => [c.id, c]));
-  const story = document.getElementById('insightsStory');
-  const chips = document.getElementById('insightsChips');
-
-  if (!sessions.length) {
-    if (story) story.textContent = 'No sessions are available yet. Encourage play to unlock richer insights.';
-    if (chips) chips.innerHTML = '<span class="chip chip-cyan">No insights yet</span>';
-    return;
-  }
-
-  const balances = sessions.map(s => computeBalance(s.scores)).filter(v => v !== null);
-  const avgBalance = balances.length ? average(balances) : 0;
-  const frustrationPeak = sessions.reduce((max, s) => (s.scores.frustration || 0) > (max.scores?.frustration || 0) ? s : max, sessions[0]);
-  const bestSession = sessions.reduce((max, s) => (computeBalance(s.scores) || 0) > (computeBalance(max.scores) || 0) ? s : max, sessions[0]);
-
-  const bestChild = childMap.get(Number(bestSession.child_id));
-  const peakChild = childMap.get(Number(frustrationPeak.child_id));
-
-  if (story) {
-    story.innerHTML = `Across the selected range, overall balance sits around <strong style="color:var(--cyan)">${avgBalance.toFixed(0)}%</strong>. ` +
-      `${bestChild ? bestChild.name : 'One child'} reached the strongest engagement session, ` +
-      `while ${peakChild ? peakChild.name : 'another child'} showed the highest frustration spike.`;
-  }
-
-  if (chips) {
-    chips.innerHTML = `
-      <span class="chip chip-cyan">📈 Balance ${avgBalance.toFixed(0)}%</span>
-      <span class="chip chip-coral">⚠️ Peak frustration</span>
-      <span class="chip chip-violet">🎯 Best engagement</span>
-    `;
-  }
-
-  setTrendCard('trendWellness', 'trendWellnessDiff', avgBalance, 'Wellness');
-  const focusAvg = average(sessions.map(s => scorePercent(s.scores, 'focus')));
-  setTrendCard('trendFocus', 'trendFocusDiff', focusAvg, 'Focus');
-  const stressAvg = average(sessions.map(s => scorePercent(s.scores, 'frustration')));
-  setTrendCard('trendStress', 'trendStressDiff', stressAvg, 'Stress');
-  const socialAvg = average(sessions.map(s => scorePercent(s.scores, 'joy')));
-  setTrendCard('trendSocial', 'trendSocialDiff', socialAvg, 'Social');
-}
-
-function scorePercent(scores, key) {
-  if (!scores) return 0;
-  const total = (scores.joy || 0) + (scores.focus || 0) + (scores.frustration || 0) + (scores.boredom || 0);
-  if (total <= 0) return 0;
-  return (scores[key] || 0) / total * 100;
-}
-
-function setTrendCard(valueId, diffId, value, label) {
-  const valEl = document.getElementById(valueId);
-  const diffEl = document.getElementById(diffId);
-  if (valEl) {
-    const target = Math.round(value || 0);
-    valEl.dataset.target = target;
-    valEl.textContent = insightsInited ? String(target) : '0';
-  }
-  if (diffEl) {
-    diffEl.textContent = `${label} avg ${Math.round(value || 0)} pts`;
-  }
-}
 
 /* ════════════════════════════════════════════════
    MANAGE CHILDREN
 ════════════════════════════════════════════════ */
-function ageFromBirthdate(bd) {
-  if (!bd) return '?';
-  return Math.floor((Date.now() - new Date(bd).getTime()) / (1000*60*60*24*365.25));
+function themeColor(theme) {
+  const themeMap = {
+    'theme-rose': '#FF6B6B',
+    'theme-sky': '#69DAFF',
+    'theme-violet': '#A68CFF',
+    'theme-mint': '#4ECDC4',
+    'theme-gold': '#FFD166'
+  };
+  return themeMap[theme] || '#69DAFF';
 }
 
-function renderChildren() {
-  const children = DB.getChildren();
+function buildChildStats(children, sessions) {
+  const stats = {};
+  children.forEach(child => {
+    stats[child.id] = {
+      sessionCount: 0,
+      balanceValues: [],
+      lastSession: null,
+      lastState: 'No data',
+      lastConfidence: 0,
+      lastTime: null,
+      status: 'offline'
+    };
+  });
+
+  sessions.forEach(session => {
+    const childId = Number(session.child_id);
+    if (!stats[childId]) return;
+    const entry = stats[childId];
+    entry.sessionCount += 1;
+    const balance = computeBalance(session.scores);
+    if (balance !== null) entry.balanceValues.push(balance);
+
+    const time = parseDateTime(session.start_time);
+    if (!entry.lastTime || (time && time > entry.lastTime)) {
+      entry.lastTime = time;
+      entry.lastSession = session;
+      entry.lastState = session.state || 'Neutral / Evaluating';
+      entry.lastConfidence = session.confidence || 0;
+    }
+  });
+
+  Object.values(stats).forEach(entry => {
+    const avgBalance = entry.balanceValues.length ? average(entry.balanceValues) : 0;
+    entry.balance = Math.round(avgBalance);
+
+    if (entry.lastTime) {
+      const hours = (Date.now() - entry.lastTime.getTime()) / (1000 * 60 * 60);
+      if (entry.lastState === 'Agitated / Angry' && entry.lastConfidence >= 45) {
+        entry.status = 'attention';
+      } else if (hours <= 6) {
+        entry.status = 'active';
+      }
+    }
+  });
+
+  return stats;
+}
+
+async function renderChildren() {
   const grid = document.getElementById('childrenGrid');
   if (!grid) return;
-  const statusMap = {
-    active:    { label:'Active Now',   cls:'chip-cyan' },
-    offline:   { label:'Offline',      cls:'' },
-    attention: { label:'⚠ Attention', cls:'chip-coral' }
-  };
-  const moodColors = { Energetic:'var(--gold)', Calm:'var(--violet)', Withdrawn:'var(--muted)' };
-  grid.innerHTML = children.map(c => {
-    const s = statusMap[c.status] || statusMap.offline;
-    const age = ageFromBirthdate(c.birthdate);
-    return `
-    <div class="child-card" data-id="${c.id}">
-      <span class="chip ${s.cls} child-status-badge">${s.label}</span>
-      <div class="child-avatar-wrap">
-        <div class="child-avatar">${c.avatar||'🧒'}</div>
-        <div class="child-avatar-ring" style="border-color:${c.color}"></div>
-      </div>
-      <div class="child-name">${c.name}</div>
-      <div class="child-age">${age} Years Old</div>
-      <div class="child-stats">
-        <div class="child-stat"><span>Screen Time</span><span style="color:${c.color};font-weight:700">${c.screenTime}</span></div>
-        <div class="child-stat"><span>Mood</span><span style="color:${moodColors[c.mood]||'var(--text)'}">${c.moodEmoji||''} ${c.mood}</span></div>
-        <div class="child-stat"><span>Wellness</span><span style="font-weight:700;color:${c.wellnessScore>70?'var(--mint)':'var(--coral)'}">${c.wellnessScore}%</span></div>
-      </div>
-      <div class="child-actions">
-        <button class="btn btn-ghost btn-sm" style="flex:1" onclick="openEditModal('${c.id}')">
-          <span class="material-symbols-outlined" style="font-size:15px">edit</span> Edit
-        </button>
-        <button class="btn btn-danger btn-sm" onclick="deleteChild('${c.id}','${c.name}')">
-          <span class="material-symbols-outlined" style="font-size:15px">delete</span>
-        </button>
-      </div>
-    </div>`;
-  }).join('') + `
-    <div class="add-child-tile" onclick="showPage('add-child')">
-      <div class="add-child-icon"><span class="material-symbols-outlined">add</span></div>
-      <h3 style="font-family:var(--fh);font-size:15px;font-weight:700">Add Child Profile</h3>
-      <p style="font-size:12px;color:var(--muted)">Manage another household member</p>
-    </div>`;
-  renderActivityLog();
-  document.getElementById('statChildren').textContent = children.length;
+
+  try {
+    const children = await loadChildren();
+    let analysis = null;
+    try {
+      analysis = await ensureAnalysisDataAsync();
+    } catch (err) {
+      analysis = null;
+    }
+    const sessions = analysis?.sessions || [];
+    const childMap = new Map(children.map(c => [c.id, c]));
+    const stats = buildChildStats(children, sessions);
+    const statusMap = {
+      active:    { label:'Active Now',   cls:'chip-cyan' },
+      offline:   { label:'Offline',      cls:'' },
+      attention: { label:'⚠ Attention', cls:'chip-coral' }
+    };
+    const stateColors = {
+      'Happy / Confident': 'var(--gold)',
+      'High Engagement': 'var(--violet)',
+      'Agitated / Angry': 'var(--coral)',
+      'Disengaged / Sad': 'var(--muted)',
+      'Neutral / Evaluating': 'var(--cyan)'
+    };
+
+    if (!children.length) {
+      grid.innerHTML = '<div class="muted">No children profiles yet.</div>';
+      document.getElementById('statChildren').textContent = '0';
+      renderActivityLog([], childMap);
+      return;
+    }
+
+    grid.innerHTML = children.map(child => {
+      const entry = stats[child.id];
+      const status = statusMap[entry.status] || statusMap.offline;
+      const ringColor = themeColor(child.theme);
+      const stateColor = stateColors[entry.lastState] || 'var(--text)';
+      const ageLabel = child.age ? `${child.age} years old` : 'Age: —';
+      const lastTimeLabel = entry.lastTime ? formatLabel(entry.lastTime) : 'No sessions yet';
+      return `
+      <div class="child-card" data-id="${child.id}">
+        <span class="chip ${status.cls} child-status-badge">${status.label}</span>
+        <div class="child-avatar-wrap">
+          <div class="child-avatar">${child.emoji || child.avatar || '🧒'}</div>
+          <div class="child-avatar-ring" style="border-color:${ringColor}"></div>
+        </div>
+        <div class="child-name">${child.name}</div>
+        <div class="child-age">${ageLabel}</div>
+        <div class="child-stats">
+          <div class="child-stat"><span>Sessions</span><span style="font-weight:700;color:${ringColor}">${entry.sessionCount}</span></div>
+          <div class="child-stat"><span>Latest State</span><span style="color:${stateColor}">${entry.lastState}</span></div>
+          <div class="child-stat"><span>Balance</span><span style="font-weight:700;color:${entry.balance >= 70 ? 'var(--mint)' : 'var(--coral)'}">${entry.balance}%</span></div>
+        </div>
+        <div class="child-meta" style="font-size:11px;color:var(--muted);margin-top:8px">Last session: ${lastTimeLabel}</div>
+        <div class="child-actions">
+          <button class="btn btn-ghost btn-sm" style="flex:1" onclick="openEditModal('${child.id}')">
+            <span class="material-symbols-outlined" style="font-size:15px">edit</span> Edit
+          </button>
+          <button class="btn btn-danger btn-sm" onclick="deleteChild('${child.id}','${child.name}')">
+            <span class="material-symbols-outlined" style="font-size:15px">delete</span>
+          </button>
+        </div>
+      </div>`;
+    }).join('') + `
+      <div class="add-child-tile" onclick="showPage('add-child')">
+        <div class="add-child-icon"><span class="material-symbols-outlined">add</span></div>
+        <h3 style="font-family:var(--fh);font-size:15px;font-weight:700">Add Child Profile</h3>
+        <p style="font-size:12px;color:var(--muted)">Manage another household member</p>
+      </div>`;
+
+    renderActivityLog(sessions, childMap);
+    document.getElementById('statChildren').textContent = children.length.toString();
+  } catch (err) {
+    grid.innerHTML = '<div class="muted">Unable to load children right now.</div>';
+  }
 }
 
-function renderActivityLog() {
+function renderActivityLog(sessions, childMap) {
   const log = document.getElementById('activityLog');
   if (!log) return;
-  const items = [
-    { color:'var(--cyan)',   text:'Sophia requested 30m extra for <strong>Educational Apps</strong>', time:'2m ago' },
-    { color:'var(--violet)', text:'Leo completed his <strong>Mindfulness Session</strong>', time:'1h ago' },
-    { color:'var(--gold)',   text:'Ava reached daily limit for <strong>Social Media</strong>', time:'3h ago' },
-    { color:'var(--mint)',   text:'Weekly report for all children <strong>generated</strong>', time:'Yesterday' }
-  ];
-  log.innerHTML = items.map(i => `
-    <div class="activity-item">
-      <div class="activity-dot" style="background:${i.color}"></div>
-      <div class="activity-text">${i.text}</div>
-      <div class="activity-time">${i.time}</div>
-    </div>`).join('');
+  if (!sessions.length) {
+    log.innerHTML = '<div class="muted">No recent sessions to display.</div>';
+    return;
+  }
+
+  const sorted = sessions.slice().sort((a, b) => {
+    const aTime = parseDateTime(a.start_time)?.getTime() || 0;
+    const bTime = parseDateTime(b.start_time)?.getTime() || 0;
+    return bTime - aTime;
+  }).slice(0, 4);
+
+  const stateColors = {
+    'Happy / Confident': 'var(--gold)',
+    'High Engagement': 'var(--violet)',
+    'Agitated / Angry': 'var(--coral)',
+    'Disengaged / Sad': 'var(--muted)',
+    'Neutral / Evaluating': 'var(--cyan)'
+  };
+
+  log.innerHTML = sorted.map(session => {
+    const child = childMap.get(Number(session.child_id));
+    const time = parseDateTime(session.start_time);
+    const color = stateColors[session.state] || 'var(--cyan)';
+    return `
+      <div class="activity-item">
+        <div class="activity-dot" style="background:${color}"></div>
+        <div class="activity-text">${child ? child.name : 'Child'} played <strong>${formatGameLabel(session.game_slug)}</strong> — ${session.state}</div>
+        <div class="activity-time">${time ? formatRelativeTime(time) : 'Recently'}</div>
+      </div>`;
+  }).join('');
 }
 
 window.deleteChild = function(id, name) {
-  showConfirm(`Remove ${name}?`, `This will permanently delete ${name}'s profile and all associated data.`, () => {
-    DB.removeChild(id);
-    renderChildren();
-    showToast(`${name}'s profile removed`, 'info');
+  showConfirm(`Remove ${name}?`, `This will permanently delete ${name}'s profile and all associated data.`, async () => {
+    try {
+      await Api.request('/api/parent_children_api.php', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'delete', child_id: id })
+      });
+      await renderChildren();
+      showToast(`${name}'s profile removed`, 'info');
+    } catch (err) {
+      showToast('Unable to remove profile right now.', 'error');
+    }
   });
 };
 
 window.openEditModal = function(id) {
-  const child = DB.getChildren().find(c => c.id === id);
+  const child = childrenState.list.find(c => String(c.id) === String(id));
   if (!child) return;
-  document.getElementById('editChildId').value = id;
-  document.getElementById('editChildName').value = child.name;
-  document.getElementById('editChildBirthdate').value = child.birthdate || '';
-  document.getElementById('editChildMood').value = child.mood || 'Calm';
+  document.getElementById('editChildId').value = child.id;
+  document.getElementById('editChildName').value = child.name || '';
+  document.getElementById('editChildAge').value = child.age ?? '';
+  document.getElementById('editChildEmoji').value = child.emoji || '🧒';
   document.getElementById('editChildModal').classList.add('active');
 };
 document.getElementById('editChildModal')?.addEventListener('click', e => { if(e.target.id==='editChildModal') e.target.classList.remove('active'); });
 document.getElementById('closeEditModal')?.addEventListener('click', () => document.getElementById('editChildModal').classList.remove('active'));
-document.getElementById('saveEditChild')?.addEventListener('click', () => {
+document.getElementById('saveEditChild')?.addEventListener('click', async () => {
   const id   = document.getElementById('editChildId').value;
   const name = document.getElementById('editChildName').value.trim();
   if (!name) { showToast('Name cannot be empty', 'error'); return; }
-  const mood = document.getElementById('editChildMood').value;
-  const moodEmojis = { Energetic:'⚡', Calm:'😌', Withdrawn:'😶', Happy:'😊', Focused:'🎯' };
-  DB.updateChild(id, { name, birthdate: document.getElementById('editChildBirthdate').value, mood, moodEmoji: moodEmojis[mood]||'😊' });
-  document.getElementById('editChildModal').classList.remove('active');
-  renderChildren();
-  showToast(`${name}'s profile updated`, 'success');
+  const ageValue = document.getElementById('editChildAge').value;
+  const emoji = document.getElementById('editChildEmoji').value;
+  try {
+    await Api.request('/api/parent_children_api.php', {
+      method: 'POST',
+      body: JSON.stringify({ action: 'update', child_id: id, nickname: name, age: ageValue, emoji })
+    });
+    document.getElementById('editChildModal').classList.remove('active');
+    await renderChildren();
+    showToast(`${name}'s profile updated`, 'success');
+  } catch (err) {
+    showToast('Unable to update profile right now.', 'error');
+  }
 });
 
 /* ════════════════════════════════════════════════
    ADD CHILD
 ════════════════════════════════════════════════ */
 let selectedAvatar  = '🧒';
-let selectedGender  = 'girl';
-let selectedInterests = new Set(['sports']);
 
 function resetAddChildForm() {
   selectedAvatar = '🧒';
-  selectedGender = 'girl';
-  selectedInterests = new Set(['sports']);
   const nameEl = document.getElementById('childName');
-  const dateEl = document.getElementById('childBirthdate');
+  const ageEl = document.getElementById('childAge');
   if (nameEl) nameEl.value = '';
-  if (dateEl) dateEl.value = '';
+  if (ageEl) ageEl.value = '';
   document.getElementById('avatarPreview').textContent = '🧒';
   document.querySelectorAll('.avatar-opt').forEach(o => o.classList.toggle('sel', o.dataset.emoji === '🧒'));
-  document.querySelectorAll('.gender-btn').forEach(b => b.classList.toggle('sel', b.dataset.gender === 'girl'));
-  document.querySelectorAll('.interest-btn').forEach(b => b.classList.toggle('sel', selectedInterests.has(b.dataset.interest)));
   clearErrors();
 }
 
@@ -1057,38 +1373,29 @@ document.querySelectorAll('.avatar-opt').forEach(o => {
     o.classList.add('sel');
   });
 });
-document.querySelectorAll('.gender-btn').forEach(b => {
-  b.addEventListener('click', () => {
-    selectedGender = b.dataset.gender;
-    document.querySelectorAll('.gender-btn').forEach(x => x.classList.remove('sel'));
-    b.classList.add('sel');
-  });
-});
-document.querySelectorAll('.interest-btn').forEach(b => {
-  b.addEventListener('click', () => {
-    if (selectedInterests.has(b.dataset.interest)) selectedInterests.delete(b.dataset.interest);
-    else selectedInterests.add(b.dataset.interest);
-    b.classList.toggle('sel', selectedInterests.has(b.dataset.interest));
-  });
-});
-
-document.getElementById('addChildSubmit')?.addEventListener('click', () => {
+document.getElementById('addChildSubmit')?.addEventListener('click', async () => {
   clearErrors();
   const nameEl = document.getElementById('childName');
-  const dateEl = document.getElementById('childBirthdate');
   let valid = true;
   if (!nameEl.value.trim()) { nameEl.classList.add('error'); document.getElementById('nameError').classList.add('show'); valid = false; }
-  if (!dateEl.value) { dateEl.classList.add('error'); document.getElementById('dateError').classList.add('show'); valid = false; }
   if (!valid) return;
-  const child = DB.addChild({
-    name: nameEl.value.trim(), birthdate: dateEl.value, gender: selectedGender,
-    avatar: selectedAvatar, interests: Array.from(selectedInterests),
-    sharing: document.getElementById('sharingToggle').checked,
-    alerts: document.getElementById('alertsToggle').checked,
-    mood: 'Calm', moodEmoji: '😌'
-  });
-  showToast(`${child.name}'s profile created! 🎉`, 'success');
-  showPage('manage-children');
+  const ageEl = document.getElementById('childAge');
+  try {
+    await Api.request('/api/parent_children_api.php', {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'create',
+        nickname: nameEl.value.trim(),
+        age: ageEl?.value || '',
+        emoji: selectedAvatar
+      })
+    });
+    showToast('Profile created successfully!', 'success');
+    await renderChildren();
+    showPage('manage-children');
+  } catch (err) {
+    showToast('Unable to create profile right now.', 'error');
+  }
 });
 
 /* ════════════════════════════════════════════════
@@ -1157,100 +1464,165 @@ document.getElementById('searchInput')?.addEventListener('focus', function() {
 /* ════════════════════════════════════════════════
    REPORTS
 ════════════════════════════════════════════════ */
-function renderReports() {
-  const reports = DB.getReports();
+async function renderReports() {
   const list = document.getElementById('reportList');
   if (!list) return;
-  list.innerHTML = reports.map(r => `
-    <div class="report-item">
-      <div class="report-file-icon"><span class="material-symbols-outlined">description</span></div>
-      <div class="report-info">
-        <div class="report-name">${r.name}</div>
-        <div class="report-meta">Generated ${r.date} · ${r.size}</div>
-      </div>
-      <div class="report-actions">
-        <button class="btn btn-ghost btn-sm" onclick="previewReport('${r.id}')">Preview</button>
-        <button class="btn btn-primary btn-sm" onclick="downloadReport('${r.id}','${r.name}')">
-          <span class="material-symbols-outlined" style="font-size:15px">download</span>
-        </button>
-      </div>
-    </div>`).join('');
+
+  const start = document.getElementById('rangeStart')?.value || '';
+  const end = document.getElementById('rangeEnd')?.value || '';
+
+  try {
+    const [children] = await Promise.all([
+      loadChildren().catch(() => childrenState.list),
+      loadReports(start, end)
+    ]);
+
+    const summary = reportsState.summary;
+    const childCount = children.length;
+    const subtitleEl = document.getElementById('reportSubtitle');
+    if (summary) {
+      document.getElementById('reportRange').textContent = `Report Window — ${summary.range.start} → ${summary.range.end}`;
+      document.getElementById('reportChildCount').textContent = `${childCount} Children`;
+      if (subtitleEl) subtitleEl.textContent = `${summary.report_count} analyses in range`;
+      document.getElementById('reportBalance').textContent = `${summary.balance.toFixed(0)}%`;
+      document.getElementById('reportJoy').textContent = `${summary.joy.toFixed(0)}%`;
+      document.getElementById('reportStress').textContent = `${summary.stress.toFixed(0)}%`;
+      document.getElementById('reportSessions').textContent = `${summary.sessions}`;
+    } else {
+      document.getElementById('reportRange').textContent = 'Report Window — --';
+      document.getElementById('reportChildCount').textContent = `${childCount} Children`;
+      document.getElementById('reportBalance').textContent = '--';
+      document.getElementById('reportJoy').textContent = '--';
+      document.getElementById('reportStress').textContent = '--';
+      document.getElementById('reportSessions').textContent = '--';
+      if (subtitleEl) subtitleEl.textContent = 'Based on analysis history';
+    }
+
+    if (!reportsState.reports.length) {
+      list.innerHTML = '<div class="muted" style="padding:10px">No analysis reports in this range.</div>';
+      return;
+    }
+
+    list.innerHTML = reportsState.reports.map(r => `
+      <div class="report-item">
+        <div class="report-file-icon"><span class="material-symbols-outlined">description</span></div>
+        <div class="report-info">
+          <div class="report-name">${r.child_name} · ${r.period_start.slice(0, 10)} → ${r.period_end.slice(0, 10)}</div>
+          <div class="report-meta">${r.session_count} sessions · ${r.dominant_state} · ${r.confidence.toFixed(0)}%</div>
+        </div>
+        <div class="report-actions">
+          <button class="btn btn-ghost btn-sm" onclick="previewReport('${r.id}')">Preview</button>
+          <button class="btn btn-primary btn-sm" onclick="downloadReport('${r.id}')">
+            <span class="material-symbols-outlined" style="font-size:15px">download</span>
+          </button>
+        </div>
+      </div>`).join('');
+  } catch (err) {
+    list.innerHTML = '<div class="muted" style="padding:10px">Unable to load reports right now.</div>';
+  }
 }
 
-window.previewReport  = id => showToast(`Previewing: ${DB.getReports().find(x=>x.id===id)?.name}`, 'info');
-window.downloadReport = function(id, name) {
-  const content = `SENTIMENT HUB — REPORT\n${'─'.repeat(40)}\n${name}\nGenerated: ${new Date().toLocaleDateString()}\n\nBalance Score: 84/100\nJoy Index: 92%\nStress Level: 18%\nWeekly Change: +12%`;
+window.previewReport  = id => {
+  const report = reportsState.reports.find(r => String(r.id) === String(id));
+  if (!report) { showToast('Report not found', 'error'); return; }
+  showToast(`Previewing ${report.child_name}'s report…`, 'info');
+};
+window.downloadReport = function(id) {
+  const report = reportsState.reports.find(r => String(r.id) === String(id));
+  if (!report) { showToast('Report not found', 'error'); return; }
+  const content = `SENTIMENT HUB — REPORT\n${'─'.repeat(40)}\n${report.child_name}\n${report.period_start} → ${report.period_end}\n\nBalance Score: ${report.balance}%\nJoy Index: ${report.joy}%\nStress Level: ${report.stress}%\nSessions: ${report.session_count}\nState: ${report.dominant_state} (${report.confidence.toFixed(0)}%)`;
   const blob = new Blob([content], { type:'text/plain' });
   const url  = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = url; a.download = name.replace(/[^a-z0-9]/gi,'_') + '.txt';
+  a.href = url; a.download = `sentiment_report_${report.child_name.replace(/[^a-z0-9]/gi,'_')}.txt`;
   document.body.appendChild(a); a.click();
   document.body.removeChild(a); URL.revokeObjectURL(url);
   showToast('Report downloaded!', 'success');
 };
 
-document.getElementById('generateReportBtn')?.addEventListener('click', () => {
+document.getElementById('generateReportBtn')?.addEventListener('click', async () => {
   const prog = document.getElementById('genProgress');
   const fill = document.getElementById('genBarFill');
   const status = document.getElementById('genStatus');
   const btn  = document.getElementById('generateReportBtn');
   prog.classList.add('active');
   btn.disabled = true;
-  const steps = ['Analyzing emotional data…','Building visualizations…','Compiling insights…','Finalizing PDF…'];
+  const steps = ['Refreshing analysis…','Updating summaries…','Syncing report list…'];
   let pct = 0, step = 0;
   fill.style.width = '0%';
   const timer = setInterval(() => {
-    pct = Math.min(pct + 2.5, 100);
+    pct = Math.min(pct + 6, 100);
     fill.style.width = pct + '%';
-    if (step < steps.length && pct > step*25) { if(status) status.textContent = steps[step]; step++; }
+    if (step < steps.length && pct > step * 33) { if(status) status.textContent = steps[step]; step++; }
     if (pct >= 100) {
       clearInterval(timer);
-      setTimeout(() => {
+      setTimeout(async () => {
         prog.classList.remove('active');
         btn.disabled = false;
-        const children = DB.getChildren();
-        const childName = children.length ? children[0].name : 'All Children';
-        DB.addReport({ name:`Weekly Sentiment — ${childName} (${new Date().toLocaleDateString('en-US',{month:'short',day:'numeric'})})`, date:new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}), size:`${(Math.random()*4+1).toFixed(1)} MB`, childId:children.length?children[0].id:null });
-        renderReports();
-        DB.addNotification({ type:'report', title:'New Report Ready', desc:'Your report has been generated.', time:'Just now', action:'Download' });
-        updateNotifBadge();
-        showToast('Report generated successfully! 📄', 'success');
-      }, 400);
+        await renderReports();
+        showToast('Reports refreshed from analysis history.', 'success');
+      }, 350);
     }
-  }, 60);
+  }, 80);
 });
 
 /* ════════════════════════════════════════════════
    NOTIFICATIONS
 ════════════════════════════════════════════════ */
-function renderNotifications() {
-  const notifs = DB.getNotifications();
-  const list   = document.getElementById('notifList');
+function loadNotifReadState() {
+  const raw = localStorage.getItem('sh_notif_read');
+  if (!raw) return new Set();
+  try {
+    const ids = JSON.parse(raw);
+    return new Set(Array.isArray(ids) ? ids : []);
+  } catch (err) {
+    return new Set();
+  }
+}
+
+function persistNotifReadState() {
+  localStorage.setItem('sh_notif_read', JSON.stringify(Array.from(notificationsState.readIds)));
+}
+
+async function renderNotifications() {
+  const list = document.getElementById('notifList');
   if (!list) return;
-  const typeMap = {
-    alert:   { icon:'warning',   color:'var(--coral)',  bg:'rgba(255,107,107,0.1)',  action:'Analyze Now' },
-    insight: { icon:'insights',  color:'var(--cyan)',   bg:'rgba(105,218,255,0.1)',  action:'View Pattern' },
-    report:  { icon:'summarize', color:'var(--violet)', bg:'rgba(166,140,255,0.1)', action:'Download' },
-    article: { icon:'menu_book', color:'var(--gold)',   bg:'rgba(255,209,102,0.1)', action:'Read' },
-    map:     { icon:'map',       color:'var(--mint)',   bg:'rgba(78,205,196,0.1)',  action:'View Map' }
-  };
-  const critical = notifs.filter(n => n.type==='alert' || (!n.read && n.type==='insight'));
-  const recent   = notifs.filter(n => n.type!=='alert' && !(n.type==='insight' && !n.read));
-  list.innerHTML = `
-    <div class="notif-sect">🔴 Critical Alerts</div>
-    ${critical.length ? critical.map(n=>notifCard(n,typeMap)).join('') : '<p style="color:var(--muted);font-size:13px;padding:8px">No critical alerts 🎉</p>'}
-    <div class="notif-sect">💬 Recent Updates</div>
-    ${recent.map(n=>notifCard(n,typeMap)).join('')}
-    <div class="notif-sect">⚙️ Notification Preferences</div>
-    <div class="pref-grid" id="prefGrid"></div>`;
-  renderPrefGrid();
-  updateNotifBadge();
+
+  try {
+    const [children, analysis] = await Promise.all([
+      loadChildren().catch(() => childrenState.list),
+      ensureAnalysisDataAsync()
+    ]);
+    const childMap = new Map((children || []).map(c => [c.id, c]));
+    const sessions = analysis?.sessions || [];
+
+    refreshNotificationsState(sessions, childMap);
+    const notifs = notificationsState.items;
+    const typeMap = {
+      alert:   { icon:'warning',   color:'var(--coral)',  bg:'rgba(255,107,107,0.1)',  action:'Analyze Now' },
+      insight: { icon:'insights',  color:'var(--cyan)',   bg:'rgba(105,218,255,0.1)',  action:'View Pattern' }
+    };
+    const critical = notifs.filter(n => n.severity === 'critical');
+    const recent   = notifs.filter(n => n.severity !== 'critical');
+
+    list.innerHTML = `
+      <div class="notif-sect">🔴 Critical Alerts</div>
+      ${critical.length ? critical.map(n => notifCard(n, typeMap)).join('') : '<p style="color:var(--muted);font-size:13px;padding:8px">No critical alerts 🎉</p>'}
+      <div class="notif-sect">💬 Recent Updates</div>
+      ${recent.length ? recent.map(n => notifCard(n, typeMap)).join('') : '<p style="color:var(--muted);font-size:13px;padding:8px">No recent updates</p>'}
+      <div class="notif-sect">⚙️ Notification Preferences</div>
+      <div class="pref-grid" id="prefGrid"></div>`;
+    renderPrefGrid();
+    updateNotifBadge();
+  } catch (err) {
+    list.innerHTML = '<p style="color:var(--muted);font-size:13px;padding:8px">Unable to load notifications.</p>';
+  }
 }
 
 function notifCard(n, typeMap) {
   const t = typeMap[n.type] || typeMap.insight;
   return `
-  <div class="notif-item ${n.read?'':'unread'}" style="--nc:${t.color}" onclick="markNotifRead('${n.id}')">
+  <div class="notif-item ${n.read ? '' : 'unread'}" style="--nc:${t.color}" onclick="markNotifRead('${n.id}')">
     <div class="notif-icon-wrap" style="background:${t.bg}">
       <span class="material-symbols-outlined" style="color:${t.color}">${t.icon}</span>
     </div>
@@ -1259,19 +1631,26 @@ function notifCard(n, typeMap) {
       <div class="notif-desc">${n.desc}</div>
       <div class="notif-meta">
         <span class="notif-time">${n.time}</span>
-        <button class="btn btn-ghost btn-sm" style="padding:4px 10px;font-size:11px" onclick="event.stopPropagation()">${n.action||'View'}</button>
+        <button class="btn btn-ghost btn-sm" style="padding:4px 10px;font-size:11px" onclick="event.stopPropagation()">${n.action || 'View'}</button>
       </div>
     </div>
   </div>`;
 }
 
-window.markNotifRead = id => { DB.markRead(id); renderNotifications(); };
+window.markNotifRead = id => {
+  notificationsState.readIds.add(id);
+  persistNotifReadState();
+  renderNotifications();
+};
 document.getElementById('markAllReadBtn')?.addEventListener('click', () => {
-  DB.markAllRead(); renderNotifications(); showToast('All notifications marked as read', 'info');
+  notificationsState.items.forEach(item => notificationsState.readIds.add(item.id));
+  persistNotifReadState();
+  renderNotifications();
+  showToast('All notifications marked as read', 'info');
 });
 
 function renderPrefGrid() {
-  const s  = DB.getSettings();
+  const s  = SettingsStore.get();
   const pg = document.getElementById('prefGrid');
   if (!pg) return;
   const prefs = [
@@ -1283,7 +1662,7 @@ function renderPrefGrid() {
     <div class="pref-card">
       <div class="pref-top">
         <span class="pref-emoji">${p.emoji}</span>
-        <label class="toggle"><input type="checkbox" ${s[p.key]?'checked':''} onchange="DB.updateSetting('${p.key}',this.checked);showToast('Preference saved','success')"/>
+        <label class="toggle"><input type="checkbox" ${s[p.key] ? 'checked' : ''} onchange="SettingsStore.update('${p.key}',this.checked);showToast('Preference saved','success')"/>
         <div class="toggle-track"></div><div class="toggle-thumb"></div></label>
       </div>
       <div class="pref-name">${p.name}</div><div class="pref-desc">${p.desc}</div>
@@ -1293,51 +1672,73 @@ function renderPrefGrid() {
 /* ════════════════════════════════════════════════
    PROFILE
 ════════════════════════════════════════════════ */
-function renderProfile() {
-  const profile  = DB.getProfile();
-  const children = DB.getChildren();
-  const av = document.getElementById('profileAvatar');
-  if (av) av.src = profile.avatar;
-  [['profileName',profile.name],['profileEmail',profile.email],['profilePhone',profile.phone],['profileLocation',profile.location],['profileMemberSince',profile.joined],['profilePlan',profile.plan],['profileChildCount',children.length],['profileName2',profile.name],['profileEmail2',profile.email]].forEach(([id,val])=>{
-    const el=document.getElementById(id); if(el&&val!==undefined) el.textContent=val;
-  });
-  const profKids = document.getElementById('profileKidsList');
-  if (profKids) {
-    profKids.innerHTML = children.map(c => `
-      <div class="editable-field" onclick="showPage('manage-children')">
-        <div class="d-flex align-items-center gap-3">
-          <div style="width:40px;height:40px;border-radius:12px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">${c.avatar||'🧒'}</div>
-          <div><div class="editable-lbl">${c.name}</div><div class="editable-val" style="font-size:12px">${ageFromBirthdate(c.birthdate)} years old · ${c.status==='active'?'Active':'Offline'}</div></div>
-        </div>
-        <span class="material-symbols-outlined edit-icon">chevron_right</span>
-      </div>`).join('');
+async function renderProfile() {
+  try {
+    const [profile, children, analysis, reports] = await Promise.all([
+      loadProfile(),
+      loadChildren().catch(() => childrenState.list),
+      ensureAnalysisDataAsync(),
+      loadReports().catch(() => reportsState)
+    ]);
+
+    const avatar = document.getElementById('profileAvatar');
+    if (avatar && !avatar.src) {
+      avatar.src = 'https://lh3.googleusercontent.com/aida-public/AB6AXuAlr97Z5omvQhc2RW7kBaDTZKNfEQHJuNntt8xo5WPzAgGPj9EQWW7GnNqDVFkQtIW6zIFqNStbRN2R2nISVI2rcpCncH10WWasCgHm7nHJIJbqjgIzmZjPpAwXF9bqORn_do7Fkevp9Wb3cq2FJUcYcu9D4NAYVDXxMgD40XzszF0hNsqLFFXTlMvw0reRDJx2NGjIhOie2SnlG7PFW6zMPHsywm4VPdzO8csmFLfWV9tvTsfMkg6c2G3EwdG0aerMltgXCePVBEQ';
+    }
+
+    const sessions = analysis?.sessions || [];
+    const avgScore = sessions.length ? average(sessions.map(s => computeBalance(s.scores)).filter(v => v !== null)) : 0;
+
+    const planLabel = profile?.plan ? profile.plan.charAt(0).toUpperCase() + profile.plan.slice(1) : '--';
+    const statusLabel = profile?.status ? `Status: ${profile.status}` : '--';
+    const joined = profile?.joined_year || '--';
+
+    const fields = [
+      ['profileName', profile?.name || '--'],
+      ['profileEmail', profile?.email || '--'],
+      ['profileMemberSince', joined],
+      ['profilePlan', planLabel],
+      ['profileStatus', statusLabel],
+      ['profileName2', profile?.name || '--'],
+      ['profileEmail2', profile?.email || '--'],
+      ['profilePlanBadge', planLabel],
+      ['profileChildCount', children.length.toString()],
+      ['profileReportCount', (reports?.reports?.length || 0).toString()],
+      ['profileAvgScore', avgScore ? `${avgScore.toFixed(0)}%` : '--'],
+      ['settingsEmail', profile?.email || '--']
+    ];
+
+    fields.forEach(([id, value]) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = value;
+    });
+
+    const stats = buildChildStats(children, sessions);
+    const profileKids = document.getElementById('profileKidsList');
+    if (profileKids) {
+      profileKids.innerHTML = children.map(child => {
+        const entry = stats[child.id];
+        const status = entry?.status === 'active' ? 'Active' : entry?.status === 'attention' ? 'Needs Attention' : 'Offline';
+        return `
+          <div class="editable-field" onclick="showPage('manage-children')">
+            <div class="d-flex align-items-center gap-3">
+              <div style="width:40px;height:40px;border-radius:12px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">${child.emoji || child.avatar || '🧒'}</div>
+              <div><div class="editable-lbl">${child.name}</div><div class="editable-val" style="font-size:12px">${child.age ? `${child.age} years old` : 'Age: —'} · ${status}</div></div>
+            </div>
+            <span class="material-symbols-outlined edit-icon">chevron_right</span>
+          </div>`;
+      }).join('');
+    }
+  } catch (err) {
+    showToast('Unable to load profile details.', 'error');
   }
 }
-
-document.getElementById('editProfileBtn')?.addEventListener('click', () => {
-  const p = DB.getProfile();
-  document.getElementById('editName').value     = p.name     || '';
-  document.getElementById('editEmail').value    = p.email    || '';
-  document.getElementById('editPhone').value    = p.phone    || '';
-  document.getElementById('editLocation').value = p.location || '';
-  document.getElementById('editProfileModal').classList.add('active');
-});
-document.getElementById('editProfileModal')?.addEventListener('click', e => { if(e.target.id==='editProfileModal') e.target.classList.remove('active'); });
-document.getElementById('closeEditProfile')?.addEventListener('click', () => document.getElementById('editProfileModal').classList.remove('active'));
-document.getElementById('saveEditProfile')?.addEventListener('click', () => {
-  const name = document.getElementById('editName').value.trim();
-  if (!name) { showToast('Name cannot be empty','error'); return; }
-  DB.updateProfile({ name, email:document.getElementById('editEmail').value, phone:document.getElementById('editPhone').value, location:document.getElementById('editLocation').value });
-  document.getElementById('editProfileModal').classList.remove('active');
-  renderProfile();
-  showToast('Profile updated!','success');
-});
 
 /* ════════════════════════════════════════════════
    SETTINGS
 ════════════════════════════════════════════════ */
 function renderSettings() {
-  const s = DB.getSettings();
+  const s = SettingsStore.get();
   document.getElementById('darkModeBtn')?.classList.toggle('active',  s.theme==='dark');
   document.getElementById('lightModeBtn')?.classList.toggle('active', s.theme==='light');
   const toggleMap = {
@@ -1347,23 +1748,37 @@ function renderSettings() {
   Object.entries(toggleMap).forEach(([id,key]) => { const el=document.getElementById(id); if(el) el.checked=!!s[key]; });
   const ret = document.getElementById('settingRetention');
   if (ret) ret.value = s.dataRetention||'12 months';
+  loadProfile().then(profile => {
+    const email = profile?.email || '--';
+    const el = document.getElementById('settingsEmail');
+    if (el) el.textContent = email;
+  }).catch(() => {});
 }
 
-document.getElementById('darkModeBtn')?.addEventListener('click',  () => { applyTheme(true);  DB.updateSetting('theme','dark'); });
-document.getElementById('lightModeBtn')?.addEventListener('click', () => { applyTheme(false); DB.updateSetting('theme','light'); });
+document.getElementById('darkModeBtn')?.addEventListener('click',  () => { applyTheme(true);  SettingsStore.update('theme','dark'); });
+document.getElementById('lightModeBtn')?.addEventListener('click', () => { applyTheme(false); SettingsStore.update('theme','light'); });
 
 const settingToggles = {
   'settingPush':'pushAlerts','settingEmail':'emailDigest','settingQuiet':'quietHours',
   'settingShare':'shareTeachers','settingAnaly':'analytics','setting2FA':'twoFactor','settingLoginN':'loginNotifications'
 };
 Object.entries(settingToggles).forEach(([id,key]) => {
-  document.getElementById(id)?.addEventListener('change', function() { DB.updateSetting(key,this.checked); showToast('Setting saved','success'); });
+  document.getElementById(id)?.addEventListener('change', function() { SettingsStore.update(key,this.checked); showToast('Setting saved','success'); });
 });
-document.getElementById('settingRetention')?.addEventListener('change', function() { DB.updateSetting('dataRetention',this.value); showToast('Setting saved','success'); });
+document.getElementById('settingRetention')?.addEventListener('change', function() { SettingsStore.update('dataRetention',this.value); showToast('Setting saved','success'); });
 document.getElementById('changePasswordBtn')?.addEventListener('click', () => showToast('Password reset email sent','info'));
 document.querySelectorAll('.sign-out-btn').forEach(btn => {
   btn.addEventListener('click', () => showConfirm('Sign Out?','You will be signed out. Your data will be saved.',() => showToast('Signed out. Goodbye! 👋','info')));
 });
+
+window.resetPreferences = function() {
+  showConfirm('Reset Preferences?','This will reset local dashboard preferences.',() => {
+    SettingsStore.reset();
+    applyTheme(SettingsStore.get().theme === 'dark');
+    renderSettings();
+    showToast('Preferences reset', 'info');
+  });
+};
 
 /* ════════════════════════════════════════════════
    INIT
@@ -1374,7 +1789,6 @@ window.nextGuide  = () => window.Tour?.start?.();
 window.closeGuide = () => {};
 
 document.addEventListener('DOMContentLoaded', () => {
-  DB.init();
   updateNotifBadge();
   showPage('dashboard');
   setTimeout(() => { if (window.Tour) window.Tour.initIfFirstVisit(); }, 1400);
