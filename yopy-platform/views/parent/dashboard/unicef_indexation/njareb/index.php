@@ -81,17 +81,23 @@ if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'parent') {
     <div class="modal-body">
       <input type="hidden" id="editChildId"/>
       <div class="form-group">
-        <label class="form-label" for="editChildName">Full Name</label>
+        <label class="form-label" for="editChildName">Child Name</label>
         <input class="form-input" id="editChildName" type="text" placeholder="Child's name"/>
       </div>
       <div class="form-group">
-        <label class="form-label" for="editChildBirthdate">Birth Date</label>
-        <input class="form-input" id="editChildBirthdate" type="date"/>
+        <label class="form-label" for="editChildAge">Age (optional)</label>
+        <input class="form-input" id="editChildAge" type="number" min="3" max="17" placeholder="Age"/>
       </div>
       <div class="form-group">
-        <label class="form-label" for="editChildMood">Current Mood</label>
-        <select class="form-input" id="editChildMood">
-          <option>Energetic</option><option>Calm</option><option>Withdrawn</option><option>Happy</option><option>Focused</option>
+        <label class="form-label" for="editChildEmoji">Avatar Emoji</label>
+        <select class="form-input" id="editChildEmoji">
+          <option value="🧒">🧒 Neutral</option>
+          <option value="👧">👧 Girl</option>
+          <option value="👦">👦 Boy</option>
+          <option value="🧑">🧑 Teen</option>
+          <option value="👶">👶 Toddler</option>
+          <option value="🦊">🦊 Fox</option>
+          <option value="🦸">🦸 Hero</option>
         </select>
       </div>
     </div>
@@ -119,25 +125,6 @@ if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'parent') {
   </div>
 </div>
 
-<!-- ═══════════════════════════════════════════════════════════ EDIT PROFILE MODAL -->
-<div class="modal-overlay" id="editProfileModal" role="dialog" aria-modal="true">
-  <div class="modal-box">
-    <div class="modal-header">
-      <h2>Edit Profile</h2>
-      <button class="icon-btn" id="closeEditProfile" aria-label="Close"><span class="material-symbols-outlined">close</span></button>
-    </div>
-    <div class="modal-body">
-      <div class="form-group"><label class="form-label" for="editName">Full Name</label><input class="form-input" id="editName" type="text"/></div>
-      <div class="form-group"><label class="form-label" for="editEmail">Email</label><input class="form-input" id="editEmail" type="email"/></div>
-      <div class="form-group"><label class="form-label" for="editPhone">Phone</label><input class="form-input" id="editPhone" type="tel"/></div>
-      <div class="form-group"><label class="form-label" for="editLocation">Location</label><input class="form-input" id="editLocation" type="text"/></div>
-    </div>
-    <div class="modal-footer">
-      <button class="btn btn-ghost" onclick="document.getElementById('editProfileModal').classList.remove('active')">Cancel</button>
-      <button class="btn btn-primary" id="saveEditProfile">Save Profile</button>
-    </div>
-  </div>
-</div>
 
 <!-- ═══════════════════════════════════════════════════════════ LAYOUT WRAPPER -->
 <div class="app-layout" id="appLayout">
@@ -166,10 +153,6 @@ if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'parent') {
         <span class="material-symbols-outlined mat">explore</span>
         <span class="nav-label">Mood Map</span>
       </button>
-      <button class="nav-item" data-page="insights" aria-label="Deep Insights">
-        <span class="material-symbols-outlined mat">psychology</span>
-        <span class="nav-label">Deep Insights</span>
-      </button>
 
       <div class="nav-section">Children</div>
       <button class="nav-item" data-page="manage-children" aria-label="Manage Children">
@@ -193,7 +176,7 @@ if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'parent') {
       <button class="nav-item" data-page="notifications" aria-label="Notifications">
         <span class="material-symbols-outlined mat">notifications</span>
         <span class="nav-label">Notifications</span>
-        <span class="nav-badge" id="navNotifBadge">3</span>
+        <span class="nav-badge" id="navNotifBadge"></span>
       </button>
     </nav>
 
@@ -258,7 +241,7 @@ if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'parent') {
                 <div class="stat-icon" style="background:rgba(166,140,255,0.12);color:var(--violet)">
                   <span class="material-symbols-outlined">child_care</span>
                 </div>
-                <div class="stat-value" style="color:var(--violet)" id="statChildren">3</div>
+                <div class="stat-value" style="color:var(--violet)" id="statChildren">--</div>
                 <div class="stat-label">Active Profiles</div>
                 <div class="stat-trend" style="color:var(--muted)">All monitored</div>
               </div>
@@ -278,7 +261,7 @@ if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'parent') {
                 <div class="stat-icon" style="background:rgba(78,205,196,0.12);color:var(--mint)">
                   <span class="material-symbols-outlined">notifications_active</span>
                 </div>
-                <div class="stat-value" style="color:var(--mint)" id="statNotifs">3</div>
+                <div class="stat-value" style="color:var(--mint)" id="statNotifs">--</div>
                 <div class="stat-label">New Alerts</div>
                 <div class="stat-trend" style="color:var(--coral)">1 critical</div>
               </div>
@@ -395,6 +378,37 @@ if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'parent') {
             </div>
           </div>
 
+          <div class="row g-3 mb-4">
+            <div class="col-12 col-lg-7">
+              <div class="card p-4 h-100">
+                <div class="section-hdr mb-3">
+                  <div>
+                    <h3>Game Impact</h3>
+                    <p>Average balance score by game in the selected range</p>
+                  </div>
+                </div>
+                <div style="height:200px;position:relative">
+                  <canvas id="gameImpactChart" role="img" aria-label="Game impact chart"></canvas>
+                  <div class="chart-empty" id="gameImpactEmpty">No game data yet.</div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-lg-5">
+              <div class="card p-4 h-100">
+                <div class="section-hdr mb-3">
+                  <div>
+                    <h3>Data Quality</h3>
+                    <p>Signal reliability across sessions</p>
+                  </div>
+                </div>
+                <div style="height:200px;position:relative">
+                  <canvas id="dataQualityChart" role="img" aria-label="Data quality chart"></canvas>
+                  <div class="chart-empty" id="dataQualityEmpty">No data quality yet.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- News Preview -->
           <div class="section-hdr">
             <div>
@@ -434,126 +448,6 @@ if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'parent') {
             </div>
             <div style="height:180px;position:relative">
               <canvas id="weeklyChart" role="img" aria-label="Weekly emotion trends"></canvas>
-            </div>
-          </div>
-        </div>
-      </article>
-
-      <!-- ══ DEEP INSIGHTS ══ -->
-      <article class="page" id="insightsPage">
-        <div class="page-inner">
-          <div class="page-hdr">
-            <button class="back-btn" onclick="showPage('dashboard')"><span class="material-symbols-outlined">arrow_back</span></button>
-            <div class="page-hdr-info">
-              <span class="label">AI-Powered Analysis</span>
-              <h2 class="page-hdr-title gradient-text">Deep Insights</h2>
-            </div>
-          </div>
-
-          <div class="ai-card mb-4">
-            <div class="ai-badge"><span class="ai-dot"></span> AI Analysis Active</div>
-            <h2 style="font-family:var(--fh);font-size:clamp(16px,3vw,20px);font-weight:800;margin-bottom:10px">✨ This Week's Emotional Story</h2>
-            <p style="font-size:14px;color:var(--muted);line-height:1.75;max-width:680px" id="insightsStory">
-              Based on this week's data across all 3 children, <strong style="color:var(--cyan)">Leo</strong> is experiencing a curiosity surge.
-              <strong style="color:var(--violet)">Sophia</strong> shows strong social engagement but anxiety spikes on Wednesday afternoons.
-              <strong style="color:var(--gold)">Ava</strong> is gradually improving — her joy score rose <strong>18%</strong> this week.
-            </p>
-            <div class="d-flex gap-2 mt-3 flex-wrap" id="insightsChips">
-              <span class="chip chip-cyan">📈 Joy ↑ 12%</span>
-              <span class="chip chip-violet">🧘 Calm stable</span>
-              <span class="chip chip-coral">⚠️ Wed anxiety spike</span>
-              <span class="chip chip-gold">🌟 Ava improving</span>
-            </div>
-          </div>
-
-          <div class="row g-3 mb-4" aria-label="Key trend metrics">
-            <div class="col-6 col-lg-3">
-              <div class="trend-card">
-                <div class="trend-icon">😊</div>
-                <div class="trend-val gradient-text" data-target="88" id="trendWellness">0</div>
-                <div class="trend-lbl">Wellness Score</div>
-                <div class="trend-diff up" id="trendWellnessDiff">↑ +6 pts this week</div>
-              </div>
-            </div>
-            <div class="col-6 col-lg-3">
-              <div class="trend-card">
-                <div class="trend-icon">🎯</div>
-                <div class="trend-val" style="color:var(--violet)" data-target="74" id="trendFocus">0</div>
-                <div class="trend-lbl">Focus Index</div>
-                <div class="trend-diff up" id="trendFocusDiff">↑ +9 pts</div>
-              </div>
-            </div>
-            <div class="col-6 col-lg-3">
-              <div class="trend-card">
-                <div class="trend-icon">😰</div>
-                <div class="trend-val" style="color:var(--coral)" data-target="23" id="trendStress">0</div>
-                <div class="trend-lbl">Stress Level</div>
-                <div class="trend-diff up" id="trendStressDiff">↓ −5 pts (improved)</div>
-              </div>
-            </div>
-            <div class="col-6 col-lg-3">
-              <div class="trend-card">
-                <div class="trend-icon">🤝</div>
-                <div class="trend-val" style="color:var(--mint)" data-target="91" id="trendSocial">0</div>
-                <div class="trend-lbl">Social Score</div>
-                <div class="trend-diff up" id="trendSocialDiff">↑ +14 pts</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="section-hdr mb-3">
-            <div><h3>Insight Stories</h3><p>Personalized narratives from your children's data</p></div>
-          </div>
-          <div class="row g-3 mb-4">
-            <div class="col-12 col-md-4">
-              <div class="story-card" style="--sc:var(--gold)" onclick="showToast('Opening Leo\'s morning pattern report…','info')">
-                <span class="story-icon">🌅</span>
-                <div class="story-cat" style="color:var(--gold)">Morning Patterns</div>
-                <h4 class="story-title">Leo's Best Moments Happen Before 10am</h4>
-                <p class="story-desc">Curiosity and joy peak during morning hours. Consider scheduling learning activities early.</p>
-                <div class="story-cta" style="color:var(--gold)">Explore Strategy <span class="material-symbols-outlined" style="font-size:15px">arrow_forward</span></div>
-              </div>
-            </div>
-            <div class="col-12 col-md-4">
-              <div class="story-card" style="--sc:var(--coral)" onclick="showToast('Opening Sophia\'s anxiety report…','info')">
-                <span class="story-icon">⚡</span>
-                <div class="story-cat" style="color:var(--coral)">Alert Pattern</div>
-                <h4 class="story-title">Wednesday Afternoons: Sophia's Stress Trigger</h4>
-                <p class="story-desc">Consistent anxiety spikes between 3–5 PM on Wednesdays correlate with homework sessions.</p>
-                <div class="story-cta" style="color:var(--coral)">View Details <span class="material-symbols-outlined" style="font-size:15px">arrow_forward</span></div>
-              </div>
-            </div>
-            <div class="col-12 col-md-4">
-              <div class="story-card" style="--sc:var(--mint)" onclick="showToast('Opening Ava\'s progress report…','info')">
-                <span class="story-icon">🌱</span>
-                <div class="story-cat" style="color:var(--mint)">Growth Story</div>
-                <h4 class="story-title">Ava's Emotional Recovery — 3 Weeks Strong</h4>
-                <p class="story-desc">After a difficult period, Ava's emotional scores have steadily risen for 3 consecutive weeks.</p>
-                <div class="story-cta" style="color:var(--mint)">Celebrate Progress <span class="material-symbols-outlined" style="font-size:15px">arrow_forward</span></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="row g-3">
-            <div class="col-12 col-lg-7">
-              <div class="card p-4 h-100">
-                <h3 style="font-family:var(--fh);font-size:16px;font-weight:700;margin-bottom:4px">Growth Trends</h3>
-                <p style="font-size:12px;color:var(--muted);margin-bottom:18px">Emotional maturity vs. Social interaction</p>
-                <div style="height:180px;position:relative">
-                  <canvas id="growthChart" role="img" aria-label="Growth trends"></canvas>
-                </div>
-              </div>
-            </div>
-            <div class="col-12 col-lg-5">
-              <div class="card p-4 h-100">
-                <h3 style="font-family:var(--fh);font-size:16px;font-weight:700;margin-bottom:18px">Activity Correlation</h3>
-                <div class="d-flex flex-column gap-3">
-                  <div class="d-flex align-items-center gap-2"><span style="font-size:22px">🎮</span><div class="flex-1"><div class="d-flex justify-content-between" style="font-size:12px;margin-bottom:4px"><span>Gaming</span><span style="color:var(--coral)">+12% Stress</span></div><div class="prog-track"><div class="prog-fill" style="width:75%;background:var(--coral)"></div></div></div></div>
-                  <div class="d-flex align-items-center gap-2"><span style="font-size:22px">📚</span><div class="flex-1"><div class="d-flex justify-content-between" style="font-size:12px;margin-bottom:4px"><span>Reading</span><span style="color:var(--cyan)">+24% Focus</span></div><div class="prog-track"><div class="prog-fill" style="width:95%;background:var(--cyan)"></div></div></div></div>
-                  <div class="d-flex align-items-center gap-2"><span style="font-size:22px">🎨</span><div class="flex-1"><div class="d-flex justify-content-between" style="font-size:12px;margin-bottom:4px"><span>Creative Arts</span><span style="color:var(--mint)">+18% Calm</span></div><div class="prog-track"><div class="prog-fill" style="width:50%;background:var(--mint)"></div></div></div></div>
-                  <div class="d-flex align-items-center gap-2"><span style="font-size:22px">🏃</span><div class="flex-1"><div class="d-flex justify-content-between" style="font-size:12px;margin-bottom:4px"><span>Exercise</span><span style="color:var(--gold)">+31% Joy</span></div><div class="prog-track"><div class="prog-fill" style="width:85%;background:var(--gold)"></div></div></div></div>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -606,56 +500,13 @@ if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'parent') {
               </div>
             </div>
             <div class="form-group">
-              <label class="form-label" for="childName">Full Name <span style="color:var(--coral)">*</span></label>
-              <input class="form-input" id="childName" type="text" placeholder="Enter child's full name" required autocomplete="off"/>
+              <label class="form-label" for="childName">Child Name <span style="color:var(--coral)">*</span></label>
+              <input class="form-input" id="childName" type="text" placeholder="Enter child's name" required autocomplete="off"/>
               <div class="form-error" id="nameError">Please enter the child's name.</div>
             </div>
-            <div class="row g-3">
-              <div class="col-12 col-sm-6">
-                <div class="form-group mb-0">
-                  <label class="form-label" for="childBirthdate">Birth Date <span style="color:var(--coral)">*</span></label>
-                  <input class="form-input" id="childBirthdate" type="date" required/>
-                  <div class="form-error" id="dateError">Please enter the birth date.</div>
-                </div>
-              </div>
-              <div class="col-12 col-sm-6">
-                <div class="form-group mb-0">
-                  <div class="form-label">Gender</div>
-                  <div class="gender-row">
-                    <button type="button" class="gender-btn" data-gender="boy">👦 Boy</button>
-                    <button type="button" class="gender-btn sel" data-gender="girl">👧 Girl</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="form-group mt-3">
-              <div class="form-label">Interests</div>
-              <div class="interest-wrap">
-                <button type="button" class="interest-btn" data-interest="painting">🎨 Painting</button>
-                <button type="button" class="interest-btn sel" data-interest="sports">⚽ Sports</button>
-                <button type="button" class="interest-btn" data-interest="music">🎵 Music</button>
-                <button type="button" class="interest-btn" data-interest="reading">📚 Reading</button>
-                <button type="button" class="interest-btn" data-interest="science">🔬 Science</button>
-                <button type="button" class="interest-btn" data-interest="gaming">🎮 Gaming</button>
-                <button type="button" class="interest-btn" data-interest="cooking">🍳 Cooking</button>
-                <button type="button" class="interest-btn" data-interest="nature">🌿 Nature</button>
-              </div>
-            </div>
             <div class="form-group">
-              <div class="toggle-row">
-                <div class="toggle-row-info"><h4>Shared Reporting</h4><p>Enable data sharing with teachers</p></div>
-                <label class="toggle" aria-label="Shared reporting toggle">
-                  <input type="checkbox" id="sharingToggle" checked/>
-                  <div class="toggle-track"></div><div class="toggle-thumb"></div>
-                </label>
-              </div>
-              <div class="toggle-row">
-                <div class="toggle-row-info"><h4>Real-time Alerts</h4><p>Notify me of emotional spikes</p></div>
-                <label class="toggle" aria-label="Real-time alerts toggle">
-                  <input type="checkbox" id="alertsToggle" checked/>
-                  <div class="toggle-track"></div><div class="toggle-thumb"></div>
-                </label>
-              </div>
+              <label class="form-label" for="childAge">Age (optional)</label>
+              <input class="form-input" id="childAge" type="number" min="3" max="17" placeholder="Age"/>
             </div>
             <button class="submit-btn" id="addChildSubmit" type="button">✨ Save Child Profile</button>
           </div>
@@ -724,19 +575,19 @@ if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'parent') {
             <div class="report-preview-header">
               <div>
                 <div class="report-logo">🧠 Sentiment Hub</div>
-                <div style="font-size:12px;color:rgba(26,11,46,0.45);margin-top:3px">Weekly Report — Oct 1–7, 2024</div>
+                <div style="font-size:12px;color:rgba(26,11,46,0.45);margin-top:3px" id="reportRange">Report Window — --</div>
               </div>
               <div class="text-end">
-                <div style="font-family:var(--fh);font-size:20px;font-weight:800;color:#1A0B2E">3 Children</div>
-                <div style="font-size:11px;color:rgba(26,11,46,0.45)">All profiles included</div>
+                <div style="font-family:var(--fh);font-size:20px;font-weight:800;color:#1A0B2E" id="reportChildCount">-- Children</div>
+                <div style="font-size:11px;color:rgba(26,11,46,0.45)" id="reportSubtitle">Based on analysis history</div>
               </div>
             </div>
             <div class="report-placeholder">📊 Emotion trend visualization preview</div>
             <div class="row g-3">
-              <div class="col-6 col-sm-3 text-center"><div class="rms-val">84</div><div class="rms-lbl">Balance Score</div></div>
-              <div class="col-6 col-sm-3 text-center"><div class="rms-val">92%</div><div class="rms-lbl">Joy Index</div></div>
-              <div class="col-6 col-sm-3 text-center"><div class="rms-val">18%</div><div class="rms-lbl">Stress Level</div></div>
-              <div class="col-6 col-sm-3 text-center"><div class="rms-val">+12%</div><div class="rms-lbl">vs Prev. Week</div></div>
+              <div class="col-6 col-sm-3 text-center"><div class="rms-val" id="reportBalance">--</div><div class="rms-lbl">Balance Score</div></div>
+              <div class="col-6 col-sm-3 text-center"><div class="rms-val" id="reportJoy">--</div><div class="rms-lbl">Joy Index</div></div>
+              <div class="col-6 col-sm-3 text-center"><div class="rms-val" id="reportStress">--</div><div class="rms-lbl">Stress Level</div></div>
+              <div class="col-6 col-sm-3 text-center"><div class="rms-val" id="reportSessions">--</div><div class="rms-lbl">Sessions Analyzed</div></div>
             </div>
           </div>
 
@@ -788,48 +639,38 @@ if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'parent') {
               <div class="profile-verified">✓</div>
             </div>
             <div class="profile-info">
-              <span class="chip chip-cyan mb-2">Premium Plan</span>
-              <div class="profile-name" id="profileName">Alex Mercer</div>
-              <div class="profile-role">Managing Director of Analytics · Member since <span id="profileMemberSince">2023</span></div>
-              <div style="font-size:12px;color:var(--muted);margin-top:4px" id="profileEmail">alex.mercer@prism.io</div>
+              <span class="chip chip-cyan mb-2" id="profilePlanBadge">--</span>
+              <div class="profile-name" id="profileName">--</div>
+              <div class="profile-role">Account owner · Member since <span id="profileMemberSince">--</span></div>
+              <div style="font-size:12px;color:var(--muted);margin-top:4px" id="profileEmail">--</div>
               <div class="profile-stat-row" aria-label="Profile statistics">
-                <div class="psi"><div class="psi-val" id="profileChildCount">3</div><div class="psi-lbl">Children</div></div>
-                <div class="psi"><div class="psi-val">247</div><div class="psi-lbl">Reports</div></div>
-                <div class="psi"><div class="psi-val">84%</div><div class="psi-lbl">Avg Score</div></div>
+                <div class="psi"><div class="psi-val" id="profileChildCount">--</div><div class="psi-lbl">Children</div></div>
+                <div class="psi"><div class="psi-val" id="profileReportCount">--</div><div class="psi-lbl">Analyses</div></div>
+                <div class="psi"><div class="psi-val" id="profileAvgScore">--</div><div class="psi-lbl">Avg Score</div></div>
               </div>
             </div>
-            <button class="btn btn-primary flex-shrink-0 align-self-start" id="editProfileBtn" style="white-space:nowrap">
-              <span class="material-symbols-outlined" style="font-size:16px">edit</span> Edit Profile
-            </button>
           </div>
 
           <div class="row g-3">
             <div class="col-12 col-lg-7">
               <h3 style="font-family:var(--fh);font-size:16px;font-weight:700;margin-bottom:12px">Account Information</h3>
-              <div class="editable-field" onclick="document.getElementById('editProfileBtn').click()">
-                <div><div class="editable-lbl">Full Name</div><div class="editable-val" id="profileName2">Alex Mercer</div></div>
-                <span class="material-symbols-outlined edit-icon">edit</span>
+              <div class="editable-field">
+                <div><div class="editable-lbl">Full Name</div><div class="editable-val" id="profileName2">--</div></div>
               </div>
-              <div class="editable-field" onclick="document.getElementById('editProfileBtn').click()">
-                <div><div class="editable-lbl">Email</div><div class="editable-val" id="profileEmail2">alex.mercer@prism.io</div></div>
-                <span class="material-symbols-outlined edit-icon">edit</span>
+              <div class="editable-field">
+                <div><div class="editable-lbl">Email</div><div class="editable-val" id="profileEmail2">--</div></div>
               </div>
-              <div class="editable-field" onclick="document.getElementById('editProfileBtn').click()">
-                <div><div class="editable-lbl">Phone</div><div class="editable-val" id="profilePhone">+1 (555) 987-6543</div></div>
-                <span class="material-symbols-outlined edit-icon">edit</span>
-              </div>
-              <div class="editable-field" onclick="document.getElementById('editProfileBtn').click()">
-                <div><div class="editable-lbl">Location</div><div class="editable-val" id="profileLocation">San Francisco, CA</div></div>
-                <span class="material-symbols-outlined edit-icon">edit</span>
+              <div class="editable-field">
+                <div><div class="editable-lbl">Member Since</div><div class="editable-val" id="profileMemberSince">--</div></div>
               </div>
               <h3 style="font-family:var(--fh);font-size:16px;font-weight:700;margin:18px 0 10px">Subscription</h3>
               <div class="card p-3">
                 <div class="d-flex justify-content-between align-items-center">
                   <div>
-                    <div style="font-size:14px;font-weight:700" id="profilePlan">Family Intelligence Plus</div>
-                    <div style="font-size:12px;color:var(--muted);margin-top:2px">Next billing: Oct 12, 2024 — $14.99/mo</div>
+                    <div style="font-size:14px;font-weight:700" id="profilePlan">--</div>
+                    <div style="font-size:12px;color:var(--muted);margin-top:2px" id="profileStatus">--</div>
                   </div>
-                  <button class="btn btn-ghost btn-sm" onclick="showToast('Opening billing portal…','info')">Manage</button>
+                  <button class="btn btn-ghost btn-sm" onclick="showToast('Billing management is handled by support.','info')">Details</button>
                 </div>
               </div>
               <button class="btn btn-danger w-100 mt-3 sign-out-btn">
@@ -864,8 +705,8 @@ if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'parent') {
               Account &amp; Security
             </h3>
             <div class="setting-row">
-              <div class="setting-info"><h4>Email Address</h4><p>alex.mercer@prism.io</p></div>
-              <button class="btn btn-ghost btn-sm" onclick="showToast('Opening email change…','info')">Change</button>
+              <div class="setting-info"><h4>Email Address</h4><p id="settingsEmail">--</p></div>
+              <button class="btn btn-ghost btn-sm" onclick="showToast('Email updates are managed by support.','info')">Details</button>
             </div>
             <div class="setting-row">
               <div class="setting-info"><h4>Password</h4><p>Last changed 3 months ago</p></div>
@@ -936,8 +777,8 @@ if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'parent') {
             <button id="sh-replay-btn" onclick="Tour.replay()">
               <span class="material-symbols-outlined" style="font-size:16px">help</span> Replay Tutorial
             </button>
-            <button class="btn btn-ghost" onclick="showConfirm('Reset App Data?','This will reset all data to defaults.',()=>{DB.reset();location.reload();})">
-              <span class="material-symbols-outlined" style="font-size:16px">restart_alt</span> Reset Data
+            <button class="btn btn-ghost" onclick="resetPreferences()">
+              <span class="material-symbols-outlined" style="font-size:16px">restart_alt</span> Reset Preferences
             </button>
             <button class="btn btn-danger sign-out-btn">
               <span class="material-symbols-outlined" style="font-size:16px">logout</span> Sign Out

@@ -393,6 +393,14 @@ img { display: block; max-width: 100%; }
   text-transform: uppercase;
   color: var(--muted);
 }
+.chart-empty {
+  display: none;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+  padding: 22px 0;
+}
+.chart-empty.active { display: block; }
 .page-hdr {
   display: flex;
   align-items: center;
