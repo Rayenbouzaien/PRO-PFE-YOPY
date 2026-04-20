@@ -181,9 +181,25 @@ class AuthController
             $email = trim($_POST['email'] ?? '');
             $password = $_POST['password'] ?? '';
             $confirmPassword = $_POST['confirm_password'] ?? '';
+            $pin = trim($_POST['pin'] ?? '');
+            $confirmPin = trim($_POST['confirm_pin'] ?? '');
 
             if ($password !== $confirmPassword) {
                 $_SESSION['register_error'] = 'Passwords do not match.';
+                $_SESSION['register_old'] = $_POST;
+                header('Location: ' . $basePath . '/auth/register');
+                exit;
+            }
+
+            // Validate PIN if provided (required from the form)
+            if ($pin === '' || !preg_match('/^\d{4}$/', $pin)) {
+                $_SESSION['register_error'] = 'PIN must be exactly 4 digits.';
+                $_SESSION['register_old'] = $_POST;
+                header('Location: ' . $basePath . '/auth/register');
+                exit;
+            }
+            if ($pin !== $confirmPin) {
+                $_SESSION['register_error'] = 'PINs do not match.';
                 $_SESSION['register_old'] = $_POST;
                 header('Location: ' . $basePath . '/auth/register');
                 exit;
@@ -211,6 +227,29 @@ class AuthController
     'password_hash' => $hashedPassword,
     'role' => 'parent',
 ]);
+
+// If a PIN was supplied, update the user's pin_hash after create
+if ($userId && $pin !== '') {
+    $pinHash = password_hash($pin, PASSWORD_BCRYPT);
+    try {
+        $conn2 = new \mysqli(
+            $config['host'],
+            $config['username'],
+            $config['password'],
+            $config['database'],
+            $config['port']
+        );
+        if (!$conn2->connect_error) {
+            $up = $conn2->prepare("UPDATE users SET pin_hash = ? WHERE id = ?");
+            $up->bind_param('si', $pinHash, $userId);
+            $up->execute();
+            $up->close();
+        }
+        $conn2->close();
+    } catch (\Exception $e) {
+        error_log("Failed to save PIN for user $userId: " . $e->getMessage());
+    }
+}
 
 if ($userId) {
     // Insert corresponding parent record

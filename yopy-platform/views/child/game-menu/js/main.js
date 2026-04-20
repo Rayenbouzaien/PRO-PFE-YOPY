@@ -1,33 +1,23 @@
-// assets/js/main.js - Final Fixed Version for Loader
+
+// assets/js/main.js - Fixed for Back Button + bfcache
 
 document.addEventListener('DOMContentLoaded', () => {
-    
     const loader = document.getElementById('loader');
     const loaderBar = document.getElementById('loaderBar');
-    const loaderLogo = document.querySelector('.loader-logo');
-    const loaderText = document.querySelector('.loader-text');
 
     if (!loader || !loaderBar) {
-        // Fallback if loader is missing
         initializeMainContent();
         return;
     }
 
-    // === FORCE RESET LOADER VISIBILITY ===
     loader.style.display = 'flex';
     loader.style.opacity = '1';
-    
-    // Make sure logo and text are visible at start
-    if (loaderLogo) loaderLogo.style.opacity = '1';
-    if (loaderText) loaderText.style.opacity = '1';
 
-    // Animate progress bar
     gsap.to(loaderBar, {
         width: '100%',
         duration: 1.5,
         ease: 'power2.inOut',
         onComplete: () => {
-            // Fade out the entire loader
             gsap.to(loader, {
                 opacity: 0,
                 duration: 0.8,
@@ -42,9 +32,36 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function initializeMainContent() {
+    // Reset portal (critical for Back button!)
+    resetPortal();
+
     setTimeout(() => {
         if (typeof initBuddy === 'function') initBuddy();
         if (typeof initParticles === 'function') initParticles();
         if (typeof startMainAnims === 'function') startMainAnims();
     }, 150);
 }
+
+/** Reset the portal overlay when returning via Back/Forward */
+function resetPortal() {
+    const portal = document.getElementById('portal');
+    if (!portal) return;
+
+    portal.style.transition = 'none';
+    portal.style.clipPath = 'circle(0% at 50% 50%)';
+    portal.style.background = '';           // remove any game color
+    void portal.offsetWidth;                // force reflow
+    portal.style.transition = '';           // restore normal transition
+}
+
+// Also run reset on pageshow (handles bfcache restore)
+window.addEventListener('pageshow', (event) => {
+    resetPortal();
+
+    // If the page was restored from cache, re-init animations (optional but nice)
+    if (event.persisted) {
+        setTimeout(() => {
+            if (typeof startMainAnims === 'function') startMainAnims();
+        }, 50);
+    }
+});

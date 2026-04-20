@@ -409,7 +409,7 @@
 
       <div class="form-group">
         <label for="email">☠ Tarnished Ember (email)</label>
-        <input type="email" id="email" name="email" autocomplete="email" required placeholder="lostgrace@roundtable.hold" />
+        <input type="email" id="email" name="email" autocomplete="email" required placeholder="admin@yopy.app" />
       </div>
 
       <div class="form-group">

@@ -5,8 +5,8 @@
   <span class="loader-stars" style="bottom:30%;left:35%;animation-delay:.8s;font-size:18px;color:var(--mario-yellow)">★</span>
   <span class="loader-stars" style="bottom:20%;right:20%;animation-delay:.3s;font-size:14px">✦</span>
   
-  <p class="loader-logo">YOPY</p>
-  <p class="loader-text">Loading Adventures...</p>
+  <p class="loader-logo" style="opacity: 1;">YOPY</p>
+  <p class="loader-text" style="opacity: 1;">Loading Adventures...</p>
   
   <div class="loader-bar-wrap">
     <div class="loader-bar" id="loaderBar"></div>

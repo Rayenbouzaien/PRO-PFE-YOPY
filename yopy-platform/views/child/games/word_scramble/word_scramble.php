@@ -22,6 +22,7 @@ $sessionId = htmlspecialchars($_SESSION['current_game_session'] ?? '');
 </head>
 <body>
 <canvas id="particles"></canvas>
+<?php include '../ad.php'; ?>
 <div class="torch-bg"></div>
 <div id="wrath-vignette"></div>
 <div id="sand-shake"></div>
