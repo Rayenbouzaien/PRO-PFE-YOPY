@@ -554,9 +554,32 @@ body{cursor:none}
             </svg>
           </div>
 
-          
-          
-
+          <!-- PIN -->
+          <div class="frow">
+            <div class="field">
+              <label for="pin">PIN</label>
+              <input id="pin" type="password" name="pin" placeholder="4 digits"
+                     value="<?= htmlspecialchars($old['pin'] ?? '') ?>"
+                     required autocomplete="new-password" minlength="4" maxlength="4" pattern="\d{4}">
+              <div class="fline"></div>
+              <button type="button" class="eye-btn" id="eyePinBtn" aria-label="Toggle PIN">
+                <svg id="eyePinIco" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                  <circle cx="12" cy="12" r="3"/>
+                </svg>
+              </button>
+            </div>
+            <div class="field">
+              <label for="cpin">Confirm PIN</label>
+              <input id="cpin" type="password" name="confirm_pin" placeholder="repeat"
+                     value="<?= htmlspecialchars($old['confirm_pin'] ?? '') ?>"
+                     required autocomplete="new-password" minlength="4" maxlength="4" pattern="\d{4}">
+              <div class="fline"></div>
+              <svg class="fic" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                <path d="M9 12l2 2 4-4m6 2a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/>
+              </svg>
+            </div>
+          </div>
           <!-- Password row -->
           <div class="frow">
             <div class="field">
@@ -630,7 +653,7 @@ document.querySelectorAll('a,button,input,select').forEach(el=>{
 /* ── STEP DOTS ── */
 const dots=[...document.querySelectorAll('.sd')];
 let hi=0;
-[['username',0],['email',0],['role',1],['password',1],['cpw',2]].forEach(([id,step])=>{
+[['username',0],['email',0],['pin',1],['cpin',1],['password',2],['cpw',2]].forEach(([id,step])=>{
   const el=document.getElementById(id);
   if(!el)return;
   el.addEventListener('focus',()=>{
@@ -653,6 +676,18 @@ document.getElementById('eyeBtn').addEventListener('click',function(){
       <circle cx="12" cy="12" r="3"/>`;
 });
 
+/* Eye toggle for PIN fields */
+document.getElementById('eyePinBtn').addEventListener('click',function(){
+  const p=document.getElementById('pin'), show=p.type==='password';
+  p.type=show?'text':'password';
+  document.getElementById('eyePinIco').innerHTML= show
+    ?`<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>
+       <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+       <line x1="1" y1="1" x2="23" y2="23"/>`
+    :`<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+       <circle cx="12" cy="12" r="3"/>`;
+});
+
 /* ── STRENGTH ── */
 function evalStrength(v){
   let s=0;
@@ -672,6 +707,10 @@ function evalStrength(v){
 
 /* ── VALIDATE ── */
 document.getElementById('regForm').addEventListener('submit',function(e){
+  const pinVal = document.getElementById('pin').value;
+  const cpinVal = document.getElementById('cpin').value;
+  if(!/^\d{4}$/.test(pinVal)){e.preventDefault();alert('PIN must be exactly 4 digits.');return}
+  if(pinVal!==cpinVal){e.preventDefault();alert('PINs do not match.');return}
   const pw=document.getElementById('password').value;
   const cp=document.getElementById('cpw').value;
   if(pw.length<8){e.preventDefault();alert('Password must be at least 8 characters.');return}
