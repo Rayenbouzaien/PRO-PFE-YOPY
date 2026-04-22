@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use PHPUnit\Framework\TestCase;
 
+
 /**
  * Test Suite : BehaviorAnalyzer
  *
@@ -418,7 +419,8 @@ class BehaviorAnalyzerTest extends TestCase
         // baseline snake_retro age 8 = 800 ms → 2× = 1600 ms
         $signals = ['latency_avg' => 2000.0, 'error_rate' => 0.05];
 
-        $m->invoke($analyzer, $signals, 'snake_retro', 8, $scores, $ruleHits);
+        $args = [$signals, 'snake_retro', 8, &$scores, &$ruleHits];
+        $m->invokeArgs($analyzer, $args);
 
         $this->assertGreaterThan(0.0, $scores['boredom']);
         $this->assertArrayHasKey('summary_sluggish', $ruleHits);
@@ -436,7 +438,8 @@ class BehaviorAnalyzerTest extends TestCase
         // baseline error rate age 8 = 0.12 → on dépasse avec 0.25
         $signals = ['error_rate' => 0.25, 'latency_avg' => 1000.0];
 
-        $m->invoke($analyzer, $signals, 'snake_retro', 8, $scores, $ruleHits);
+        $args = [$signals, 'snake_retro', 8, &$scores, &$ruleHits];
+        $m->invokeArgs($analyzer, $args);
 
         $this->assertGreaterThan(0.0, $scores['frustration']);
         $this->assertArrayHasKey('summary_error_rate', $ruleHits);
@@ -454,7 +457,8 @@ class BehaviorAnalyzerTest extends TestCase
         // baseline snake_retro age 8 = 800 ms, error 0.12 ; on met 0.05 errors et 800 ms
         $signals = ['error_rate' => 0.04, 'latency_avg' => 800.0, 'success' => 10];
 
-        $m->invoke($analyzer, $signals, 'snake_retro', 8, $scores, $ruleHits);
+        $args = [$signals, 'snake_retro', 8, &$scores, &$ruleHits];
+        $m->invokeArgs($analyzer, $args);
 
         $this->assertGreaterThan(0.0, $scores['focus']);
         $this->assertArrayHasKey('summary_focus', $ruleHits);
@@ -471,7 +475,8 @@ class BehaviorAnalyzerTest extends TestCase
         $ruleHits = [];
         $signals  = ['success' => 10, 'error_rate' => 0.05]; // error_rate < 0.7× baseline
 
-        $m->invoke($analyzer, $signals, 'snake_retro', 8, $scores, $ruleHits);
+        $args = [$signals, 'snake_retro', 8, &$scores, &$ruleHits];
+        $m->invokeArgs($analyzer, $args);
 
         $this->assertGreaterThan(0.0, $scores['joy']);
         $this->assertArrayHasKey('summary_joy', $ruleHits);
@@ -487,7 +492,8 @@ class BehaviorAnalyzerTest extends TestCase
         $scores   = ['focus' => 0.0, 'frustration' => 0.0, 'boredom' => 0.0, 'joy' => 0.0];
         $ruleHits = [];
 
-        $m->invoke($analyzer, [], 'snake_retro', 8, $scores, $ruleHits);
+        $args = [[], 'snake_retro', 8, &$scores, &$ruleHits];
+        $m->invokeArgs($analyzer, $args);
 
         $this->assertSame(0.0, $scores['focus'] + $scores['frustration'] + $scores['boredom'] + $scores['joy']);
     }
@@ -512,7 +518,8 @@ class BehaviorAnalyzerTest extends TestCase
             ['signal' => 'reaction', 'ts' => 15000, 'value' => 800.0],
         ];
 
-        $m->invoke($analyzer, $events, 'snake_retro', 8, $scores, $ruleHits);
+        $args = [$events, 'snake_retro', 8, &$scores, &$ruleHits];
+        $m->invokeArgs($analyzer, $args);
 
         $this->assertGreaterThan(0.0, $scores['boredom']);
         $this->assertArrayHasKey('long_pause', $ruleHits);
@@ -535,7 +542,8 @@ class BehaviorAnalyzerTest extends TestCase
             ['signal' => 'reaction', 'ts' => 300, 'value' => null],
         ];
 
-        $m->invoke($analyzer, $events, 'snake_retro', 8, $scores, $ruleHits);
+        $args = [$events, 'snake_retro', 8, &$scores, &$ruleHits];
+        $m->invokeArgs($analyzer, $args);
 
         $this->assertGreaterThan(0.0, $scores['frustration']);
         $this->assertArrayHasKey('spam_detector', $ruleHits);
@@ -557,7 +565,8 @@ class BehaviorAnalyzerTest extends TestCase
             ['signal' => 'error', 'ts' => 2000],
         ];
 
-        $m->invoke($analyzer, $events, 'snake_retro', 8, $scores, $ruleHits);
+        $args = [$events, 'snake_retro', 8, &$scores, &$ruleHits];
+        $m->invokeArgs($analyzer, $args);
 
         $this->assertGreaterThan(0.0, $scores['frustration']);
         $this->assertArrayHasKey('error_spiral', $ruleHits);
@@ -579,7 +588,8 @@ class BehaviorAnalyzerTest extends TestCase
             $events[] = ['signal' => 'success', 'ts' => $i * 1000];
         }
 
-        $m->invoke($analyzer, $events, 'snake_retro', 8, $scores, $ruleHits);
+        $args = [$events, 'snake_retro', 8, &$scores, &$ruleHits];
+        $m->invokeArgs($analyzer, $args);
 
         $this->assertGreaterThan(0.0, $scores['joy']);
         $this->assertArrayHasKey('joy_streak', $ruleHits);
@@ -602,7 +612,8 @@ class BehaviorAnalyzerTest extends TestCase
             ['signal' => 'success', 'ts' => 1500],
         ];
 
-        $m->invoke($analyzer, $events, 'snake_retro', 8, $scores, $ruleHits);
+        $args = [$events, 'snake_retro', 8, &$scores, &$ruleHits];
+        $m->invokeArgs($analyzer, $args);
 
         $this->assertGreaterThan(0.0, $scores['focus']);
         $this->assertArrayHasKey('quick_recovery', $ruleHits);
@@ -625,7 +636,8 @@ class BehaviorAnalyzerTest extends TestCase
             ['signal' => 'reaction', 'ts' => 6000, 'value' => 2000.0],
         ];
 
-        $m->invoke($analyzer, $events, 'snake_retro', 8, $scores, $ruleHits);
+        $args = [$events, 'snake_retro', 8, &$scores, &$ruleHits];
+        $m->invokeArgs($analyzer, $args);
 
         $this->assertGreaterThan(0.0, $scores['boredom']);
         $this->assertArrayHasKey('sluggish', $ruleHits);
@@ -647,7 +659,8 @@ class BehaviorAnalyzerTest extends TestCase
             ['signal' => 'error', 'ts' => 31000], // > decay_interval_ms=30000
         ];
 
-        $m->invoke($analyzer, $events, 'snake_retro', 8, $scores, $ruleHits);
+        $args = [$events, 'snake_retro', 8, &$scores, &$ruleHits];
+        $m->invokeArgs($analyzer, $args);
 
         $this->assertArrayHasKey('decay_applied', $ruleHits);
     }
