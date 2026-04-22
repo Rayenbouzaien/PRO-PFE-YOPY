@@ -109,3 +109,10 @@ class BehaviorCollector {
         console.log('%c[Behavior] Flushed to /api/behavior_api.php with session_id=' + this.sessionId, 'color:#00F5FF');
     }
 }
+// Export for Node.js/Jest testing, but ignore in the browser
+// Expose the class globally so testHelpers.loadScript can capture it
+if (typeof globalThis !== 'undefined') {
+    globalThis.BehaviorCollector = BehaviorCollector;
+} else if (typeof window !== 'undefined') {
+    window.BehaviorCollector = BehaviorCollector;
+}
