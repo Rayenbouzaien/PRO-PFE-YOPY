@@ -79,7 +79,7 @@ class ChildCareNewsExtractor:
     def __init__(self):
         self.db_config = {
             'host': 'localhost',
-            'port': 3307,
+            'port': 3306,
             'user': 'root',
             'password': '',
             'database': 'unicef_news_db'
@@ -308,7 +308,7 @@ class ChildCareNewsExtractor:
 
         except mysql.connector.Error as err:
             print(f"Database Error: {err}")
-            print("Check XAMPP is running and 'unicef_news_db' exists on port 3307.")
+            print("Check XAMPP is running and 'unicef_news_db' exists on port 3306.")
 
         finally:
             if connection and connection.is_connected():

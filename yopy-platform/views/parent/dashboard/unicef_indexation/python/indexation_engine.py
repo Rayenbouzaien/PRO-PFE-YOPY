@@ -1,4 +1,5 @@
-# -*- coding: utf-8 -*-
+
+        # -*- coding: utf-8 -*-
 import warnings
 import sys
 import os
@@ -10,23 +11,12 @@ warnings.filterwarnings('ignore')
 import logging
 logging.disable(logging.CRITICAL)
 
+import mysql.connector
 import re
 from collections import Counter
 import json
 import math
 from datetime import date, datetime
-
-try:
-    import mysql.connector
-except Exception as e:
-    print(json.dumps({
-        "error": "Missing dependency: mysql-connector-python. Install it with: python -m pip install mysql-connector-python",
-        "details": str(e),
-        "results": [],
-        "indexed_count": 0,
-        "total_matches": 0
-    }))
-    sys.exit(1)
 
 class DateTimeEncoder(json.JSONEncoder):
     """Custom JSON encoder for datetime and date objects"""
@@ -38,11 +28,11 @@ class DateTimeEncoder(json.JSONEncoder):
 class IndexationEngine:
     def __init__(self):
         self.db_config = {
-            'host': os.getenv('DB_HOST', 'localhost'),
-            'port': int(os.getenv('DB_PORT', '3306')),
-            'user': os.getenv('DB_USER', 'root'),
-            'password': os.getenv('DB_PASS', ''),
-            'database': os.getenv('DB_NAME', 'unicef_news_db')
+            'host': 'localhost',
+            'port': 3306,           # Changed from default 3306 to 3307
+            'user': 'root',
+            'password': '',  # Empty for XAMPP default
+            'database': 'unicef_news_db'
         }
 
     def ensure_tables(self, cursor):
