@@ -1,6 +1,6 @@
 <?php
 // ad.php — Magical Ad Modal for YOPY Games
-$basePath = '/pfa/PRO-PFE-YOPY/yopy-platform/views/child/games/ADSYOPY/';
+$basePath = '/PRO-PFE-YOPY/yopy-platform/views/child/games/ADSYOPY/';
 
 $videos = [];
 for ($i = 1; $i <= 15; $i++) {

@@ -143,7 +143,14 @@
         let timer = null;
        
         /* ─── FIX 1: Create collector IMMEDIATELY (before any screen) ─── */
-let collector = new BehaviorCollector('memory_game', SIGNAL_MAP);
+        let collector = typeof BehaviorCollector !== 'undefined' ? new BehaviorCollector('memory_game', SIGNAL_MAP) : null;
+
+        // Helper that prefers a test-provided global stub (window.collector / globalThis.collector)
+        function getCollector() {
+            if (typeof window !== 'undefined' && window.collector) return window.collector;
+            if (typeof globalThis !== 'undefined' && globalThis.collector) return globalThis.collector;
+            return collector;
+        }
 
         /* ─── BACKGROUND PARTICLES ─── */
         const canvas = document.getElementById('bg-canvas');
@@ -213,16 +220,15 @@ let collector = new BehaviorCollector('memory_game', SIGNAL_MAP);
             })
             .then(r => r.json())
             .then(data => {
-    if (data.status === 'success') {
-        sessionId = data.data?.session_id ?? null;
-        console.log('%c[Session] Created id=' + sessionId, 'color:#00F5FF');
-        
-        // ←←← ADD THIS LINE
-        if (collector && sessionId) collector.setSessionId(sessionId);
-    } else {
-        console.warn('%c[Session] Start warning:', data.message, 'color:#FFAA00');
-    }
-})
+        if (data.status === 'success') {
+            sessionId = data.data?.session_id ?? null;
+            console.log('%c[Session] Created id=' + sessionId, 'color:#00F5FF');
+            const c = getCollector();
+            if (c && sessionId) c.setSessionId(sessionId);
+        } else {
+            console.warn('%c[Session] Start warning:', data.message, 'color:#FFAA00');
+        }
+    })
             .catch(() => {});
 
            
@@ -297,9 +303,10 @@ let collector = new BehaviorCollector('memory_game', SIGNAL_MAP);
                 // ── MATCH ──
                 // reaction: how long between card 1 and card 2 (decision speed)
                 // success:  value = running pair count (streak proxy for Python model)
-                if (collector) {
-                    collector.record('card_flip', reactionMs);  // → 'reaction'
-                    collector.record('match',     pairs + 1);   // → 'success'
+                const c = getCollector();
+                if (c) {
+                    c.record('card_flip', reactionMs);  // → 'reaction'
+                    c.record('match',     pairs + 1);   // → 'success'
                 }
 
                 card.classList.add('matched');
@@ -319,9 +326,10 @@ let collector = new BehaviorCollector('memory_game', SIGNAL_MAP);
                 // ── MISMATCH ──
                 // reaction: how long before making the wrong choice
                 // error:    the mistake itself (null value — presence is the signal)
-                if (collector) {
-                    collector.record('card_flip',  reactionMs);  // → 'reaction'
-                    collector.record('mismatch',   null);        // → 'error'
+                const c = getCollector();
+                if (c) {
+                    c.record('card_flip',  reactionMs);  // → 'reaction'
+                    c.record('mismatch',   null);        // → 'error'
                 }
 
                 errors++;
@@ -501,8 +509,9 @@ let collector = new BehaviorCollector('memory_game', SIGNAL_MAP);
             .catch(err => console.warn('[Score] Network error:', err));
 
             // Flush behavior data to /api/behavior_api.php via BehaviorCollector
-            if (collector) {
-                collector.flush()
+            const c = getCollector();
+            if (c) {
+                c.flush()
                     .then(() => console.log('%c[Behavior] Flushed on game end', 'color:#00F5FF'))
                     .catch(() => {});
             }
@@ -521,14 +530,14 @@ let collector = new BehaviorCollector('memory_game', SIGNAL_MAP);
 
         // ── goMenu ───────────────────────────────────────────────────────────────
         function goMenu() {
-            if (collector) {
-                collector.flush()
-                    .then(() => {
-                        
-                        window.location.href = '../../game-menu/menu.php';
-                    })
-                    .catch(() => window.location.href = '../../game-menu/menu.php');
+            const c = getCollector();
+            if (c) {
+                    c.flush()
+                        .then(() => {
+                            window.location.href = '../../game-menu/menu.php';
+                        })
+                        .catch(() => window.location.href = '../../game-menu/menu.php');
             } else {
-                                window.location.href = '../../game-menu/menu.php';
+                    window.location.href = '../../game-menu/menu.php';
             }
         }
