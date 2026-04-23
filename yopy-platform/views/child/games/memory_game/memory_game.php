@@ -31,7 +31,7 @@ $buddyId  = htmlspecialchars($_SESSION['chosen_character']['id'] ?? 'joy');
     <?php include 'partials/header.php'; ?>
 </head>
 <body class="scanlines">
-<?php include '../ad.php'; ?>
+<!-- ?php include '../ad.php'; ?> -->
 <!-- BACKGROUND LAYERS -->
 <div class="bg-layer bg-grid"></div>
 <div class="bg-layer bg-radial"></div>

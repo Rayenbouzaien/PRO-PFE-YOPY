@@ -1,0 +1,7 @@
+{
+  "coverage-gutters.coverageFileNames": [
+    "coverage/lcov.info",
+    "coverage/coverage-final.json"
+    
+  ]
+}

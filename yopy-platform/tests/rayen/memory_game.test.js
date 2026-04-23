@@ -71,6 +71,8 @@ let fetchMock;
 describe('Memory Game Logic', () => {
   let collector;
   let _originalRecord;
+  let flip;
+  let submitScore;
 
   // ── One-time bootstrap ────────────────────────────────────────────────────
   // Order: fake timers → DOM → stubs on global → loadScript
@@ -114,6 +116,9 @@ describe('Memory Game Logic', () => {
 
     loadScript('PRO-PFE-YOPY/yopy-platform/public/js/games/BehaviorCollector.js');
     loadScript('PRO-PFE-YOPY/yopy-platform/views/child/games/memory_game/memory_game.js');
+
+    flip = global.flip || window.flip;
+    submitScore = global.submitScore || window.submitScore;
 
     collector = global.collector || window.collector;
     if (!collector) {

@@ -20,8 +20,13 @@ const config = {
   // Indicates whether the coverage information should be collected while executing the test
   collectCoverage: true,
 
-  // An array of glob patterns indicating a set of files for which coverage information should be collected
-  // collectCoverageFrom: undefined,
+  // Collect coverage only from test files under `tests/`
+  collectCoverageFrom: [
+    "tests/**/*.js"
+  ],
+
+  // Don't ignore tests for coverage collection
+  coveragePathIgnorePatterns: ["\\node_modules\\"],
 
   // The directory where Jest should output its coverage files
   coverageDirectory: "coverage",
@@ -35,12 +40,7 @@ const config = {
   coverageProvider: "v8",
 
   // A list of reporter names that Jest uses when writing coverage reports
-  // coverageReporters: [
-  //   "json",
-  //   "text",
-  //   "lcov",
-  //   "clover"
-  // ],
+  coverageReporters: ["json", "text", "lcov", "clover"],
 
   // An object that configures minimum threshold enforcement for coverage results
   // coverageThreshold: undefined,
@@ -155,8 +155,11 @@ const config = {
   // Adds a location field to test results
   // testLocationInResults: false,
 
-  // The glob patterns Jest uses to detect test files
-  testMatch: ["**/tests/**/?(*.)+(spec|test).js"],
+  // The glob patterns Jest uses to detect test files — include all `.js` files in `tests`
+  testMatch: ["**/tests/**/*.js"],
+
+  // Ignore helper modules under tests that are not test suites
+  testPathIgnorePatterns: ["/tests/.*/testHelpers.js$"],
 
   // An array of regexp pattern strings that are matched against all test paths, matched tests are skipped
   // testPathIgnorePatterns: [
