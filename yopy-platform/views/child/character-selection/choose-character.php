@@ -2103,10 +2103,15 @@ document.querySelectorAll('.c-card').forEach(card => {
 });
 // Simple API helper (same as in accounts.php)
 async function api(action, data = {}) {
-    const form = new FormData();
-    form.append('action', action);
-    Object.keys(data).forEach(key => form.append(key, data[key]));
-    const res = await fetch(window.location.href, { method: 'POST', body: form });
+  // Use URLSearchParams instead of FormData to avoid strict FormData wrappers
+  // from security tooling that reject non-Blob values.
+  const body = new URLSearchParams();
+  body.append('action', String(action));
+  Object.keys(data).forEach(key => {
+    const value = data[key];
+    body.append(key, value == null ? '' : String(value));
+  });
+  const res = await fetch(window.location.href, { method: 'POST', body });
     return await res.json();
 }
 async function go() {

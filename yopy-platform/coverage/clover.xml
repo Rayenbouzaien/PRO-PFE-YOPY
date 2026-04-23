@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<coverage generated="1776949745513" clover="3.2.0">
-  <project timestamp="1776949745513" name="All files">
+<coverage generated="1776986458120" clover="3.2.0">
+  <project timestamp="1776986458120" name="All files">
     <metrics statements="154" coveredstatements="83" conditionals="12" coveredconditionals="5" methods="7" coveredmethods="2" elements="173" coveredelements="90" complexity="0" loc="154" ncloc="154" packages="1" files="1" classes="1"/>
     <file name="testHelpers.js" path="C:\xampp\htdocs\PRO-PFE-YOPY\yopy-platform\tests\rayen\testHelpers.js">
       <metrics statements="154" coveredstatements="83" conditionals="12" coveredconditionals="5" methods="7" coveredmethods="2"/>
