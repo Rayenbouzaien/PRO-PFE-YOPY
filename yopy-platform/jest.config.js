@@ -20,12 +20,13 @@ const config = {
   // Indicates whether the coverage information should be collected while executing the test
   collectCoverage: true,
 
-  // Collect coverage only from test files under `tests/`
+  // Collect coverage only from files under tests/
   collectCoverageFrom: [
-    "tests/**/*.js"
+    "tests/**/*.js",
+    "!**/node_modules/**"
   ],
 
-  // Don't ignore tests for coverage collection
+  // Ignore dependencies only
   coveragePathIgnorePatterns: ["\\node_modules\\"],
 
   // The directory where Jest should output its coverage files
@@ -57,7 +58,7 @@ const config = {
   // },
 
   // Force coverage collection from ignored files using an array of glob patterns
-  // forceCoverageMatch: [],
+  forceCoverageMatch: ["**/tests/**/*.js"],
 
   // A path to a module which exports an async function that is triggered once before all test suites
   // globalSetup: undefined,
