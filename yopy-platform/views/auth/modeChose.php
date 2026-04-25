@@ -18,6 +18,75 @@ function getDB(): PDO
   return Database::connect();
 }
 
+function modeChoseThrottleConfig(): array
+{
+  return [
+    'max_attempts' => 5,
+    'window_seconds' => 300,
+    'lock_seconds' => 900,
+  ];
+}
+
+function modeChoseThrottleKey(string $action): string
+{
+  return 'mode_chose_throttle_' . $action;
+}
+
+function modeChoseThrottleState(string $action): array
+{
+  $key = modeChoseThrottleKey($action);
+  $state = $_SESSION[$key] ?? [];
+  return is_array($state) ? $state : [];
+}
+
+function modeChoseThrottleBlocked(string $action): bool
+{
+  $state = modeChoseThrottleState($action);
+  $lockedUntil = (int) ($state['locked_until'] ?? 0);
+  return $lockedUntil > time();
+}
+
+function modeChoseThrottleMessage(string $action): ?string
+{
+  $state = modeChoseThrottleState($action);
+  $lockedUntil = (int) ($state['locked_until'] ?? 0);
+  if ($lockedUntil > time()) {
+    return 'Too many attempts. Please wait before trying again.';
+  }
+  return null;
+}
+
+function modeChoseThrottleFailure(string $action): void
+{
+  $config = modeChoseThrottleConfig();
+  $state = modeChoseThrottleState($action);
+  $now = time();
+  $windowStart = (int) ($state['window_start'] ?? 0);
+  $attempts = (int) ($state['attempts'] ?? 0);
+
+  if ($windowStart === 0 || ($now - $windowStart) > $config['window_seconds']) {
+    $windowStart = $now;
+    $attempts = 0;
+  }
+
+  $attempts++;
+  $state = [
+    'window_start' => $windowStart,
+    'attempts' => $attempts,
+  ];
+
+  if ($attempts >= $config['max_attempts']) {
+    $state['locked_until'] = $now + $config['lock_seconds'];
+  }
+
+  $_SESSION[modeChoseThrottleKey($action)] = $state;
+}
+
+function modeChoseThrottleReset(string $action): void
+{
+  unset($_SESSION[modeChoseThrottleKey($action)]);
+}
+
 $BUDDY_SVGS = [
     'joy' => '<svg viewBox="0 0 180 200" xmlns="http://www.w3.org/2000/svg"><g>
   <ellipse cx="90" cy="30" rx="46" ry="24" fill="#38BDF8"/>
@@ -177,18 +246,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action'])) {
 
   // ── Verify parent PIN ──────────────────────────────────────
   if ($action === 'verify_pin') {
+    if (modeChoseThrottleBlocked('verify_pin')) {
+      http_response_code(429);
+      echo json_encode(['success' => false, 'message' => modeChoseThrottleMessage('verify_pin')]);
+      exit;
+    }
+
     $pin = $_POST['pin'] ?? '';
     $st  = $pdo->prepare("SELECT pin_hash FROM users WHERE id = ? AND role = 'parent'");
     $st->execute([$userId]);
     $row = $st->fetch();
 
     if ($row && $row['pin_hash'] && password_verify($pin, $row['pin_hash'])) {
+      modeChoseThrottleReset('verify_pin');
       $_SESSION['chosen_mode'] = 'parent';
       echo json_encode([
         'success' => true,
         'redirect' => '../parent/dashboard/unicef_indexation/dash/index.php'
       ]);
     } else {
+      modeChoseThrottleFailure('verify_pin');
       // If no PIN is set yet, any 4-digit code fails gracefully
       echo json_encode(['success' => false, 'message' => 'Incorrect PIN']);
     }
@@ -197,14 +274,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action'])) {
 
   // ── Verify account password (for "Forgot PIN?" flow) ───────
   if ($action === 'verify_password') {
+    if (modeChoseThrottleBlocked('verify_password')) {
+      http_response_code(429);
+      echo json_encode(['success' => false, 'message' => modeChoseThrottleMessage('verify_password')]);
+      exit;
+    }
+
     $password = $_POST['password'] ?? '';
     $st = $pdo->prepare("SELECT password_hash FROM users WHERE id = ?");
     $st->execute([$userId]);
     $row = $st->fetch();
 
     if ($row && password_verify($password, $row['password_hash'])) {
+      modeChoseThrottleReset('verify_password');
       echo json_encode(['success' => true]);
     } else {
+      modeChoseThrottleFailure('verify_password');
       echo json_encode(['success' => false, 'message' => 'Incorrect password']);
     }
     exit;
@@ -332,7 +417,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action'])) {
 try {
   $pdo = getDB();
 } catch (PDOException $e) {
-  die('<p style="font-family:sans-serif;padding:2rem;">Database connection failed. Check your <code>config/database.php</code> settings.</p>');
+  error_log('modeChose DB connection failed: ' . $e->getMessage());
+  if (!headers_sent()) {
+    http_response_code(500);
+  }
+  exit('An unexpected error occurred. Please try again later.');
 }
 
 // Parent user
@@ -2266,6 +2355,18 @@ $logoutUrl = htmlspecialchars($basePath . '/auth/logout');
     }
 
     // ── FORGOT PIN ────────────────────────────────────────────────
+    const FORGOT_PIN_COOLDOWN_MS = 3000;
+    let forgotPinLoading = false;
+    let forgotPinCooldownUntil = 0;
+
+    function isForgotPinCoolingDown() {
+      return Date.now() < forgotPinCooldownUntil;
+    }
+
+    function startForgotPinCooldown() {
+      forgotPinCooldownUntil = Date.now() + FORGOT_PIN_COOLDOWN_MS;
+    }
+
     function openForgotPin() {
       closePinModal();
       document.getElementById("forgotPasswordInput").value = "";
@@ -2281,29 +2382,50 @@ $logoutUrl = htmlspecialchars($basePath . '/auth/logout');
 
     // Password verified SERVER-SIDE — no password stored in JS
     async function verifyForgotPassword() {
+      if (forgotPinLoading || isForgotPinCoolingDown()) {
+        return;
+      }
+
       const inp = document.getElementById("forgotPasswordInput");
       const msg = document.getElementById("forgotPasswordMsg");
-      const data = await api('verify_password', {
-        password: inp.value
-      });
 
-      if (data.success) {
-        inp.className = "modal-input success";
-        msg.className = "modal-input-msg show success-msg";
-        msg.textContent = "✓ Password verified!";
-        setTimeout(() => {
-          document.getElementById("forgotPinModal").classList.remove("open");
-          openResetPin();
-        }, 800);
-      } else {
-        inp.className = "modal-input error";
+      forgotPinLoading = true;
+      startForgotPinCooldown();
+
+      try {
+        const data = await api('verify_password', {
+          password: inp.value
+        });
+
+        if (data.success) {
+          inp.className = "modal-input success";
+          msg.className = "modal-input-msg show success-msg";
+          msg.textContent = "✓ Password verified!";
+          setTimeout(() => {
+            document.getElementById("forgotPinModal").classList.remove("open");
+            openResetPin();
+          }, 800);
+        } else {
+          inp.className = "modal-input error";
+          msg.className = "modal-input-msg show error-msg";
+          msg.textContent = "✕ Incorrect password. Please try again.";
+          inp.focus();
+        }
+      } catch (error) {
         msg.className = "modal-input-msg show error-msg";
-        msg.textContent = "✕ Incorrect password. Please try again.";
-        inp.focus();
+        msg.textContent = "✕ Too many attempts. Please wait a few seconds and try again.";
+      } finally {
+        forgotPinLoading = false;
       }
     }
     document.getElementById("forgotPasswordInput").addEventListener("keydown", e => {
-      if (e.key === "Enter") verifyForgotPassword();
+      if (e.key === "Enter") {
+        e.preventDefault();
+        if (forgotPinLoading || isForgotPinCoolingDown()) {
+          return;
+        }
+        verifyForgotPassword();
+      }
     });
 
     // ── RESET PIN ─────────────────────────────────────────────────

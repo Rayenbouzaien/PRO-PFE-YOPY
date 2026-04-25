@@ -34,7 +34,7 @@ class AdminModuleDatabase
                 );
             } catch (PDOException $e) {
                 error_log('Admin DB connection failed: ' . $e->getMessage());
-                die('Database connection failed.');
+                throw new \RuntimeException('Database connection unavailable.');
             }
         }
 

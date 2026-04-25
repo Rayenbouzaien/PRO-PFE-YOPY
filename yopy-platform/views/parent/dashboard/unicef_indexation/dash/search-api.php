@@ -4,15 +4,60 @@
  * Handles search requests and communicates with Python indexation engine
  */
 
+declare(strict_types=1);
+
+session_start();
+header('Content-Type: application/json; charset=utf-8');
+
+if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'parent') {
+    http_response_code(401);
+    echo json_encode(['success' => false, 'error' => 'Unauthorized']);
+    exit;
+}
+
 // Error handling
 error_reporting(E_ALL);
-ini_set('display_errors', 0);
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
+function normalizeSearchQuery(string $query): string
+{
+    $query = trim($query);
+    $query = preg_replace('/\s+/u', ' ', $query) ?? $query;
+    return mb_strtolower($query, 'UTF-8');
+}
+
+function rateLimitSearch(string $query, int $limitSeconds = 2): void
+{
+    $now = microtime(true);
+    $normalizedQuery = normalizeSearchQuery($query);
+    $last = $_SESSION['search_api_last_request'] ?? null;
+
+    if (is_array($last)) {
+        $lastTime = (float) ($last['time'] ?? 0);
+        $lastQuery = (string) ($last['query'] ?? '');
+
+        if ($lastTime > 0 && ($now - $lastTime) < $limitSeconds && $lastQuery === $normalizedQuery) {
+            http_response_code(429);
+            echo json_encode([
+                'success' => false,
+                'error' => 'Too many requests. Please wait a moment before searching again.',
+            ]);
+            exit;
+        }
+    }
+
+    $_SESSION['search_api_last_request'] = [
+        'time' => $now,
+        'query' => $normalizedQuery,
+    ];
+}
 
 try {
     // Load configuration and models
     require_once __DIR__ . '/config.php';
     require_once __DIR__ . '/NewsModel.php';
-    
+
     // Set JSON response header
     header('Content-Type: application/json; charset=utf-8');
     
@@ -35,12 +80,13 @@ try {
             echo json_encode(['success' => false, 'error' => 'Invalid action']);
     }
     
-} catch (Exception $e) {
+} catch (Throwable $e) {
+    error_log('Search API error: ' . $e->getMessage());
     header('Content-Type: application/json; charset=utf-8');
     http_response_code(500);
     echo json_encode([
         'success' => false,
-        'error' => 'Server error: ' . $e->getMessage()
+        'error' => 'Server error. Please try again later.'
     ]);
 }
 
@@ -54,6 +100,18 @@ function handleSearch() {
     }
     
     $query = trim($_POST['query']);
+
+    rateLimitSearch($query);
+
+    if ($query === '' || strlen($query) < 2) {
+        echo json_encode(['success' => false, 'error' => 'Query is too short']);
+        return;
+    }
+
+    if (strlen($query) > 120) {
+        echo json_encode(['success' => false, 'error' => 'Query is too long']);
+        return;
+    }
     
     if (empty($query)) {
         echo json_encode(['success' => false, 'error' => 'Empty query']);
@@ -62,7 +120,7 @@ function handleSearch() {
     
     try {
         if (!is_callable('shell_exec')) {
-            throw new Exception('shell_exec is disabled in PHP configuration');
+            throw new Exception('Search engine unavailable');
         }
 
         // Call Python indexation engine
@@ -70,7 +128,7 @@ function handleSearch() {
         
         // Check if Python script exists
         if (!file_exists($pythonScript)) {
-            throw new Exception("Python indexation engine not found at: " . $pythonScript);
+            throw new Exception('Search engine unavailable');
         }
         
         // Determine Python command based on OS
@@ -125,14 +183,14 @@ function handleSearch() {
         $output = shell_exec($command . $redirectCmd);
         
         if (!$output) {
-            throw new Exception("No output from search engine. Check Python availability: $pythonCmd");
+            throw new Exception('Search engine unavailable');
         }
         
         // Extract JSON from output (in case there's extra text)
         $json = extractJSON($output);
         
         if (!$json) {
-            throw new Exception("Invalid response format from search engine. Output: " . substr($output, 0, 200));
+            throw new Exception('Search engine returned an invalid response');
         }
         
         // Parse JSON
@@ -161,11 +219,12 @@ function handleSearch() {
             ]);
         }
         
-    } catch (Exception $e) {
+    } catch (Throwable $e) {
+        error_log('Search request failed: ' . $e->getMessage());
         http_response_code(500);
         echo json_encode([
             'success' => false,
-            'error' => 'Search error: ' . $e->getMessage(),
+            'error' => 'Search error. Please try again later.',
             'query' => $query
         ]);
     }
@@ -185,11 +244,12 @@ function handleStats() {
         ]);
         
         $model->closeConnection();
-    } catch (Exception $e) {
+    } catch (Throwable $e) {
+        error_log('Search stats failed: ' . $e->getMessage());
         http_response_code(500);
         echo json_encode([
             'success' => false,
-            'error' => 'Stats error: ' . $e->getMessage()
+            'error' => 'Stats error. Please try again later.'
         ]);
     }
 }

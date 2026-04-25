@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<coverage generated="1776987298248" clover="3.2.0">
-  <project timestamp="1776987298249" name="All files">
-    <metrics statements="1502" coveredstatements="1421" conditionals="257" coveredconditionals="229" methods="36" coveredmethods="21" elements="1795" coveredelements="1671" complexity="0" loc="1502" ncloc="1502" packages="1" files="4" classes="4"/>
+<coverage generated="1777144616877" clover="3.2.0">
+  <project timestamp="1777144616878" name="All files">
+    <metrics statements="1502" coveredstatements="1421" conditionals="260" coveredconditionals="232" methods="36" coveredmethods="24" elements="1798" coveredelements="1677" complexity="0" loc="1502" ncloc="1502" packages="1" files="4" classes="4"/>
     <file name="BehaviorCollector.test.js" path="C:\xampp\htdocs\PRO-PFE-YOPY\yopy-platform\tests\rayen\BehaviorCollector.test.js">
       <metrics statements="575" coveredstatements="575" conditionals="104" coveredconditionals="99" methods="1" coveredmethods="1"/>
       <line num="1" count="1" type="stmt"/>
@@ -852,7 +852,7 @@
       <line num="268" count="1" type="stmt"/>
     </file>
     <file name="memory_game.test.js" path="C:\xampp\htdocs\PRO-PFE-YOPY\yopy-platform\tests\rayen\memory_game.test.js">
-      <metrics statements="505" coveredstatements="502" conditionals="79" coveredconditionals="71" methods="26" coveredmethods="16"/>
+      <metrics statements="505" coveredstatements="502" conditionals="82" coveredconditionals="74" methods="26" coveredmethods="19"/>
       <line num="1" count="1" type="stmt"/>
       <line num="2" count="1" type="stmt"/>
       <line num="3" count="1" type="stmt"/>
@@ -951,9 +951,9 @@
       <line num="96" count="1" type="stmt"/>
       <line num="97" count="1" type="cond" truecount="1" falsecount="0"/>
       <line num="98" count="1" type="cond" truecount="1" falsecount="0"/>
-      <line num="99" count="1" type="stmt"/>
-      <line num="100" count="1" type="stmt"/>
-      <line num="101" count="1" type="stmt"/>
+      <line num="99" count="1" type="cond" truecount="1" falsecount="0"/>
+      <line num="100" count="1" type="cond" truecount="1" falsecount="0"/>
+      <line num="101" count="1" type="cond" truecount="1" falsecount="0"/>
       <line num="102" count="1" type="stmt"/>
       <line num="103" count="1" type="stmt"/>
       <line num="104" count="1" type="stmt"/>

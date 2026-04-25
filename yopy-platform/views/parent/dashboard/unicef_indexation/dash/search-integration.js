@@ -17,6 +17,12 @@ class SearchIntegration {
     this.currentQuery   = '';
     this.currentResults = [];
     this.searchTimeout  = null;
+    this.searchRetryTimeout = null;
+    this._searchRequestId = 0;
+    this._searchAbortController = null;
+    this._lastSearchAt = 0;
+    this.searchCooldownMs = options.searchCooldownMs || 2500;
+    this.searchCooldownUntil = 0;
 
     // FIX: removed duplicate 'Psychology' key
     this.catColors = {
@@ -48,7 +54,8 @@ class SearchIntegration {
 
       clearTimeout(this.searchTimeout);
       if (q.length >= 2) {
-        this.searchTimeout = setTimeout(() => this.search(q), 420);
+        const delay = q.length < 6 ? 350 : q.length < 12 ? 550 : 750;
+        this.searchTimeout = setTimeout(() => this.search(q), delay);
       } else if (q.length === 0) {
         this.clearResults();
       }
@@ -58,6 +65,9 @@ class SearchIntegration {
     this.searchInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') {
         e.preventDefault();
+        if (this.loading || Date.now() < this.searchCooldownUntil) {
+          return;
+        }
         clearTimeout(this.searchTimeout);
         const q = e.target.value.trim();
         if (q) this.search(q);
@@ -128,25 +138,63 @@ class SearchIntegration {
 
   /* ─── Search ─────────────────────────────────────────── */
   async search(query) {
-    if (!query || !query.trim()) { this.clearResults(); return; }
+    const normalizedQuery = (query || '').trim();
+    if (!normalizedQuery) { this.clearResults(); return; }
+
+    const now = Date.now();
+    if (now < this.searchCooldownUntil) {
+      clearTimeout(this.searchTimeout);
+      this.searchTimeout = setTimeout(() => this.search(normalizedQuery), this.searchCooldownUntil - now);
+      return;
+    }
+
+    if (now - this._lastSearchAt < 600 && this.currentQuery === normalizedQuery) {
+      return;
+    }
+
+    // Avoid sending the exact same query again while a request is already in flight.
+    if (this.loading && this.currentQuery === normalizedQuery) {
+      return;
+    }
+
+    clearTimeout(this.searchRetryTimeout);
+    this.searchRetryTimeout = null;
+
+    if (this._searchAbortController) {
+      this._searchAbortController.abort();
+    }
+
+    const requestId = ++this._searchRequestId;
+    const controller = new AbortController();
+    this._searchAbortController = controller;
 
     this.loading      = true;
-    this.currentQuery = query;
+    this.currentQuery = normalizedQuery;
+    this._lastSearchAt = now;
+    this.searchCooldownUntil = now + this.searchCooldownMs;
 
     this._enterSearchMode();
     this._showLoading();
 
     try {
       const form = new FormData();
-      form.append('query', query);
+      form.append('query', normalizedQuery);
 
       const res = await fetch(`${this.apiBase}?action=search`, {
         method : 'POST',
         headers: { 'X-Requested-With': 'XMLHttpRequest' },
         body   : form,
+        signal : controller.signal,
       });
 
+      if (requestId !== this._searchRequestId) {
+        return;
+      }
+
       if (!res.ok) {
+        if (res.status === 429) {
+          throw new Error('RATE_LIMIT');
+        }
         let msg = `HTTP ${res.status}`;
         try { const b = await res.json(); if (b.error) msg = b.error; } catch(_) {}
         throw new Error(msg);
@@ -170,10 +218,28 @@ class SearchIntegration {
       }
 
     } catch (err) {
+      if (err?.name === 'AbortError' || requestId !== this._searchRequestId) {
+        return;
+      }
+
+      if (err?.message === 'RATE_LIMIT' || String(err?.message || '').includes('Too many requests')) {
+        this.searchRetryTimeout = setTimeout(() => {
+          if (this.currentQuery === normalizedQuery && requestId === this._searchRequestId) {
+            this.search(normalizedQuery);
+          }
+        }, 2200);
+        return;
+      }
+
       console.error('Search error:', err);
       this._showError(`Search failed: ${err.message}`);
     } finally {
-      this.loading = false;
+      if (requestId === this._searchRequestId) {
+        this.loading = false;
+        if (this._searchAbortController === controller) {
+          this._searchAbortController = null;
+        }
+      }
     }
   }
 

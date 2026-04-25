@@ -7,6 +7,24 @@
 define('ROOT_PATH', __DIR__);
 define('APP_NAME', 'YOPY Admin');
 
+error_reporting(E_ALL);
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
+set_exception_handler(static function (\Throwable $e): void {
+    error_log('[Admin Unhandled Exception] ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: text/plain; charset=UTF-8');
+    }
+    echo 'An unexpected error occurred. Please try again later.';
+});
+
+set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
+    error_log('[Admin PHP Error] ' . $message . ' in ' . $file . ':' . $line);
+    return false;
+});
+
 // Base path for links (supports subfolder installs)
 $basePath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
 if ($basePath === '/') {
@@ -31,9 +49,17 @@ spl_autoload_register(function (string $class): void {
 });
 
 // Session
+session_set_cookie_params([
+    'httponly' => true,
+    'samesite' => 'Lax',
+    'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+]);
 session_start();
 
-$action = $_GET['action'] ?? 'dashboard';
+$action = trim((string) ($_GET['action'] ?? 'dashboard'));
+if (!preg_match('/^[a-zA-Z0-9_.-]+$/', $action)) {
+    $action = 'dashboard';
+}
 
 $publicActions = ['login', 'doLogin'];
 if (!isset($_SESSION['admin_logged_in']) && !in_array($action, $publicActions, true)) {

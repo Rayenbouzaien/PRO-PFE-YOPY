@@ -1,5 +1,23 @@
 <?php
 // Simple front controller for auth routes.
+error_reporting(E_ALL);
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
+set_exception_handler(static function (\Throwable $e): void {
+    error_log('[Unhandled Exception] ' . $e->getMessage() . ' in ' . $e->getFile() . ':' . $e->getLine());
+    if (!headers_sent()) {
+        http_response_code(500);
+        header('Content-Type: text/plain; charset=UTF-8');
+    }
+    echo 'An unexpected error occurred. Please try again later.';
+});
+
+set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
+    error_log('[PHP Error] ' . $message . ' in ' . $file . ':' . $line);
+    return false;
+});
+
 $basePath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
 if ($basePath === '/') {
     $basePath = '';

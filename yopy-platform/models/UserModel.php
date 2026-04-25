@@ -9,13 +9,24 @@ class UserModel
     private static function getDbConnection()
     {
         $config = include __DIR__ . '/../config/database.php';
-        return new mysqli(
+        $conn = new mysqli(
             $config['host'],
             $config['username'],
             $config['password'],
             $config['database'],
             $config['port']
         );
+
+        if ($conn->connect_error) {
+            throw new \RuntimeException('Database connection failed.');
+        }
+
+        if (!$conn->set_charset('utf8mb4')) {
+            $conn->close();
+            throw new \RuntimeException('Database charset initialization failed.');
+        }
+
+        return $conn;
     }
 
     public static function findByEmail($email)

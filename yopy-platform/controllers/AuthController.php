@@ -9,10 +9,44 @@ use PHPMailer\PHPMailer\Exception as PHPMailerException;
 
 class AuthController
 {
+    private const MAX_EMAIL_LENGTH = 254;
+    private const MAX_USERNAME_LENGTH = 50;
+
     private static function getBasePath()
     {
         $basePath = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
         return $basePath === '/' ? '' : $basePath;
+    }
+
+    private static function sanitizeEmail($email)
+    {
+        $email = trim((string) $email);
+        if ($email === '' || strlen($email) > self::MAX_EMAIL_LENGTH || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return '';
+        }
+        return $email;
+    }
+
+    private static function sanitizeUsername($username)
+    {
+        $username = trim((string) $username);
+        if ($username === '' || strlen($username) > self::MAX_USERNAME_LENGTH) {
+            return '';
+        }
+
+        if (!preg_match('/^[A-Za-z0-9_.-]{3,50}$/', $username)) {
+            return '';
+        }
+
+        return $username;
+    }
+
+    private static function stashRegisterOld(array $input)
+    {
+        $_SESSION['register_old'] = [
+            'username' => trim((string) ($input['username'] ?? '')),
+            'email' => trim((string) ($input['email'] ?? '')),
+        ];
     }
 
     private static function getAppConfig()
@@ -139,10 +173,25 @@ class AuthController
                 exit;
             }
 
-            $email = trim($_POST['email'] ?? '');
+            $email = self::sanitizeEmail($_POST['email'] ?? '');
             $password = $_POST['password'] ?? '';
 
-            $user = UserModel::findByEmail($email);
+            if ($email === '' || $password === '') {
+                $_SESSION['login_error'] = 'Please enter a valid email and password.';
+                $_SESSION['old_email'] = trim((string) ($_POST['email'] ?? ''));
+                header('Location: ' . $basePath . '/auth/login');
+                exit;
+            }
+
+            try {
+                $user = UserModel::findByEmail($email);
+            } catch (\Throwable $e) {
+                self::logAppEvent('Login failed with backend error: ' . $e->getMessage());
+                $_SESSION['login_error'] = 'Unable to process login right now. Please try again later.';
+                $_SESSION['old_email'] = $email;
+                header('Location: ' . $basePath . '/auth/login');
+                exit;
+            }
 
             if ($user && password_verify($password, $user['password_hash'])) {
                 $_SESSION['user_id'] = $user['id'];
@@ -177,16 +226,30 @@ class AuthController
                 exit;
             }
 
-            $username = trim($_POST['username'] ?? '');
-            $email = trim($_POST['email'] ?? '');
+            $username = self::sanitizeUsername($_POST['username'] ?? '');
+            $email = self::sanitizeEmail($_POST['email'] ?? '');
             $password = $_POST['password'] ?? '';
             $confirmPassword = $_POST['confirm_password'] ?? '';
             $pin = trim($_POST['pin'] ?? '');
             $confirmPin = trim($_POST['confirm_pin'] ?? '');
 
+            if ($username === '' || $email === '') {
+                $_SESSION['register_error'] = 'Please provide a valid username and email address.';
+                self::stashRegisterOld($_POST);
+                header('Location: ' . $basePath . '/auth/register');
+                exit;
+            }
+
+            if (strlen($password) < 8) {
+                $_SESSION['register_error'] = 'Password must be at least 8 characters.';
+                self::stashRegisterOld($_POST);
+                header('Location: ' . $basePath . '/auth/register');
+                exit;
+            }
+
             if ($password !== $confirmPassword) {
                 $_SESSION['register_error'] = 'Passwords do not match.';
-                $_SESSION['register_old'] = $_POST;
+                self::stashRegisterOld($_POST);
                 header('Location: ' . $basePath . '/auth/register');
                 exit;
             }
@@ -194,39 +257,55 @@ class AuthController
             // Validate PIN if provided (required from the form)
             if ($pin === '' || !preg_match('/^\d{4}$/', $pin)) {
                 $_SESSION['register_error'] = 'PIN must be exactly 4 digits.';
-                $_SESSION['register_old'] = $_POST;
+                self::stashRegisterOld($_POST);
                 header('Location: ' . $basePath . '/auth/register');
                 exit;
             }
             if ($pin !== $confirmPin) {
                 $_SESSION['register_error'] = 'PINs do not match.';
-                $_SESSION['register_old'] = $_POST;
+                self::stashRegisterOld($_POST);
                 header('Location: ' . $basePath . '/auth/register');
                 exit;
             }
 
-            if ($email !== '' && UserModel::findByEmail($email)) {
-                $_SESSION['register_error'] = 'Email is already registered. Please log in or use another email.';
-                $_SESSION['register_old'] = $_POST;
-                header('Location: ' . $basePath . '/auth/register');
-                exit;
-            }
+            try {
+                if (UserModel::findByEmail($email)) {
+                    $_SESSION['register_error'] = 'Email is already registered. Please log in or use another email.';
+                    self::stashRegisterOld($_POST);
+                    header('Location: ' . $basePath . '/auth/register');
+                    exit;
+                }
 
-            if ($username !== '' && UserModel::findByUsername($username)) {
-                $_SESSION['register_error'] = 'Username is already taken. Please choose another.';
-                $_SESSION['register_old'] = $_POST;
+                if (UserModel::findByUsername($username)) {
+                    $_SESSION['register_error'] = 'Username is already taken. Please choose another.';
+                    self::stashRegisterOld($_POST);
+                    header('Location: ' . $basePath . '/auth/register');
+                    exit;
+                }
+            } catch (\Throwable $e) {
+                self::logAppEvent('Register lookup failed: ' . $e->getMessage());
+                $_SESSION['register_error'] = 'Unable to validate account details right now. Please try again later.';
+                self::stashRegisterOld($_POST);
                 header('Location: ' . $basePath . '/auth/register');
                 exit;
             }
 
             $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
 
-           $userId = UserModel::create([
+            try {
+                $userId = UserModel::create([
     'username' => $username,
     'email' => $email,
     'password_hash' => $hashedPassword,
     'role' => 'parent',
 ]);
+            } catch (\Throwable $e) {
+                self::logAppEvent('Register create failed: ' . $e->getMessage());
+                $_SESSION['register_error'] = 'Unable to create account right now. Please try again later.';
+                self::stashRegisterOld($_POST);
+                header('Location: ' . $basePath . '/auth/register');
+                exit;
+            }
 
 // If a PIN was supplied, update the user's pin_hash after create
 if ($userId && $pin !== '') {
@@ -304,8 +383,15 @@ if ($userId) {
                 exit;
             }
 
-            $email = trim($_POST['email'] ?? '');
-            $user = $email !== '' ? UserModel::findByEmail($email) : null;
+            $email = self::sanitizeEmail($_POST['email'] ?? '');
+            $user = null;
+            if ($email !== '') {
+                try {
+                    $user = UserModel::findByEmail($email);
+                } catch (\Throwable $e) {
+                    self::logAppEvent('Forgot password lookup failed: ' . $e->getMessage());
+                }
+            }
             self::logAppEvent('Forgot password user found: ' . ($user ? 'yes' : 'no'));
 
             if ($user) {
@@ -343,11 +429,23 @@ if ($userId) {
                 exit;
             }
 
-            $email = trim($_POST['email'] ?? '');
+            $email = self::sanitizeEmail($_POST['email'] ?? '');
             $selector = $_POST['selector'] ?? '';
             $token = $_POST['token'] ?? '';
             $password = $_POST['password'] ?? '';
             $confirmPassword = $_POST['confirm_password'] ?? '';
+
+            if ($email === '' || !preg_match('/^[a-f0-9]{16}$/i', $selector) || !preg_match('/^[a-f0-9]{64}$/i', $token)) {
+                $_SESSION['reset_error'] = 'Link expired or invalid.';
+                header('Location: ' . $basePath . '/auth/forgot');
+                exit;
+            }
+
+            if (strlen($password) < 8) {
+                $_SESSION['reset_error'] = 'Password must be at least 8 characters.';
+                header('Location: ' . $basePath . '/auth/reset?selector=' . urlencode($selector) . '&token=' . urlencode($token) . '&email=' . urlencode($email));
+                exit;
+            }
 
             if ($password === '' || $password !== $confirmPassword) {
                 $_SESSION['reset_error'] = 'Passwords do not match.';
@@ -355,34 +453,50 @@ if ($userId) {
                 exit;
             }
 
-            $reset = PasswordResetModel::findValidByEmailAndSelector($email, $selector);
-            $tokenHash = hash('sha256', $token);
-            if (!$reset || !hash_equals($reset['token_hash'], $tokenHash)) {
-                $_SESSION['reset_error'] = 'Link expired or invalid.';
+            try {
+                $reset = PasswordResetModel::findValidByEmailAndSelector($email, $selector);
+                $tokenHash = hash('sha256', $token);
+                if (!$reset || !hash_equals($reset['token_hash'], $tokenHash)) {
+                    $_SESSION['reset_error'] = 'Link expired or invalid.';
+                    header('Location: ' . $basePath . '/auth/forgot');
+                    exit;
+                }
+
+                $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
+                UserModel::updatePasswordByEmail($email, $hashedPassword);
+                PasswordResetModel::deleteById($reset['reset_id']);
+            } catch (\Throwable $e) {
+                self::logAppEvent('Reset password failed: ' . $e->getMessage());
+                $_SESSION['reset_error'] = 'Unable to reset password right now. Please try again later.';
                 header('Location: ' . $basePath . '/auth/forgot');
                 exit;
             }
-
-            $hashedPassword = password_hash($password, PASSWORD_BCRYPT);
-            UserModel::updatePasswordByEmail($email, $hashedPassword);
-            PasswordResetModel::deleteById($reset['reset_id']);
 
             $_SESSION['login_success'] = 'Password updated successfully. Please log in.';
             header('Location: ' . $basePath . '/auth/login');
             exit;
         }
 
-        $resetEmail = trim($_GET['email'] ?? '');
+        $resetEmail = self::sanitizeEmail($_GET['email'] ?? '');
         $selector = $_GET['selector'] ?? '';
         $token = $_GET['token'] ?? '';
         $isValid = false;
 
-        if ($resetEmail !== '' && $selector !== '' && $token !== '') {
-            $reset = PasswordResetModel::findValidByEmailAndSelector($resetEmail, $selector);
-            $tokenHash = hash('sha256', $token);
-            if ($reset && hash_equals($reset['token_hash'], $tokenHash)) {
-                $isValid = true;
-            } else {
+        if (
+            $resetEmail !== ''
+            && preg_match('/^[a-f0-9]{16}$/i', $selector)
+            && preg_match('/^[a-f0-9]{64}$/i', $token)
+        ) {
+            try {
+                $reset = PasswordResetModel::findValidByEmailAndSelector($resetEmail, $selector);
+                $tokenHash = hash('sha256', $token);
+                if ($reset && hash_equals($reset['token_hash'], $tokenHash)) {
+                    $isValid = true;
+                } else {
+                    $_SESSION['reset_error'] = 'Link expired or invalid.';
+                }
+            } catch (\Throwable $e) {
+                self::logAppEvent('Reset password link validation failed: ' . $e->getMessage());
                 $_SESSION['reset_error'] = 'Link expired or invalid.';
             }
         }

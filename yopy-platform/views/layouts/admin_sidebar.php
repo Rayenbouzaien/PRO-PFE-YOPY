@@ -1,6 +1,9 @@
 <?php
 // Determine active route for highlight
 $currentAction = $_GET['action'] ?? 'dashboard';
+$adminEmail = (string) ($_SESSION['admin_email'] ?? 'Admin');
+$adminEmailSafe = htmlspecialchars($adminEmail, ENT_QUOTES, 'UTF-8');
+$adminInitialSafe = htmlspecialchars(strtoupper(substr($adminEmail !== '' ? $adminEmail : 'A', 0, 1)), ENT_QUOTES, 'UTF-8');
 
 function isActive(string $prefix, string $current): string {
     return str_starts_with($current, $prefix) ? 'active' : '';
@@ -205,9 +208,9 @@ function isActive(string $prefix, string $current): string {
 
   <div class="sidebar-footer">
     <div class="admin-info">
-      <div class="admin-avatar"><?= substr(htmlspecialchars($_SESSION['admin_email'] ?? 'A'), 0, 1) ?></div>
+      <div class="admin-avatar"><?= $adminInitialSafe ?></div>
       <div>
-        <div class="admin-name"><?= htmlspecialchars($_SESSION['admin_email'] ?? 'Admin') ?></div>
+        <div class="admin-name"><?= $adminEmailSafe ?></div>
         <div class="admin-role">High Overseer</div>
       </div>
     </div>
