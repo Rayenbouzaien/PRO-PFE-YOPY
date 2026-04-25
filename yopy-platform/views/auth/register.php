@@ -14,6 +14,9 @@ $old     = $_SESSION['register_old']     ?? [];
 $error   = $_SESSION['register_error']   ?? '';
 $success = $_SESSION['register_success'] ?? '';
 unset($_SESSION['register_old'], $_SESSION['register_error'], $_SESSION['register_success']);
+
+$safeBasePath = htmlspecialchars($basePath, ENT_QUOTES, 'UTF-8');
+$csrfToken = htmlspecialchars((string) $_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8');
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -523,8 +526,8 @@ body{cursor:none}
       </div>
       <?php endif; ?>
 
-      <form method="POST" action="<?= $basePath ?>/auth/register" id="regForm" novalidate>
-        <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+      <form method="POST" action="<?= $safeBasePath ?>/auth/register" id="regForm" novalidate>
+        <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
 
         <div class="fields">
 
@@ -532,7 +535,7 @@ body{cursor:none}
           <div class="field">
             <label for="username">Username</label>
             <input id="username" type="text" name="username" placeholder="e.g. stargazer42"
-                   value="<?= htmlspecialchars($old['username'] ?? '') ?>"
+                   value="<?= htmlspecialchars($old['username'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                    required autocomplete="username" maxlength="50">
             <div class="fline"></div>
             <svg class="fic" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -545,7 +548,7 @@ body{cursor:none}
           <div class="field">
             <label for="email">Email address</label>
             <input id="email" type="email" name="email" placeholder="you@example.com"
-                   value="<?= htmlspecialchars($old['email'] ?? '') ?>"
+                   value="<?= htmlspecialchars($old['email'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                    required autocomplete="email">
             <div class="fline"></div>
             <svg class="fic" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -559,7 +562,6 @@ body{cursor:none}
             <div class="field">
               <label for="pin">PIN</label>
               <input id="pin" type="password" name="pin" placeholder="4 digits"
-                     value="<?= htmlspecialchars($old['pin'] ?? '') ?>"
                      required autocomplete="new-password" minlength="4" maxlength="4" pattern="\d{4}">
               <div class="fline"></div>
               <button type="button" class="eye-btn" id="eyePinBtn" aria-label="Toggle PIN">
@@ -572,7 +574,6 @@ body{cursor:none}
             <div class="field">
               <label for="cpin">Confirm PIN</label>
               <input id="cpin" type="password" name="confirm_pin" placeholder="repeat"
-                     value="<?= htmlspecialchars($old['confirm_pin'] ?? '') ?>"
                      required autocomplete="new-password" minlength="4" maxlength="4" pattern="\d{4}">
               <div class="fline"></div>
               <svg class="fic" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
@@ -625,7 +626,7 @@ body{cursor:none}
 
       <p class="ffoot">
         Already have an account?
-        <a href="<?= $basePath ?>/auth/login" class="lnk">Sign in</a>
+        <a href="<?= $safeBasePath ?>/auth/login" class="lnk">Sign in</a>
       </p>
 
     </div>

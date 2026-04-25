@@ -6,31 +6,20 @@ if (session_status() === PHP_SESSION_NONE) {
 if (!isset($_SESSION['csrf_token'])) {
   $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
 }
-$email = $_SESSION['old_email'] ?? '';
-$error = $_SESSION['login_error'] ?? '';
-
-unset($_SESSION['old_email'], $_SESSION['login_error']);
-
+$email = trim((string) ($_SESSION['old_email'] ?? ''));
+$error = (string) ($_SESSION['login_error'] ?? '');
 $success = $_SESSION['login_success'] ?? '';
 unset($_SESSION['old_email'], $_SESSION['login_error'], $_SESSION['login_success']);
 
 // Only show splash if there is NO error and NO success message
 $showSplash = empty($error) && empty($success);
-if (session_status() === PHP_SESSION_NONE) {
-  session_start();
-}
 $scriptDir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'])), '/');
 $basePath = $basePath ?? preg_replace('#/views/auth$#', '', $scriptDir);
 if ($basePath === '/') {
   $basePath = '';
 }
-if (!isset($_SESSION['csrf_token'])) {
-    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-}
-$email = $_SESSION['old_email'] ?? '';
-$error = $_SESSION['login_error'] ?? '';
-$success = $_SESSION['login_success'] ?? '';
-unset($_SESSION['old_email'], $_SESSION['login_error'], $_SESSION['login_success']);
+$safeBasePath = htmlspecialchars($basePath, ENT_QUOTES, 'UTF-8');
+$csrfToken = htmlspecialchars((string) $_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8');
 ?>
 
 
@@ -1065,15 +1054,15 @@ unset($_SESSION['old_email'], $_SESSION['login_error'], $_SESSION['login_success
                 <div class="toast success">✔ <?= htmlspecialchars($success) ?></div>
               <?php endif; ?>
 
-              <form method="POST" action="<?= $basePath ?>/auth/login" id="loginForm" novalidate>
+              <form method="POST" action="<?= $safeBasePath ?>/auth/login" id="loginForm" novalidate>
 
-                <input type="hidden" name="csrf_token" value="<?= $_SESSION['csrf_token'] ?>">
+                <input type="hidden" name="csrf_token" value="<?= $csrfToken ?>">
 
                 <!-- Email field -->
                 <div class="field">
                   <label for="email">Email address</label>
                   <input id="email" type="email" name="email" placeholder="you@example.com"
-                    value="<?= htmlspecialchars($email) ?>" required autocomplete="email">
+                    value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>" required autocomplete="email" maxlength="254">
                 </div>
 
                 <!-- Password field with eye toggle (original functionality kept) -->
@@ -1088,7 +1077,7 @@ unset($_SESSION['old_email'], $_SESSION['login_error'], $_SESSION['login_success
 
                 <!-- Forgot password (untouched, exactly as in original login.php) -->
                 <div style="text-align:right; margin: -8px 0 24px 0;">
-                  <a href="<?= $basePath ?>/auth/forgot" style="font-size:.85rem; font-weight:800; color:var(--lilac); text-decoration:none;">Forgot password?</a>
+                  <a href="<?= $safeBasePath ?>/auth/forgot" style="font-size:.85rem; font-weight:800; color:var(--lilac); text-decoration:none;">Forgot password?</a>
                 </div>
 
                 <!-- Submit -->
@@ -1102,7 +1091,7 @@ unset($_SESSION['old_email'], $_SESSION['login_error'], $_SESSION['login_success
               <!-- Divider + Register link (kept from original) -->
               <div class="login-link">
                 NEW HERE?&nbsp;&nbsp;
-                <a href="<?= $basePath ?>/auth/register">Create your account ✦</a>
+                <a href="<?= $safeBasePath ?>/auth/register">Create your account ✦</a>
               </div>
 
             </div>

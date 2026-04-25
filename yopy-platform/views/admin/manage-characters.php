@@ -437,8 +437,8 @@ require_once __DIR__ . '/../child/game-menu/data/buddies.php';
             </button>
           </form>
 
-          <form method="POST" action="<?= $basePath ?>/admin.php?action=characters.delete"
-                onsubmit="return confirm('Delete <?= htmlspecialchars(addslashes($ch['name'])) ?>? This cannot be undone.');"
+              <form method="POST" action="<?= $basePath ?>/admin.php?action=characters.delete"
+                onsubmit='return confirm("Delete " + <?= json_encode((string)($ch['name'] ?? '')) ?> + "? This cannot be undone.");'
                 style="display:inline;">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrf) ?>" />
             <input type="hidden" name="id" value="<?= (int)$ch['id'] ?>" />

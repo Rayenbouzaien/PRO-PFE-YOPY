@@ -150,10 +150,12 @@
           <thead><tr><th>Name</th><th>Plan</th><th>Status</th></tr></thead>
           <tbody>
             <?php foreach ($recentUsers as $u): ?>
+              <?php $safePlan = in_array(($u['plan'] ?? 'free'), ['free', 'premium'], true) ? $u['plan'] : 'free'; ?>
+              <?php $safeStatus = in_array(($u['status'] ?? 'active'), ['active', 'suspended'], true) ? $u['status'] : 'suspended'; ?>
               <tr>
                 <td><?= htmlspecialchars($u['name']) ?><div style="font-size:0.7rem; color:#9f7a58;"><?= htmlspecialchars($u['email']) ?></div></td>
-                <td><span class="badge <?= ($u['plan'] ?? 'free') === 'premium' ? 'badge-amber' : 'badge-grey' ?>"><?= $u['plan'] ?></span></td>
-                <td><span class="badge <?= ($u['status'] ?? 'active') === 'active' ? 'badge-green' : 'badge-red' ?>"><?= $u['status'] ?></span></td>
+                <td><span class="badge <?= $safePlan === 'premium' ? 'badge-amber' : 'badge-grey' ?>"><?= htmlspecialchars($safePlan) ?></span></td>
+                <td><span class="badge <?= $safeStatus === 'active' ? 'badge-green' : 'badge-red' ?>"><?= htmlspecialchars($safeStatus) ?></span></td>
               </tr>
             <?php endforeach; ?>
           </tbody>
@@ -168,8 +170,9 @@
       </div>
       <div class="char-grid">
         <?php foreach ($characters as $ch): ?>
+          <?php $safeColor = preg_match('/^#[0-9a-fA-F]{6}$/', (string) ($ch['color'] ?? '')) ? $ch['color'] : '#9B59B6'; ?>
           <div class="char-pill" style="display: flex; align-items: center; gap: 10px; background: rgba(30, 18, 10, 0.7); border: 1px solid #7a553b; border-radius: 50px; padding: 6px 14px; margin-bottom:8px;">
-            <div class="char-dot" style="width:10px; height:10px; border-radius:50%; background: <?= $ch['color'] ?>;"></div>
+            <div class="char-dot" style="width:10px; height:10px; border-radius:50%; background: <?= htmlspecialchars($safeColor, ENT_QUOTES, 'UTF-8') ?>;"></div>
             <span><?= htmlspecialchars($ch['name']) ?></span>
             <span class="badge <?= $ch['is_active'] ? 'badge-green' : 'badge-grey' ?>" style="font-size:0.6rem;"><?= $ch['is_active'] ? 'Live' : 'Hidden' ?></span>
           </div>

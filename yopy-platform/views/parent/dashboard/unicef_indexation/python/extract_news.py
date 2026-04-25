@@ -88,7 +88,7 @@ class ChildCareNewsExtractor:
     # ─────────────────────────────────────────────────────────────
     # MAIN ENTRY POINT
     # ─────────────────────────────────────────────────────────────
-    def extract_news(self, num_posts=20):
+    def extract_news(self, num_posts=50):
         """Try every RSS source and collect articles until we have enough."""
         all_articles = []
         failed_sources = []
