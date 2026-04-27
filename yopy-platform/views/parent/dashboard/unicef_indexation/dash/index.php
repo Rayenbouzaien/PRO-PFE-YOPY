@@ -535,7 +535,12 @@ if (empty($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'parent') {
           <!-- ── Search bar with icon + clear button ── -->
           <div class="news-search-wrap mb-3">
             <span class="material-symbols-outlined news-search-icon">search</span>
-            <input type="text" id="searchInput" class="news-search-input" placeholder="Search child care topics, advice, insights…" autocomplete="off"/>
+            <input type="text" id="searchInput" class="news-search-input" placeholder="Search child care topics, advice, insights…" autocomplete="off" list="newsSearchOptions"/>
+            <datalist id="newsSearchOptions">
+              <option value="children"></option>
+              <option value="issues"></option>
+              <option value="food"></option>
+            </datalist>
             <button class="news-search-clear" id="searchClearBtn" aria-label="Clear search" style="display:none">
               <span class="material-symbols-outlined">close</span>
             </button>
