@@ -269,8 +269,8 @@ class SearchIntegration {
     this.resultsContainer.innerHTML = data.results.map((art, i) => {
       const cat      = art.category || art.cat || 'News';
       const catCls   = this.catColors[cat] || 'chip-cyan';
-      const img      = art.image || art.img || '';
-      const date     = art.publish_date || art.date || '';
+      const img      = this._safeUrl(art.image || art.img || '');
+      const date     = this._esc(art.publish_date || art.date || '');
       const title    = this._esc(art.title || '');
       const excerpt  = this._esc((art.content || art.description || '').substring(0, 110));
       const words    = (art.content || '').split(/\s+/).length;
@@ -427,7 +427,7 @@ class SearchIntegration {
     const words    = (art.content || '').split(/\s+/).length;
     const readTime = Math.max(1, Math.ceil(words / 200)) + ' min';
     const body     = this._esc(art.content || art.description || '');
-    const url      = art.url || '#';
+    const url      = this._safeUrl(art.url || '#');
     const source   = art.source ? `· ${this._esc(art.source)}` : '';
 
     // Reuse the existing articleModal already in the DOM
@@ -450,6 +450,17 @@ class SearchIntegration {
   }
 
   /* ─── Utility ───────────────────────────────────────── */
+  _safeUrl(value) {
+    const raw = String(value || '').trim();
+    if (!raw) return '';
+    try {
+      const parsed = new URL(raw, window.location.origin);
+      return ['http:', 'https:'].includes(parsed.protocol) ? this._esc(raw) : '';
+    } catch {
+      return '';
+    }
+  }
+
   _esc(text) {
     return String(text || '').replace(/[&<>"']/g, m =>
       ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[m]));
