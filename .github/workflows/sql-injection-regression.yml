@@ -15,7 +15,6 @@ permissions:
 
 jobs:
   sql-injection-regression:
-    if: github.event_name != 'push' || contains(github.event.head_commit.message, 'SQLI_RETEST')
     runs-on: ubuntu-latest
     services:
       mariadb:
@@ -37,8 +36,6 @@ jobs:
       DB_DATABASE: yopy_platform
       DB_PORT: 3306
       YOPY_BASE_URL: http://127.0.0.1:8080
-      YOPY_SQLI_IDS_FILE: ${{ runner.temp }}/yopy-sqli-ids.json
-      SQLMAP_PATH: ${{ runner.temp }}/sqlmap/sqlmap.py
     steps:
       - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
@@ -54,6 +51,10 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y mariadb-client
           python -m pip install --upgrade requests
+      - name: Configure temporary test paths
+        run: |
+          echo "YOPY_SQLI_IDS_FILE=$RUNNER_TEMP/yopy-sqli-ids.json" >> "$GITHUB_ENV"
+          echo "SQLMAP_PATH=$RUNNER_TEMP/sqlmap/sqlmap.py" >> "$GITHUB_ENV"
       - name: Wait for MariaDB and import the application schema
         run: |
           for attempt in {1..30}; do
