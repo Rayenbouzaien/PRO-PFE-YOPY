@@ -171,6 +171,9 @@ describe('Memory Game Logic', () => {
       })
     );
 
+    // Reset closure-owned counters and first-card state between tests.
+    if (typeof resetGameState === 'function') resetGameState();
+
     // Fresh spy each test — wraps the original, never the previous spy
     collector = global.collector || window.collector || collector;
     collector.record = jest.fn(_originalRecord);
@@ -180,9 +183,8 @@ describe('Memory Game Logic', () => {
   });
 
   afterEach(() => {
-    // Drain the mismatch cleanup setTimeout(300) so lock=false / first=null
-    // before the next test regardless of what the current test did
-    jest.runAllTimers();
+    // Clear pending game timers; resetGameState() reinitializes closure state next test.
+    jest.clearAllTimers();
   });
 
   // ── Helpers ───────────────────────────────────────────────────────────────
