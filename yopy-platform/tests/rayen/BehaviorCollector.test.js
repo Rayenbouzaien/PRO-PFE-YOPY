@@ -571,6 +571,7 @@ describe('BehaviorCollector', () => {
       it('sends a new beacon when new events are recorded after a flush', async () => {
         collector.record('match', 1);
         await collector.flush();
+        beaconMock.mockClear();
         collector.record('match', 2); // new event post-flush
         await collector.flush();
         expect(beaconMock).toHaveBeenCalledTimes(1);
