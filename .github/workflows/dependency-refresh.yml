@@ -1,4 +1,5 @@
 name: Prepare dependency security updates
+# Re-run after the test isolation fixes for Jest and fake timers.
 
 on:
   push:
