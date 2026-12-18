@@ -415,7 +415,8 @@ describe('BehaviorCollector', () => {
     });
 
     it('returns a positive session_duration after time has elapsed', () => {
-      jest.advanceTimersByTime(3000);
+      // Simulate elapsed wall-clock time directly; the class is loaded in a VM context.
+      collector._startTime -= 3000;
       collector.record('match', 1);
       const agg = collector._aggregate();
       expect(agg.session_duration).toBeGreaterThan(0);
