@@ -57,6 +57,23 @@ const reportsState = { summary: null, reports: [] };
 const notificationsState = { items: [], readIds: new Set() };
 notificationsState.readIds = loadNotifReadState();
 
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
+}
+
+function safeHttpUrl(value) {
+  const raw = String(value ?? '').trim();
+  if (!raw) return '';
+  try {
+    const parsed = new URL(raw, window.location.origin);
+    return ['http:', 'https:'].includes(parsed.protocol) ? escapeHtml(raw) : '';
+  } catch {
+    return '';
+  }
+}
+
 /* ─── TOAST ─── */
 function showToast(msg, type = 'success') {
   const icons  = { success:'✅', error:'❌', info:'ℹ️', warning:'⚠️' };
@@ -64,7 +81,12 @@ function showToast(msg, type = 'success') {
   const t = document.createElement('div');
   t.className = 'toast';
   t.style.borderColor = colors[type];
-  t.innerHTML = `<span class="toast-icon">${icons[type]}</span><span>${msg}</span>`;
+  const icon = document.createElement('span');
+  icon.className = 'toast-icon';
+  icon.textContent = icons[type] || icons.info;
+  const message = document.createElement('span');
+  message.textContent = String(msg ?? '');
+  t.append(icon, message);
   document.body.appendChild(t);
   setTimeout(() => { t.classList.add('hide'); setTimeout(() => t.remove(), 350); }, 3200);
 }
@@ -612,7 +634,7 @@ function renderInsightsPanel(sessions, sessionByChild, childMap) {
       <div class="insight-icon">${item.icon}</div>
       <div>
         <div class="insight-title">${item.title}</div>
-        <div class="insight-desc">${item.desc}</div>
+        <div class="insight-desc">${escapeHtml(item.desc)}</div>
       </div>
     </div>
   `).join('');
@@ -635,11 +657,11 @@ function renderHistoryTable(sessions, childMap) {
     const time = formatLabel(parseDateTime(session.start_time));
     return `
       <tr>
-        <td>${child ? child.name : 'Unknown'}</td>
-        <td>${time}</td>
-        <td>${session.state}</td>
-        <td>${session.confidence.toFixed(1)}%</td>
-        <td>${session.game_slug || '—'}</td>
+        <td>${escapeHtml(child ? child.name : 'Unknown')}</td>
+        <td>${escapeHtml(time)}</td>
+        <td>${escapeHtml(session.state)}</td>
+        <td>${Number(session.confidence || 0).toFixed(1)}%</td>
+        <td>${escapeHtml(session.game_slug || '—')}</td>
       </tr>
     `;
   }).join('');
@@ -1224,25 +1246,25 @@ async function renderChildren() {
       const ageLabel = child.age ? `${child.age} years old` : 'Age: —';
       const lastTimeLabel = entry.lastTime ? formatLabel(entry.lastTime) : 'No sessions yet';
       return `
-      <div class="child-card" data-id="${child.id}">
+      <div class="child-card" data-id="${escapeHtml(String(Number(child.id) || 0))}">
         <span class="chip ${status.cls} child-status-badge">${status.label}</span>
         <div class="child-avatar-wrap">
-          <div class="child-avatar">${child.emoji || child.avatar || '🧒'}</div>
+          <div class="child-avatar">${escapeHtml(child.emoji || child.avatar || '🧒')}</div>
           <div class="child-avatar-ring" style="border-color:${ringColor}"></div>
         </div>
-        <div class="child-name">${child.name}</div>
-        <div class="child-age">${ageLabel}</div>
+        <div class="child-name">${escapeHtml(child.name)}</div>
+        <div class="child-age">${escapeHtml(ageLabel)}</div>
         <div class="child-stats">
           <div class="child-stat"><span>Sessions</span><span style="font-weight:700;color:${ringColor}">${entry.sessionCount}</span></div>
-          <div class="child-stat"><span>Latest State</span><span style="color:${stateColor}">${entry.lastState}</span></div>
+          <div class="child-stat"><span>Latest State</span><span style="color:${stateColor}">${escapeHtml(entry.lastState || 'Unknown')}</span></div>
           <div class="child-stat"><span>Balance</span><span style="font-weight:700;color:${entry.balance >= 70 ? 'var(--mint)' : 'var(--coral)'}">${entry.balance}%</span></div>
         </div>
-        <div class="child-meta" style="font-size:11px;color:var(--muted);margin-top:8px">Last session: ${lastTimeLabel}</div>
+        <div class="child-meta" style="font-size:11px;color:var(--muted);margin-top:8px">Last session: ${escapeHtml(lastTimeLabel)}</div>
         <div class="child-actions">
-          <button class="btn btn-ghost btn-sm" style="flex:1" onclick="openEditModal('${child.id}')">
+          <button class="btn btn-ghost btn-sm" style="flex:1" data-edit-child="${escapeHtml(String(Number(child.id) || 0))}">
             <span class="material-symbols-outlined" style="font-size:15px">edit</span> Edit
           </button>
-          <button class="btn btn-danger btn-sm" onclick="deleteChild('${child.id}','${child.name}')">
+          <button class="btn btn-danger btn-sm" data-delete-child="${escapeHtml(String(Number(child.id) || 0))}" data-child-name="${escapeHtml(child.name)}">
             <span class="material-symbols-outlined" style="font-size:15px">delete</span>
           </button>
         </div>
@@ -1253,6 +1275,13 @@ async function renderChildren() {
         <h3 style="font-family:var(--fh);font-size:15px;font-weight:700">Add Child Profile</h3>
         <p style="font-size:12px;color:var(--muted)">Manage another household member</p>
       </div>`;
+
+    grid.querySelectorAll('[data-edit-child]').forEach(button => {
+      button.addEventListener('click', () => openEditModal(button.dataset.editChild));
+    });
+    grid.querySelectorAll('[data-delete-child]').forEach(button => {
+      button.addEventListener('click', () => deleteChild(button.dataset.deleteChild, button.dataset.childName || 'this child'));
+    });
 
     renderActivityLog(sessions, childMap);
     document.getElementById('statChildren').textContent = children.length.toString();
@@ -1290,7 +1319,7 @@ function renderActivityLog(sessions, childMap) {
     return `
       <div class="activity-item">
         <div class="activity-dot" style="background:${color}"></div>
-        <div class="activity-text">${child ? child.name : 'Child'} played <strong>${formatGameLabel(session.game_slug)}</strong> — ${session.state}</div>
+        <div class="activity-text">${escapeHtml(child ? child.name : 'Child')} played <strong>${escapeHtml(formatGameLabel(session.game_slug))}</strong> — ${escapeHtml(session.state)}</div>
         <div class="activity-time">${time ? formatRelativeTime(time) : 'Recently'}</div>
       </div>`;
   }).join('');
@@ -1517,12 +1546,12 @@ async function renderReports() {
       <div class="report-item">
         <div class="report-file-icon"><span class="material-symbols-outlined">description</span></div>
         <div class="report-info">
-          <div class="report-name">${r.child_name} · ${r.period_start.slice(0, 10)} → ${r.period_end.slice(0, 10)}</div>
-          <div class="report-meta">${r.session_count} sessions · ${r.dominant_state} · ${r.confidence.toFixed(0)}%</div>
+          <div class="report-name">${escapeHtml(r.child_name)} · ${escapeHtml(String(r.period_start).slice(0, 10))} → ${escapeHtml(String(r.period_end).slice(0, 10))}</div>
+          <div class="report-meta">${Number(r.session_count || 0)} sessions · ${escapeHtml(r.dominant_state)} · ${Number(r.confidence || 0).toFixed(0)}%</div>
         </div>
         <div class="report-actions">
-          <button class="btn btn-ghost btn-sm" onclick="previewReport('${r.id}')">Preview</button>
-          <button class="btn btn-primary btn-sm" onclick="downloadReport('${r.id}')">
+          <button class="btn btn-ghost btn-sm" data-report-preview="${Number(r.id) || 0}">Preview</button>
+          <button class="btn btn-primary btn-sm" data-report-download="${Number(r.id) || 0}">
             <span class="material-symbols-outlined" style="font-size:15px">download</span>
           </button>
         </div>
@@ -1622,6 +1651,12 @@ async function renderNotifications() {
       ${recent.length ? recent.map(n => notifCard(n, typeMap)).join('') : '<p style="color:var(--muted);font-size:13px;padding:8px">No recent updates</p>'}
       <div class="notif-sect">⚙️ Notification Preferences</div>
       <div class="pref-grid" id="prefGrid"></div>`;
+    list.querySelectorAll('[data-notif-id]').forEach(card => {
+      card.addEventListener('click', () => window.markNotifRead(card.dataset.notifId));
+    });
+    list.querySelectorAll('.notif-meta button').forEach(button => {
+      button.addEventListener('click', event => event.stopPropagation());
+    });
     renderPrefGrid();
     updateNotifBadge();
   } catch (err) {
@@ -1632,16 +1667,16 @@ async function renderNotifications() {
 function notifCard(n, typeMap) {
   const t = typeMap[n.type] || typeMap.insight;
   return `
-  <div class="notif-item ${n.read ? '' : 'unread'}" style="--nc:${t.color}" onclick="markNotifRead('${n.id}')">
+  <div class="notif-item ${n.read ? '' : 'unread'}" style="--nc:${t.color}" data-notif-id="${escapeHtml(n.id)}">
     <div class="notif-icon-wrap" style="background:${t.bg}">
       <span class="material-symbols-outlined" style="color:${t.color}">${t.icon}</span>
     </div>
     <div class="notif-content">
-      <div class="notif-title">${n.title}</div>
-      <div class="notif-desc">${n.desc}</div>
+      <div class="notif-title">${escapeHtml(n.title)}</div>
+      <div class="notif-desc">${escapeHtml(n.desc)}</div>
       <div class="notif-meta">
-        <span class="notif-time">${n.time}</span>
-        <button class="btn btn-ghost btn-sm" style="padding:4px 10px;font-size:11px" onclick="event.stopPropagation()">${n.action || 'View'}</button>
+        <span class="notif-time">${escapeHtml(n.time)}</span>
+        <button class="btn btn-ghost btn-sm" style="padding:4px 10px;font-size:11px" type="button">${escapeHtml(n.action || 'View')}</button>
       </div>
     </div>
   </div>`;
@@ -1732,8 +1767,8 @@ async function renderProfile() {
         return `
           <div class="editable-field" onclick="showPage('manage-children')">
             <div class="d-flex align-items-center gap-3">
-              <div style="width:40px;height:40px;border-radius:12px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">${child.emoji || child.avatar || '🧒'}</div>
-              <div><div class="editable-lbl">${child.name}</div><div class="editable-val" style="font-size:12px">${child.age ? `${child.age} years old` : 'Age: —'} · ${status}</div></div>
+              <div style="width:40px;height:40px;border-radius:12px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">${escapeHtml(child.emoji || child.avatar || '🧒')}</div>
+              <div><div class="editable-lbl">${escapeHtml(child.name)}</div><div class="editable-val" style="font-size:12px">${child.age ? `${Number(child.age)} years old` : 'Age: —'} · ${status}</div></div>
             </div>
             <span class="material-symbols-outlined edit-icon">chevron_right</span>
           </div>`;
