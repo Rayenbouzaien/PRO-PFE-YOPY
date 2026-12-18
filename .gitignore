@@ -17,6 +17,7 @@
 **/coverage-*/
 **/.coverage
 **/.phpunit.cache/
+**/.phpunit.result.cache
 **/test-results/
 **/junit.xml
 
