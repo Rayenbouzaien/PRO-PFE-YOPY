@@ -146,7 +146,7 @@ function isActive(string $prefix, string $current): string {
   <div class="sidebar-section">
     <div class="sidebar-section-label">The Ledger</div>
 
-    <a href="<?= $basePath ?>/admin.php?action=dashboard" class="nav-item <?= isActive('dashboard', $currentAction) ?>">
+    <a href="<?= $basePath ?>/admin.php?action=dashboard" class="nav-item <?= htmlspecialchars(isActive('dashboard', $currentAction), ENT_QUOTES, 'UTF-8') ?>">
       <div class="nav-icon">
         <svg xmlns="http://www.w3.org/2003/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
@@ -159,7 +159,7 @@ function isActive(string $prefix, string $current): string {
   <div class="sidebar-section">
     <div class="sidebar-section-label">Soul Records</div>
 
-    <a href="<?= $basePath ?>/admin.php?action=users" class="nav-item <?= isActive('users', $currentAction) ?>">
+    <a href="<?= $basePath ?>/admin.php?action=users" class="nav-item <?= htmlspecialchars(isActive('users', $currentAction), ENT_QUOTES, 'UTF-8') ?>">
       <div class="nav-icon">
         <svg xmlns="http://www.w3.org/2003/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
@@ -171,7 +171,7 @@ function isActive(string $prefix, string $current): string {
       Parent Accounts
     </a>
 
-    <a href="<?= $basePath ?>/admin.php?action=children" class="nav-item <?= isActive('children', $currentAction) ?>">
+    <a href="<?= $basePath ?>/admin.php?action=children" class="nav-item <?= htmlspecialchars(isActive('children', $currentAction), ENT_QUOTES, 'UTF-8') ?>">
       <div class="nav-icon">
         <svg xmlns="http://www.w3.org/2003/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
@@ -184,7 +184,7 @@ function isActive(string $prefix, string $current): string {
   <div class="sidebar-section">
     <div class="sidebar-section-label">Manifestations</div>
 
-    <a href="<?= $basePath ?>/admin.php?action=characters" class="nav-item <?= isActive('characters', $currentAction) ?>">
+    <a href="<?= $basePath ?>/admin.php?action=characters" class="nav-item <?= htmlspecialchars(isActive('characters', $currentAction), ENT_QUOTES, 'UTF-8') ?>">
       <div class="nav-icon">
         <svg xmlns="http://www.w3.org/2003/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>
@@ -193,7 +193,7 @@ function isActive(string $prefix, string $current): string {
       Characters
     </a>
 
-    <a href="<?= $basePath ?>/admin.php?action=games" class="nav-item <?= isActive('games', $currentAction) ?>">
+    <a href="<?= $basePath ?>/admin.php?action=games" class="nav-item <?= htmlspecialchars(isActive('games', $currentAction), ENT_QUOTES, 'UTF-8') ?>">
       <div class="nav-icon">
         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
           <rect x="2" y="6" width="20" height="12" rx="3"/>
