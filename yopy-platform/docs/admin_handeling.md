@@ -1,28 +1,11 @@
-# Admin account setup and access
+# Administrator account setup
 
-## 1) Create the admin account (SQL)
-Run this SQL query in your `yopy_platform` database:
+This branch does not ship a default administrator credential. Provision an
+administrator manually using a unique password hash generated with PHP
+`password_hash($password, PASSWORD_DEFAULT)`. Never commit plaintext passwords
+or reusable hashes for known demo passwords.
 
-```sql
-INSERT INTO users (username, email, password_hash, role, plan, status)
-VALUES ('YOPY Admin', 'admin@yopy.app', '$2b$12$xn2mKkJgpv.o1z8uRqdBiuTnLzZf2yWikdUxYLHZB1Zw8K.nLnYHO', 'admin', 'premium', 'active');
-```
-
-**Admin credentials (public/demo):**
-- Email: admin@yopy.app
-- Password: yopy2025!
-
-## 2) Access the admin page and dashboard
-You must log in first. The admin panel is protected and will redirect to the login page if you are not authenticated.
-
-**Login URL:**
-- http://localhost/yopy-platform/admin
-
-**Direct admin front controller (also works):**
-- http://localhost/yopy-platform/admin.php
-
-After a successful login, you are redirected to the admin dashboard automatically.
-
-## Notes
-- If `/admin` shows "Not Found", make sure Apache has `AllowOverride All` for the `yopy-platform` folder and `.htaccess` exists.
-- The admin panel routes are handled by `admin.php` (front controller).
+The current application uses the CLI provisioning procedure documented in
+`yopy-platform/docs/admin_handeling.md` on the main branch. The legacy
+`yopy admin/` module is retained for reference and requires a separately
+provisioned database admin record.
