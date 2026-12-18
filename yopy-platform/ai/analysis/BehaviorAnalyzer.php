@@ -417,7 +417,7 @@ class BehaviorAnalyzer
 		$joyStreak = (int) ($this->config['joy_success_streak'] ?? 5);
 
 		$lastDecayTs = $events[0]['ts'] ?? 0;
-		$lastSignalTs = $events[0]['ts'] ?? 0;
+		$lastSignalTs = null;
 		$lastErrorTs = null;
 		$lastErrorForSpiral = null;
 		$lastSpamTs = null;
