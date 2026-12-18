@@ -21,7 +21,14 @@ if (
 
 require_once __DIR__ . '/../config/database.php';
 
-$input = json_decode(file_get_contents('php://input'), true);
+$rawBody = file_get_contents('php://input');
+if ($rawBody === false || strlen($rawBody) > 1048576) {
+    http_response_code(413);
+    echo json_encode(['status' => 'error', 'message' => 'Request body too large', 'code' => 413]);
+    exit;
+}
+
+$input = json_decode($rawBody, true);
 if (!is_array($input)) {
     http_response_code(422);
     echo json_encode(['status' => 'error', 'message' => 'Invalid JSON body', 'code' => 422]);
@@ -53,7 +60,17 @@ const VALID_SIGNALS = [
 ];
 
 $aggregated = is_array($input['signals'] ?? null) ? $input['signals'] : [];
-$events     = is_array($input['events'] ?? null) ? $input['events'] : [];
+$events     = $input['events'] ?? [];
+if (!is_array($events) || !array_is_list($events)) {
+    http_response_code(422);
+    echo json_encode(['status' => 'error', 'message' => 'Events must be a JSON array', 'code' => 422]);
+    exit;
+}
+if (count($events) > 500) {
+    http_response_code(422);
+    echo json_encode(['status' => 'error', 'message' => 'Too many events in one request', 'code' => 422]);
+    exit;
+}
 
 // UPSERT dans game_behaviors (mise à jour des signaux agrégés et bruts)
 try {
@@ -79,8 +96,9 @@ try {
         ':raw' => json_encode($events)
     ]);
 } catch (Exception $e) {
+    error_log('[YOPY] behavior_api upsert failed: ' . $e->getMessage());
     http_response_code(500);
-    echo json_encode(['status' => 'error', 'message' => 'Failed to upsert behavior: ' . $e->getMessage(), 'code' => 500]);
+    echo json_encode(['status' => 'error', 'message' => 'Unable to save behavior data', 'code' => 500]);
     exit;
 }
 
@@ -90,7 +108,13 @@ $params  = [];
 $saved   = 0;
 $skipped = 0;
 
-foreach ($events as $i => $ev) {
+foreach ($events as $ev) {
+    if (!is_array($ev)) {
+        $skipped++;
+        continue;
+    }
+    // Use a server-generated numeric placeholder index, never a JSON object key.
+    $i = count($rows);
     $signal = trim((string) ($ev['signal'] ?? ''));
     if (!in_array($signal, VALID_SIGNALS, true)) {
         $skipped++;
@@ -110,8 +134,9 @@ if (!empty($rows)) {
              . implode(', ', $rows);
         $pdo->prepare($sql)->execute($params);
     } catch (PDOException $e) {
+        error_log('[YOPY] behavior_api event insert failed: ' . $e->getMessage());
         http_response_code(500);
-        echo json_encode(['status' => 'error', 'message' => 'Failed to insert events: ' . $e->getMessage(), 'code' => 500]);
+        echo json_encode(['status' => 'error', 'message' => 'Unable to save behavior events', 'code' => 500]);
         exit;
     }
 }
