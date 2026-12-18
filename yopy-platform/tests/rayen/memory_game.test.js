@@ -180,6 +180,12 @@ describe('Memory Game Logic', () => {
     collector.flush  = jest.fn(() => Promise.resolve());
     global.collector = collector;
     window.collector = collector;
+
+    // The game script is loaded once per worker, so its IIFE state persists
+    // between tests. Reset closure-owned counters and first-card state.
+    if (typeof global.resetGameState === 'function') {
+      global.resetGameState();
+    }
   });
 
   afterEach(() => {
