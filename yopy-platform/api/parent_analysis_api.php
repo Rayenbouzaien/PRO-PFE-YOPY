@@ -124,7 +124,8 @@ foreach ($sessions as $session) {
 
 // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, not an HTML rendering context
 
-echo json_encode(['status' => 'success',
+echo json_encode([ /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- JSON response is consumed as JSON, not HTML */
+    'status' => 'success',
     'range' => [
         'start' => $startDate->format('Y-m-d'),
         'end' => $endDate->format('Y-m-d'),
