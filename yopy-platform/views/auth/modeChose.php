@@ -2053,7 +2053,7 @@ $logoutUrl = htmlspecialchars($basePath . '/auth/logout');
 
       allProfiles.forEach((p, idx) => {
         const card = document.createElement("div");
-        const themeClass = p.type === "child" ? (p.theme || "theme-rose") : "";
+        const themeClass = p.type === "child" && Object.prototype.hasOwnProperty.call(themeDotsMap, p.theme) ? p.theme : "";
         card.className = `profile-card ${p.type} ${themeClass}`;
         card.style.animationDelay = `${0.08 + idx * 0.1}s`;
 
@@ -2073,7 +2073,7 @@ $logoutUrl = htmlspecialchars($basePath . '/auth/logout');
         <div class="card-inner">
           ${p.buddy && BUDDY_SVGS[p.buddy] 
               ? `<div class="child-avatar-svg">${BUDDY_SVGS[p.buddy]}</div>` 
-              : `<span class="child-avatar">${p.emoji}</span>`}
+              : `<span class="child-avatar">${escHtml(p.emoji)}</span>`}
           <div class="child-dots">${dots}</div>
         </div>
         <span class="profile-name">${escHtml(p.name)}</span>
@@ -2086,7 +2086,7 @@ $logoutUrl = htmlspecialchars($basePath . '/auth/logout');
     }
 
     function escHtml(s) {
-      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
     }
 
     // ── PROFILE SELECTION ─────────────────────────────────────────
