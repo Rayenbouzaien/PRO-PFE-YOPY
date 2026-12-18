@@ -422,8 +422,8 @@ class SearchIntegration {
     const cat      = art.category || art.cat || 'News';
     const catCls   = this.catColors[cat] || 'chip-cyan';
     const title    = this._esc(art.title || '');
-    const img      = art.image || art.img || '';
-    const date     = art.publish_date || art.date || '';
+    const img      = this._safeUrl(art.image || art.img || '');
+    const date     = this._esc(art.publish_date || art.date || '');
     const words    = (art.content || '').split(/\s+/).length;
     const readTime = Math.max(1, Math.ceil(words / 200)) + ' min';
     const body     = this._esc(art.content || art.description || '');
