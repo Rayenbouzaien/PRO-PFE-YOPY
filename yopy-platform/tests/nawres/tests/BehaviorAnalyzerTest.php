@@ -908,7 +908,8 @@ class BehaviorAnalyzerTest extends TestCase
         $scores        = ['focus' => 5.0, 'frustration' => 1.0, 'boredom' => 0.0, 'joy' => 0.0];
         $sourceWeights = [];
 
-        $merged = $m->invoke($analyzer, 1, $scores, new DateTimeImmutable('2024-01-01 01:00:00'), $sourceWeights);
+        $args = [1, $scores, new DateTimeImmutable('2024-01-01 01:00:00'), &$sourceWeights];
+        $merged = $m->invokeArgs($analyzer, $args);
 
         // La valeur de focus doit augmenter (poids > 0, time_decay ≈ 1 car délai minime)
         $this->assertGreaterThan(5.0, $merged['focus']);
