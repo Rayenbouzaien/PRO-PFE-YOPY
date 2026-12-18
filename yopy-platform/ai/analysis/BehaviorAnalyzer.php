@@ -429,7 +429,7 @@ class BehaviorAnalyzer
 		$lastReactionTs = null;
 		$memoryErrorCount = 0;
 		$memoryPairTrack = $this->detectPairTracking($events);
-		$lastErrorPair = null;
+		$seenMemoryErrorPairs = [];
 		$memoryGame = ($gameSlug === 'memory_game');
 
 		$reactionByTs = [];
@@ -451,7 +451,7 @@ class BehaviorAnalyzer
 				$lastDecayTs += $decayInterval;
 			}
 
-			if ($lastSignalTs && ($ts - $lastSignalTs) > $longPauseMs) {
+			if (($ts - $lastSignalTs) > $longPauseMs) {
 				$scores['boredom'] += 5;
 				$ruleHits['long_pause'] = ($ruleHits['long_pause'] ?? 0) + 1;
 			}
@@ -496,6 +496,11 @@ class BehaviorAnalyzer
 					$errorEligible = false;
 				}
 
+				$pairValue = null;
+				if ($memoryGame && $memoryPairTrack['enabled']) {
+					$pairValue = $memoryPairTrack['extractor']($event);
+				}
+
 				if ($errorEligible) {
 					if ($lastErrorForSpiral !== null && ($ts - $lastErrorForSpiral) <= $errorSpiralWindow) {
 						$spiralPoints = 4;
@@ -508,14 +513,14 @@ class BehaviorAnalyzer
 						$scores['frustration'] += $spiralPoints;
 					}
 
-					if ($memoryPairTrack['enabled']) {
-						$pairValue = $memoryPairTrack['extractor']($event);
-						if ($pairValue !== null && $pairValue === $lastErrorPair) {
-							$scores['frustration'] += 4;
-							$ruleHits['memory_pair_repeat'] = ($ruleHits['memory_pair_repeat'] ?? 0) + 1;
-						}
-						$lastErrorPair = $pairValue;
+					if ($pairValue !== null && $pairValue !== '' && isset($seenMemoryErrorPairs[$pairValue])) {
+						$scores['frustration'] += 4;
+						$ruleHits['memory_pair_repeat'] = ($ruleHits['memory_pair_repeat'] ?? 0) + 1;
 					}
+				}
+
+				if ($pairValue !== null && $pairValue !== '') {
+					$seenMemoryErrorPairs[$pairValue] = true;
 				}
 
 				$lastErrorForSpiral = $ts;
