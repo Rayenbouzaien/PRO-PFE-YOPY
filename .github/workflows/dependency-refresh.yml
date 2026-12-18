@@ -32,7 +32,7 @@ jobs:
 
       - name: Apply remaining non-breaking npm security updates
         working-directory: yopy-platform
-        run: npm audit fix --no-fund || true
+        run: npm audit fix --no-fund || echo 'Some moderate advisories may require reviewed major-version updates; continuing to test the safe lockfile changes.'
 
       - name: Run JavaScript tests
         working-directory: yopy-platform
