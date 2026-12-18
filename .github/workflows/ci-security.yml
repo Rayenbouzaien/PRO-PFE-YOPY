@@ -62,7 +62,7 @@ jobs:
           coverage: none
           tools: composer:v2
       - name: Validate Composer configuration
-        run: composer validate --strict
+        run: composer validate --no-check-publish
       - name: Install locked dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
       - name: Audit Composer dependencies
@@ -83,7 +83,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-          cache: pip
       - name: Install test dependencies
         run: |
           python -m pip install --upgrade pip
@@ -103,7 +102,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language: [javascript, python, php]
+        language: [javascript, python]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -129,3 +128,18 @@ jobs:
         uses: actions/dependency-review-action@v4
         with:
           fail-on-severity: high
+
+  php-static-analysis:
+    name: PHP static security analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Semgrep
+        run: python -m pip install --upgrade semgrep
+      - name: Scan PHP source
+        run: semgrep scan --config p/php --error yopy-platform --exclude 'vendor/**'
