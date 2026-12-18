@@ -24,76 +24,91 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  javascript:
-    name: JavaScript tests and dependency audit
+  javascript-tests:
+    name: JavaScript tests
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: yopy-platform
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
           cache-dependency-path: yopy-platform/package-lock.json
-      - name: Install locked dependencies
-        run: npm ci
-      - name: Audit production and development dependencies
-        run: npm audit --audit-level=high
-      - name: Run Jest suite
-        run: npm test -- --runInBand
+      - run: npm ci
+      - run: npm test -- --runInBand
 
-  php:
-    name: PHP unit tests and dependency audit
+  javascript-dependency-audit:
+    name: npm dependency audit
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: yopy-platform
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: yopy-platform/package-lock.json
+      - run: npm ci
+      - run: npm audit --audit-level=high
+
+  php-tests:
+    name: PHP unit tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: yopy-platform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.2"
           coverage: none
           tools: composer:v2
-      - name: Validate Composer configuration
-        run: composer validate --no-check-publish
-      - name: Install locked dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
-      - name: Audit Composer dependencies
-        run: composer audit --no-interaction
-      - name: Run PHPUnit unit tests
-        run: vendor/bin/phpunit --configuration tests/nawres/tests/phpunit.xml
+      - run: composer validate --no-check-publish
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: vendor/bin/phpunit --configuration tests/nawres/tests/phpunit.xml
 
-  python:
+  php-dependency-audit:
+    name: Composer dependency audit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: yopy-platform
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          coverage: none
+          tools: composer:v2
+      - run: composer install --no-interaction --prefer-dist --no-progress
+      - run: composer audit --no-interaction
+
+  python-tests-and-audit:
     name: Python tests and dependency audit
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: yopy-platform
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install test dependencies
+      - name: Install declared test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install pytest pytest-mock mysql-connector-python beautifulsoup4 requests pip-audit
-      - name: Audit Python environment
-        run: pip-audit
-      - name: Run pytest suite
-        run: python -m pytest tests/rahma -v --tb=short
+          python -m pip install -r requirements-dev.txt pip-audit
+      - run: pip-audit
+      - run: python -m pytest tests/rahma -v --tb=short
 
   codeql:
-    name: CodeQL static analysis
+    name: CodeQL static analysis (${{ matrix.language }})
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -104,16 +119,23 @@ jobs:
       matrix:
         language: [javascript, python]
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
         with:
           languages: ${{ matrix.language }}
-      - name: Autobuild
-        uses: github/codeql-action/autobuild@v3
-      - name: Analyze
-        uses: github/codeql-action/analyze@v3
+      - uses: github/codeql-action/autobuild@v3
+      - uses: github/codeql-action/analyze@v3
+
+  php-static-analysis:
+    name: PHP static security analysis
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --upgrade semgrep
+      - run: semgrep scan --config p/php --error yopy-platform --exclude 'vendor/**'
 
   dependency-review:
     name: Dependency review
@@ -122,24 +144,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Review dependency changes
-        uses: actions/dependency-review-action@v4
+      - uses: actions/checkout@v4
+      - uses: actions/dependency-review-action@v4
         with:
           fail-on-severity: high
-
-  php-static-analysis:
-    name: PHP static security analysis
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install Semgrep
-        run: python -m pip install --upgrade semgrep
-      - name: Scan PHP source
-        run: semgrep scan --config p/php --error yopy-platform --exclude 'vendor/**'
