@@ -1,5 +1,5 @@
 name: Prepare dependency security updates
-# Re-run after making the BehaviorCollector clock and flush tests deterministic.
+# Re-run after fixing three existing BehaviorAnalyzer regression-test defects.
 
 on:
   push:
