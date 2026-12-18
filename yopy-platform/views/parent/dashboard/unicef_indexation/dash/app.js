@@ -1556,6 +1556,12 @@ async function renderReports() {
           </button>
         </div>
       </div>`).join('');
+    list.querySelectorAll('[data-report-preview]').forEach(button => {
+      button.addEventListener('click', () => window.previewReport(button.dataset.reportPreview));
+    });
+    list.querySelectorAll('[data-report-download]').forEach(button => {
+      button.addEventListener('click', () => window.downloadReport(button.dataset.reportDownload));
+    });
   } catch (err) {
     list.innerHTML = '<div class="muted" style="padding:10px">Unable to load reports right now.</div>';
   }
