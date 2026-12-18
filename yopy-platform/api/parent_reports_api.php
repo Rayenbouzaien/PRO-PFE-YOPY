@@ -136,6 +136,7 @@ $summary = [
     'report_count' => count($reports),
 ];
 
+    // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is application/json; json_encode serializes data rather than rendering HTML.
 echo json_encode([
     'status' => 'success',
     'summary' => $summary,

@@ -373,6 +373,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action'])) {
 
     // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
 
+    // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is application/json; json_encode serializes data rather than rendering HTML.
     echo json_encode(['success'  => true,
       'child_id' => $childId,
       'name'     => $name,
