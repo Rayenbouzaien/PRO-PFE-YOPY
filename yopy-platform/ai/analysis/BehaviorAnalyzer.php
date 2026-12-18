@@ -451,7 +451,7 @@ class BehaviorAnalyzer
 				$lastDecayTs += $decayInterval;
 			}
 
-			if (($ts - $lastSignalTs) > $longPauseMs) {
+			if ($lastSignalTs !== null && ($ts - $lastSignalTs) > $longPauseMs) {
 				$scores['boredom'] += 5;
 				$ruleHits['long_pause'] = ($ruleHits['long_pause'] ?? 0) + 1;
 			}
