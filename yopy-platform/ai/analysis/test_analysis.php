@@ -80,8 +80,8 @@ function h(string $value): string
     <?php if ($analysis): ?>
         <div class="card">
             <h2>Result</h2>
-            <p><strong>State:</strong> <?= h($analysis['dominant_state']) ?> (<?= h((string) $analysis['confidence']) ?>%)</p>
-            <p class="muted">Sessions analyzed: <?= (int) $analysis['session_count'] ?></p>
+            <p><strong>State:</strong> <?= htmlspecialchars((string) $analysis['dominant_state'], ENT_QUOTES, 'UTF-8') ?> (<?= htmlspecialchars((string) $analysis['confidence'], ENT_QUOTES, 'UTF-8') ?>%)</p>
+            <p class="muted">Sessions analyzed: <?= htmlspecialchars((string) (int) $analysis['session_count'], ENT_QUOTES, 'UTF-8') ?></p>
             <table>
                 <thead>
                     <tr>
@@ -90,10 +90,10 @@ function h(string $value): string
                     </tr>
                 </thead>
                 <tbody>
-                    <tr><td>Focus</td><td><?= h((string) $analysis['scores']['focus']) ?></td></tr>
-                    <tr><td>Frustration</td><td><?= h((string) $analysis['scores']['frustration']) ?></td></tr>
-                    <tr><td>Boredom</td><td><?= h((string) $analysis['scores']['boredom']) ?></td></tr>
-                    <tr><td>Joy</td><td><?= h((string) $analysis['scores']['joy']) ?></td></tr>
+                    <tr><td>Focus</td><td><?= htmlspecialchars((string) $analysis['scores']['focus'], ENT_QUOTES, 'UTF-8') ?></td></tr>
+                    <tr><td>Frustration</td><td><?= htmlspecialchars((string) $analysis['scores']['frustration'], ENT_QUOTES, 'UTF-8') ?></td></tr>
+                    <tr><td>Boredom</td><td><?= htmlspecialchars((string) $analysis['scores']['boredom'], ENT_QUOTES, 'UTF-8') ?></td></tr>
+                    <tr><td>Joy</td><td><?= htmlspecialchars((string) $analysis['scores']['joy'], ENT_QUOTES, 'UTF-8') ?></td></tr>
                 </tbody>
             </table>
         </div>
