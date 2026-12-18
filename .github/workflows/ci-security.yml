@@ -87,7 +87,7 @@ jobs:
         run: |
           set -euo pipefail
           mapfile -d '' php_files < <(git ls-files -z '*.php')
-          if (("${#php_files[@]}" == 0)); then
+          if ((${#php_files[@]} == 0)); then
             echo "No tracked PHP files were found."
             exit 1
           fi
