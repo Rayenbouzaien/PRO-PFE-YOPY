@@ -55,7 +55,7 @@ $childStmt->execute([':parent_id' => $parentId]);
 $children = $childStmt->fetchAll(PDO::FETCH_ASSOC);
 
 if (empty($children)) {
-    echo json_encode([ /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- JSON response is consumed as JSON, not HTML */'status' => 'success',
+    echo json_encode([ /* nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- JSON response is consumed as JSON, not HTML */ 'status' => 'success',
         'range' => [
             'start' => $startDate->format('Y-m-d'),
             'end' => $endDate->format('Y-m-d'),
