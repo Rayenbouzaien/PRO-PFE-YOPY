@@ -28,7 +28,7 @@ jobs:
 
       - name: Apply non-breaking npm security updates
         working-directory: yopy-platform
-        run: npm audit fix --no-fund
+        run: npm audit fix --no-fund || true
 
       - name: Run JavaScript tests
         working-directory: yopy-platform
@@ -72,4 +72,3 @@ jobs:
             - Run the JavaScript and PHP unit suites before opening this PR.
 
             Review the CI dependency-audit jobs for any advisories that remain after the update.
-          labels: security, dependencies
