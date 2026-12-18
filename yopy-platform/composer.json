@@ -8,11 +8,7 @@
             "src/analysis_config.php"
         ]
     },
-    "config": {
-        "audit": {
-            "block-insecure": false
-        }
-    },
+    "config": {},
     "require-dev": {
         "phpunit/phpunit": "10.5"
     }
