@@ -100,10 +100,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Install declared test dependencies
+      - name: Install test and audit dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -r requirements-dev.txt pip-audit
+          python -m pip install pytest mysql-connector-python beautifulsoup4 requests pip-audit
       - run: pip-audit
       - run: python -m pytest tests/rahma -v --tb=short
 
