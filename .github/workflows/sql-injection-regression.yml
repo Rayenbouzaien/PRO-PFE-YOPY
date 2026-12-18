@@ -57,13 +57,19 @@ jobs:
           echo "SQLMAP_PATH=$RUNNER_TEMP/sqlmap/sqlmap.py" >> "$GITHUB_ENV"
       - name: Wait for MariaDB and import the application schema
         run: |
+          ready=false
           for attempt in {1..30}; do
-            if mysqladmin ping -h 127.0.0.1 -uroot -proot --silent; then
+            if mysqladmin --skip-ssl --connect-timeout=5 ping -h 127.0.0.1 -uroot -proot --silent; then
+              ready=true
               break
             fi
             sleep 2
           done
-          mysql -h 127.0.0.1 -P 3306 -uroot -proot yopy_platform < yopy-platform/database/schema.sql
+          if [ "$ready" != "true" ]; then
+            echo "MariaDB did not become ready."
+            exit 1
+          fi
+          mysql --skip-ssl --connect-timeout=5 -h 127.0.0.1 -P 3306 -uroot -proot yopy_platform < yopy-platform/database/schema.sql
       - name: Install Composer dependencies
         working-directory: yopy-platform
         run: composer install --no-interaction --prefer-dist --no-progress
