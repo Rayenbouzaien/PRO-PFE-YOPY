@@ -1,0 +1,100 @@
+name: SQL injection regression retest
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/sql-injection-regression.yml"
+      - "yopy-platform/tests/security/**"
+  schedule:
+    - cron: "17 2 1 * *"
+
+permissions:
+  contents: read
+
+jobs:
+  sql-injection-regression:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, 'SQLI_RETEST')
+    runs-on: ubuntu-latest
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: yopy_platform
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_USERNAME: root
+      DB_PASSWORD: root
+      DB_DATABASE: yopy_platform
+      DB_PORT: 3306
+      YOPY_BASE_URL: http://127.0.0.1:8080
+      YOPY_SQLI_IDS_FILE: ${{ runner.temp }}/yopy-sqli-ids.json
+      SQLMAP_PATH: ${{ runner.temp }}/sqlmap/sqlmap.py
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          extensions: pdo_mysql
+          coverage: none
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: Install MariaDB client and Python HTTP client
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mariadb-client
+          python -m pip install --upgrade requests
+      - name: Wait for MariaDB and import the application schema
+        run: |
+          for attempt in {1..30}; do
+            if mysqladmin ping -h 127.0.0.1 -uroot -proot --silent; then
+              break
+            fi
+            sleep 2
+          done
+          mysql -h 127.0.0.1 -P 3306 -uroot -proot yopy_platform < yopy-platform/database/schema.sql
+      - name: Install Composer dependencies
+        working-directory: yopy-platform
+        run: composer install --no-interaction --prefer-dist --no-progress
+      - name: Generate ephemeral test password
+        shell: bash
+        run: |
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          echo "YOPY_SQLI_TEST_PASSWORD=$password" >> "$GITHUB_ENV"
+      - name: Seed synthetic parent accounts
+        working-directory: yopy-platform
+        run: php tests/security/seed_sqli_test_data.php
+      - name: Start isolated YOPY application
+        working-directory: yopy-platform
+        run: |
+          php -S 127.0.0.1:8080 -t . tests/security/router.php > "$RUNNER_TEMP/yopy-php-server.log" 2>&1 &
+          echo "$!" > "$RUNNER_TEMP/yopy-php-server.pid"
+          for attempt in {1..30}; do
+            if curl --fail --silent http://127.0.0.1:8080/auth/login >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/yopy-php-server.log"
+          exit 1
+      - name: Download SQLMap
+        run: git clone --depth 1 https://github.com/sqlmapproject/sqlmap.git "$RUNNER_TEMP/sqlmap"
+      - name: Run authenticated SQL injection regression retest
+        run: python yopy-platform/tests/security/sqli_regression.py
+      - name: Stop isolated application
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/yopy-php-server.pid" ]; then
+            kill "$(cat "$RUNNER_TEMP/yopy-php-server.pid")" 2>/dev/null || true
+          fi
