@@ -10,7 +10,6 @@ on:
 
 permissions:
   contents: write
-  pull-requests: write
 
 jobs:
   refresh:
@@ -62,18 +61,19 @@ jobs:
           npm audit --audit-level=high || true
           composer audit --no-interaction || true
 
-      - name: Open dependency security update PR
-        uses: peter-evans/create-pull-request@v7
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          branch: security/dependency-refresh
-          delete-branch: true
-          commit-message: "security(deps): refresh vulnerable dependency lockfiles"
-          title: "security(deps): refresh vulnerable dependencies"
-          body: |
-            ## Summary
-            - Apply non-breaking npm audit fixes.
-            - Refresh Composer packages within the declared version constraints.
-            - Run the JavaScript and PHP unit suites before opening this PR.
-
-            Review the CI dependency-audit jobs for any advisories that remain after the update.
+      - name: Push dependency update branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C security/dependency-refresh
+          git add yopy-platform/package.json yopy-platform/package-lock.json yopy-platform/composer.lock
+          if git diff --cached --quiet; then
+            echo "No dependency lockfile changes to publish."
+            exit 0
+          fi
+          git commit -m "security(deps): refresh vulnerable dependency lockfiles"
+          git push --force origin security/dependency-refresh
