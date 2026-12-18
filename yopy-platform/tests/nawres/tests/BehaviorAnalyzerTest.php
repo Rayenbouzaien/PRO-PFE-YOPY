@@ -687,7 +687,8 @@ class BehaviorAnalyzerTest extends TestCase
             ['signal' => 'error', 'ts' => 3000, 'pair_id' => 'AB'], // même paire → +4
         ];
 
-        $m->invoke($analyzer, $events, 'memory_game', 8, $scores, $ruleHits);
+        $args = [$events, 'memory_game', 8, &$scores, &$ruleHits];
+        $m->invokeArgs($analyzer, $args);
 
         $this->assertArrayHasKey('memory_pair_repeat', $ruleHits);
         $this->assertGreaterThan(0.0, $scores['frustration']);
