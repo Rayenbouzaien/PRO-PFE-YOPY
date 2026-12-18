@@ -172,8 +172,9 @@ INSERT IGNORE INTO games (game_id, slug, name, category, difficulty, description
 	(17, 'canon_defender', 'Canon Defender', 'Action', 'medium', 'Defend the base by hitting incoming targets.', 1),
 	(18, 'cut_the_rope', 'Cut the Rope', 'Puzzle', 'medium', 'Cut ropes to deliver the candy with precision.', 1);
 
-INSERT INTO users (username, email, password_hash, role, plan, status)
-VALUES ('YOPY Admin', 'admin@yopy.app', '$2b$12$xn2mKkJgpv.o1z8uRqdBiuTnLzZf2yWikdUxYLHZB1Zw8K.nLnYHO', 'admin', 'premium', 'active');
+-- Administrator accounts are deliberately not seeded with public credentials.
+-- Provision an administrator with: php scripts/create_admin.php
+-- See docs/admin_handeling.md for the required environment variables.
 ALTER TABLE children 
 ADD COLUMN IF NOT EXISTS buddy VARCHAR(20) DEFAULT NULL 
 COMMENT 'Selected buddy key: joy, sadness, anger, disgust, fear, anxiety' 

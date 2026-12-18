@@ -99,12 +99,12 @@ class AuthController
 
         $autoloadPath = __DIR__ . '/../vendor/autoload.php';
         if (!file_exists($autoloadPath)) {
-            self::logResetEmail($toEmail, $resetLink);
+            self::logResetEmail();
             self::logAppEvent('Composer autoload not found.');
             return false;
         }
         if ($smtpHost === '') {
-            self::logResetEmail($toEmail, $resetLink);
+            self::logResetEmail();
             self::logAppEvent('SMTP host is not configured.');
             return false;
         }
@@ -131,7 +131,7 @@ class AuthController
             $mail->send();
             return true;
         } catch (PHPMailerException $e) {
-            self::logResetEmail($toEmail, $resetLink);
+            self::logResetEmail();
             self::logAppEvent('PHPMailer error: ' . $e->getMessage());
             return false;
         }
@@ -147,21 +147,37 @@ class AuthController
         @file_put_contents($logDir . '/app.log', $entry, FILE_APPEND);
     }
 
-    private static function logResetEmail($toEmail, $resetLink)
+    private static function logResetEmail(): void
     {
-        $logDir = __DIR__ . '/../storage/logs';
-        if (!is_dir($logDir)) {
+        // Reset URLs contain bearer tokens. Never write them or recipient addresses to logs.
+        self::logAppEvent('Password reset email delivery failed; reset URL/token intentionally omitted from logs.');
+    }
+
+    private static function startSession(): void
+    {
+        if (session_status() !== PHP_SESSION_NONE) {
             return;
         }
-        $entry = '[' . date('Y-m-d H:i:s') . '] ' . $toEmail . ' ' . $resetLink . PHP_EOL;
-        @file_put_contents($logDir . '/reset_emails.log', $entry, FILE_APPEND);
+
+        $secureCookie = (
+            (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+            || getenv('SESSION_COOKIE_SECURE') === '1'
+        );
+
+        session_set_cookie_params([
+            'lifetime' => 0,
+            'path' => '/',
+            'secure' => $secureCookie,
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+
+        session_start();
     }
 
     public function login()
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+        self::startSession();
 
         $basePath = self::getBasePath();
         
@@ -194,6 +210,7 @@ class AuthController
             }
 
             if ($user && password_verify($password, $user['password_hash'])) {
+                session_regenerate_id(true);
                 $_SESSION['user_id'] = $user['id'];
                 $_SESSION['role'] = $user['role'];
                 $_SESSION['username'] = $user['username'];
@@ -212,9 +229,7 @@ class AuthController
 
     public function register()
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+        self::startSession();
 
         $basePath = self::getBasePath();
         $config = include __DIR__ . '/../config/database.php';
@@ -369,9 +384,7 @@ if ($userId) {
 
     public function forgotPassword()
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+        self::startSession();
 
         $basePath = self::getBasePath();
 
@@ -417,9 +430,7 @@ if ($userId) {
 
     public function resetPassword()
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+        self::startSession();
 
         $basePath = self::getBasePath();
 
@@ -507,10 +518,22 @@ if ($userId) {
 
     public function logout()
     {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
+        self::startSession();
         $basePath = self::getBasePath();
+
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $params = session_get_cookie_params();
+            setcookie(session_name(), '', [
+                'expires' => time() - 42000,
+                'path' => $params['path'] ?: '/',
+                'domain' => $params['domain'],
+                'secure' => $params['secure'],
+                'httponly' => $params['httponly'],
+                'samesite' => $params['samesite'] ?? 'Lax',
+            ]);
+        }
+
         session_destroy();
         header('Location: ' . $basePath . '/auth/login');
         exit;

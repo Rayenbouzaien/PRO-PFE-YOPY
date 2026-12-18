@@ -1,28 +1,43 @@
-# Admin account setup and access
+# Administrator account provisioning
 
-## 1) Create the admin account (SQL)
-Run this SQL query in your `yopy_platform` database:
+YOPY does not ship a default administrator account or a public demo password.
+The database schema intentionally creates no administrator user.
 
-```sql
-INSERT INTO users (username, email, password_hash, role, plan, status)
-VALUES ('YOPY Admin', 'admin@yopy.app', '$2b$12$xn2mKkJgpv.o1z8uRqdBiuTnLzZf2yWikdUxYLHZB1Zw8K.nLnYHO', 'admin', 'premium', 'active');
+## Provision an administrator
+
+Run the CLI-only provisioning script from the `yopy-platform` directory after
+creating the database schema and configuring the database environment variables.
+
+Required process environment variables:
+
+- `YOPY_ADMIN_USERNAME`: 3–50 characters; letters, digits, underscore, dot or hyphen.
+- `YOPY_ADMIN_EMAIL`: valid email address.
+- `YOPY_ADMIN_PASSWORD`: unique password of at least 16 characters.
+
+Then run:
+
+```sh
+php scripts/create_admin.php
 ```
 
-**Admin credentials (public/demo):**
-- Email: admin@yopy.app
-- Password: yopy2025!
+The script refuses to run through a web request, uses a prepared statement,
+and refuses to overwrite an existing account. It does not print or store the
+password. Supply the values through a secure process environment or secret
+manager; do not put them in source control or `.env.example`.
 
-## 2) Access the admin page and dashboard
-You must log in first. The admin panel is protected and will redirect to the login page if you are not authenticated.
+## Access
 
-**Login URL:**
-- http://localhost/yopy-platform/admin
+- Admin front controller: `/admin.php`
+- Friendly route: `/admin` when Apache rewrite rules are enabled.
 
-**Direct admin front controller (also works):**
-- http://localhost/yopy-platform/admin.php
+All administrator authentication is checked against a provisioned database
+account with the `admin` role. There is no fallback credential.
 
-After a successful login, you are redirected to the admin dashboard automatically.
+## Security notes
 
-## Notes
-- If `/admin` shows "Not Found", make sure Apache has `AllowOverride All` for the `yopy-platform` folder and `.htaccess` exists.
-- The admin panel routes are handled by `admin.php` (front controller).
+- Use HTTPS in deployed environments and set `SESSION_COOKIE_SECURE=1`.
+- Administrator sessions regenerate their session ID after authentication.
+- Do not log password-reset URLs or tokens.
+- The legacy `yopy admin/` module is retained for reference; it no longer
+  accepts demo credentials and must use a separately provisioned admin record
+  if that legacy schema is used.
