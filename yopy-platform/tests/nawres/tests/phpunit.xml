@@ -13,7 +13,8 @@
 
     <source>
         <include>
-            <directory>../../../tests</directory>
+            <directory suffix=".php">../../../ai/analysis</directory>
+            <file>../../../src/BehaviorAnalyzer.php</file>
         </include>
     </source>
 
