@@ -26,7 +26,11 @@ jobs:
           cache: npm
           cache-dependency-path: yopy-platform/package-lock.json
 
-      - name: Apply non-breaking npm security updates
+      - name: Upgrade Jest toolchain to supported patched majors
+        working-directory: yopy-platform
+        run: npm install --save-dev jest@^30.5.2 jest-environment-jsdom@^30.5.2 jsdom@^31.3.0 --no-fund
+
+      - name: Apply remaining non-breaking npm security updates
         working-directory: yopy-platform
         run: npm audit fix --no-fund || true
 
