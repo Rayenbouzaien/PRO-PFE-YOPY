@@ -31,8 +31,8 @@ jobs:
       run:
         working-directory: yopy-platform
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -47,8 +47,8 @@ jobs:
       run:
         working-directory: yopy-platform
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: npm
@@ -63,7 +63,7 @@ jobs:
       run:
         working-directory: yopy-platform
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.2"
@@ -73,6 +73,29 @@ jobs:
       - run: composer install --no-interaction --prefer-dist --no-progress
       - run: vendor/bin/phpunit --configuration tests/nawres/tests/phpunit.xml
 
+  php-syntax:
+    name: PHP syntax validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          coverage: none
+      - name: Lint every tracked PHP file
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' php_files < <(git ls-files -z '*.php')
+          if (("${#php_files[@]}" == 0)); then
+            echo "No tracked PHP files were found."
+            exit 1
+          fi
+          for file in "${php_files[@]}"; do
+            php -l "$file" >/dev/null
+          done
+          echo "PHP syntax validation passed for ${#php_files[@]} tracked files."
+
   php-dependency-audit:
     name: Composer dependency audit
     runs-on: ubuntu-latest
@@ -80,7 +103,7 @@ jobs:
       run:
         working-directory: yopy-platform
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: "8.2"
@@ -96,8 +119,8 @@ jobs:
       run:
         working-directory: yopy-platform
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: Install test and audit dependencies
@@ -119,19 +142,19 @@ jobs:
       matrix:
         language: [javascript, python]
     steps:
-      - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v3
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
-      - uses: github/codeql-action/autobuild@v3
-      - uses: github/codeql-action/analyze@v3
+      - uses: github/codeql-action/autobuild@v4
+      - uses: github/codeql-action/analyze@v4
 
   php-static-analysis:
     name: PHP static security analysis
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: python -m pip install --upgrade semgrep
@@ -143,8 +166,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/dependency-review-action@v4
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v5
         with:
           fail-on-severity: high
