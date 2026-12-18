@@ -163,16 +163,10 @@ class AdminModuleController
             $this->redirect('login', ['type' => 'error', 'msg' => 'Enter a valid email and password.']);
         }
 
-        // Demo / fallback credentials (override with env vars in production)
-        $demoEmail = getenv('ADMIN_EMAIL') ?: 'admin@yopy.app';
-        $demoHash = getenv('ADMIN_HASH') ?: password_hash('yopy2025!', PASSWORD_BCRYPT);
-
-        $valid = ($email === $demoEmail && password_verify($password, $demoHash));
-
-        if (!$valid) {
-            $admin = $this->userModel->findAdmin($email);
-            $valid = $admin && password_verify($password, $admin['password_hash']);
-        }
+        // Authenticate only against a provisioned administrator account.
+        // Never provide a public/default credential fallback.
+        $admin = $this->userModel->findAdmin($email);
+        $valid = $admin && password_verify($password, $admin['password_hash']);
 
         if ($valid) {
             session_regenerate_id(true);
