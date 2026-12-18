@@ -74,12 +74,4 @@ INSERT IGNORE INTO `characters` (`character_id`, `name`, `avatar_image`, `trait`
   (5, 'Bluey',  'cry.png',   'Deep & Caring',       'Feelings matter — all of them! 💙',              '#4FC3F7', 1),
   (6, 'Poppi',  'anx.png',   'Wildly Creative',     'When things get crazy — dance! 🎉',              '#FF6B6B', 1);
 
--- ─────────────────────────────────────────────────
--- 5. Seed data — default admin user
---    Password: yopy2025!   (change immediately in production)
---    Generate a new hash:  password_hash('yopy2025!', PASSWORD_BCRYPT)
--- ─────────────────────────────────────────────────
-INSERT IGNORE INTO `users` (`id`, `name`, `email`, `password_hash`, `role`, `plan`, `status`) VALUES
-  (1, 'YOPY Admin', 'admin@yopy.app',
-   '$2y$12$placeholder_change_this_before_going_live_xxxxxx',
-   'admin', 'premium', 'active');
+-- No default administrator is seeded. Provision a unique admin account securely.
