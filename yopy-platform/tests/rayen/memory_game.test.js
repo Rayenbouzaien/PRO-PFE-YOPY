@@ -61,7 +61,13 @@ const gsapStub = {
   to:     (_targets, opts) => { if (opts?.onComplete) opts.onComplete(); },
   fromTo: () => {},
   set:    () => {},
-  timeline: () => ({ to: () => {}, from: () => {}, call: () => {} }),
+  timeline: () => {
+    const timeline = {};
+    timeline.to = () => timeline;
+    timeline.from = () => timeline;
+    timeline.call = () => timeline;
+    return timeline;
+  },
 };
 
 let fetchMock;
@@ -150,7 +156,13 @@ describe('Memory Game Logic', () => {
     gsapStub.to       = (_t, opts) => { if (opts?.onComplete) opts.onComplete(); };
     gsapStub.fromTo   = () => {};
     gsapStub.set      = () => {};
-    gsapStub.timeline = () => ({ to: () => {}, from: () => {}, call: () => {} });
+    gsapStub.timeline = () => {
+      const timeline = {};
+      timeline.to = () => timeline;
+      timeline.from = () => timeline;
+      timeline.call = () => timeline;
+      return timeline;
+    };
 
     // Reset fetch via the same reference the sandbox holds
     fetchMock.mockImplementation(() =>
