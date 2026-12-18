@@ -75,7 +75,8 @@ describe('BehaviorCollector', () => {
   let consoleSpy;
 
   beforeEach(() => {
-    jest.useFakeTimers();
+    // Keep the same fake-timer installation captured by loadScript's VM context.
+    jest.clearAllTimers();
 
     // Silence console.log calls inside the class
     consoleSpy = jest.spyOn(console, 'log').mockImplementation(() => {});
@@ -97,10 +98,14 @@ describe('BehaviorCollector', () => {
   });
 
   afterEach(() => {
-    jest.runAllTimers();
-    jest.useRealTimers();
+    // Do not run idle callbacks after assertions; discard timers between fresh instances.
+    jest.clearAllTimers();
     jest.clearAllMocks();
     consoleSpy.mockRestore();
+  });
+
+  afterAll(() => {
+    jest.useRealTimers();
   });
 
   // ── 1. Constructor ────────────────────────────────────────────────────────
