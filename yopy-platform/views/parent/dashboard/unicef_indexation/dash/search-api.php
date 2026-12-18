@@ -11,7 +11,8 @@ header('Content-Type: application/json; charset=utf-8');
 
 if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'parent') {
     http_response_code(401);
-    echo json_encode([ // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client'success' => false, 'error' => 'Unauthorized']);
+    // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
+    echo json_encode(['success' => false, 'error' => 'Unauthorized']);
     exit;
 }
 
@@ -39,8 +40,8 @@ function rateLimitSearch(string $query, int $limitSeconds = 2): void
 
         if ($lastTime > 0 && ($now - $lastTime) < $limitSeconds && $lastQuery === $normalizedQuery) {
             http_response_code(429);
-            echo json_encode([ // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
-                'success' => false,
+            // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
+            echo json_encode(['success' => false,
                 'error' => 'Too many requests. Please wait a moment before searching again.',
             ]);
             exit;
@@ -77,15 +78,16 @@ try {
             handleStats();
             break;
         default:
-            echo json_encode([ // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client'success' => false, 'error' => 'Invalid action']);
+            // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
+            echo json_encode(['success' => false, 'error' => 'Invalid action']);
     }
     
 } catch (Throwable $e) {
     error_log('Search API error: ' . $e->getMessage());
     header('Content-Type: application/json; charset=utf-8');
     http_response_code(500);
-    echo json_encode([ // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
-        'success' => false,
+    // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
+    echo json_encode(['success' => false,
         'error' => 'Server error. Please try again later.'
     ]);
 }
@@ -95,7 +97,8 @@ try {
  */
 function handleSearch() {
     if ($_SERVER['REQUEST_METHOD'] !== 'POST' || !isset($_POST['query'])) {
-        echo json_encode([ // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client'success' => false, 'error' => 'Invalid request']);
+        // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
+        echo json_encode(['success' => false, 'error' => 'Invalid request']);
         return;
     }
     
@@ -104,17 +107,20 @@ function handleSearch() {
     rateLimitSearch($query);
 
     if ($query === '' || strlen($query) < 2) {
-        echo json_encode([ // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client'success' => false, 'error' => 'Query is too short']);
+        // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
+        echo json_encode(['success' => false, 'error' => 'Query is too short']);
         return;
     }
 
     if (strlen($query) > 120) {
-        echo json_encode([ // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client'success' => false, 'error' => 'Query is too long']);
+        // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
+        echo json_encode(['success' => false, 'error' => 'Query is too long']);
         return;
     }
     
     if (empty($query)) {
-        echo json_encode([ // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client'success' => false, 'error' => 'Empty query']);
+        // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
+        echo json_encode(['success' => false, 'error' => 'Empty query']);
         return;
     }
     
@@ -202,8 +208,8 @@ function handleSearch() {
         
         // Return results
         if ($result && isset($result['results'])) {
-            echo json_encode([ // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
-                'success' => true,
+            // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
+            echo json_encode(['success' => true,
                 'results' => $result['results'],
                 'indexed_count' => $result['indexed_count'] ?? 0,
                 'query' => $query,
@@ -211,8 +217,8 @@ function handleSearch() {
                 'message' => "Found " . ($result['total_matches'] ?? 0) . " relevant documents"
             ]);
         } else {
-            echo json_encode([ // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
-                'success' => false,
+            // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
+            echo json_encode(['success' => false,
                 'error' => 'No results found for your query',
                 'query' => $query,
                 'results' => []
@@ -222,8 +228,8 @@ function handleSearch() {
     } catch (Throwable $e) {
         error_log('Search request failed: ' . $e->getMessage());
         http_response_code(500);
-        echo json_encode([ // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
-            'success' => false,
+        // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
+        echo json_encode(['success' => false,
             'error' => 'Search error. Please try again later.',
             'query' => $query
         ]);
@@ -238,8 +244,9 @@ function handleStats() {
         $model = new NewsModel();
         $stats = $model->getStats();
         
-        echo json_encode([ // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
-            'success' => true,
+        // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
+        
+        echo json_encode(['success' => true,
             'stats' => $stats
         ]);
         
@@ -247,8 +254,8 @@ function handleStats() {
     } catch (Throwable $e) {
         error_log('Search stats failed: ' . $e->getMessage());
         http_response_code(500);
-        echo json_encode([ // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
-            'success' => false,
+        // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
+        echo json_encode(['success' => false,
             'error' => 'Stats error. Please try again later.'
         ]);
     }
