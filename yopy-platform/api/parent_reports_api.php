@@ -7,7 +7,7 @@ header('Content-Type: application/json; charset=utf-8');
 
 if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'parent') {
     http_response_code(401);
-    echo json_encode([ // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, not an HTML rendering context'status' => 'error', 'message' => 'Unauthorized']);
+    echo json_encode(['status' => 'error', 'message' => 'Unauthorized']);
     exit;
 }
 
