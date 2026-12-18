@@ -525,6 +525,26 @@ class BehaviorAnalyzerTest extends TestCase
         $this->assertArrayHasKey('long_pause', $ruleHits);
     }
 
+    public function test_applyEventRules_firstEventTimestampDoesNotCountAsLongPause(): void
+    {
+        $analyzer = $this->makeAnalyzer();
+        $ref = new ReflectionClass(BehaviorAnalyzer::class);
+        $method = $ref->getMethod('applyEventRules');
+        $method->setAccessible(true);
+
+        $scores = ['focus' => 0.0, 'frustration' => 0.0, 'boredom' => 0.0, 'joy' => 0.0];
+        $ruleHits = [];
+        $events = [
+            ['signal' => 'reaction', 'ts' => 15000, 'value' => 800.0],
+        ];
+
+        $args = [$events, 'snake_retro', 8, &$scores, &$ruleHits];
+        $method->invokeArgs($analyzer, $args);
+
+        $this->assertArrayNotHasKey('long_pause', $ruleHits);
+        $this->assertSame(0.0, $scores['boredom']);
+    }
+
     public function test_applyEventRules_spamReactions_increasesFrustration(): void
     {
         $analyzer = $this->makeAnalyzer();
