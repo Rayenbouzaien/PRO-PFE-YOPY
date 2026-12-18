@@ -80,17 +80,10 @@ class AdminController
         $email    = $this->sanitize($_POST['email']    ?? '');
         $password = $_POST['password'] ?? '';
 
-        // Demo / fallback credentials (override with DB in production)
-        $demoEmail = getenv('ADMIN_EMAIL') ?: 'admin@yopy.app';
-        $demoHash  = getenv('ADMIN_HASH')  ?: password_hash('yopy2025!', PASSWORD_BCRYPT);
-
-        $valid = ($email === $demoEmail && password_verify($password, $demoHash));
-
-        // Also try database admin user
-        if (!$valid) {
-            $admin = $this->userModel->findAdmin($email);
-            $valid = $admin && password_verify($password, $admin['password_hash']);
-        }
+        // Authenticate only against a provisioned administrator account.
+        // Never provide a public/default credential fallback.
+        $admin = $this->userModel->findAdmin($email);
+        $valid = $admin && password_verify($password, $admin['password_hash']);
 
         if ($valid) {
             session_regenerate_id(true);
