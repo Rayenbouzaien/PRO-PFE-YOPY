@@ -1,0 +1,91 @@
+name: Rewrite sensitive Git history
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/rewrite-sensitive-history.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rewrite:
+    name: Purge exposed credentials and generated artifacts from all Git history
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'SECURITY_HISTORY_REWRITE')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout every branch and tag with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Install git-filter-repo
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes git-filter-repo
+
+      - name: Rewrite all local refs
+        shell: bash
+        run: |
+          set -euo pipefail
+          git filter-repo --force --invert-paths \
+            --path-regex '(^|/)(cookies\.txt|reset_emails\.log|app\.log)$' \
+            --path-regex '(^|/)[^/]*\.log$' \
+            --path-regex '(^|/)\.env$' \
+            --path-regex '(^|/)sqlmap_output[^/]*(/|$)' \
+            --path-regex '(^|/)node_modules(/|$)' \
+            --path-regex '(^|/)vendor(/|$)' \
+            --path-regex '(^|/)coverage(-all|-report)?(/|$)' \
+            --path-regex '(^|/)__pycache__(/|$)' \
+            --path-regex '(^|/)[^/]*\.(pyc|pyo)$' \
+            --path-regex '(^|/)[^/]*\.(sqlite|sqlite3|db)(-shm|-wal)?$' \
+            --path-regex '^yopy-platform/tests/pentests_by_arsalen/(report_(api|admin|web_auth)\.md|targets\.txt|targets_web_auth\.txt)$'
+
+      - name: Verify forbidden paths are unreachable from every rewritten ref
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import re
+          import subprocess
+          patterns = [
+              re.compile(r'(^|/)(cookies\.txt|reset_emails\.log|app\.log)$', re.I),
+              re.compile(r'(^|/)[^/]*\.log$', re.I),
+              re.compile(r'(^|/)\.env$', re.I),
+              re.compile(r'(^|/)sqlmap_output[^/]*(/|$)', re.I),
+              re.compile(r'(^|/)(node_modules|vendor)(/|$)', re.I),
+              re.compile(r'(^|/)coverage(-all|-report)?(/|$)', re.I),
+              re.compile(r'(^|/)__pycache__(/|$)', re.I),
+              re.compile(r'(^|/)[^/]*\.(pyc|pyo|sqlite|sqlite3|db)(-shm|-wal)?$', re.I),
+              re.compile(r'^yopy-platform/tests/pentests_by_arsalen/(report_(api|admin|web_auth)\.md|targets\.txt|targets_web_auth\.txt)$', re.I),
+          ]
+          objects = subprocess.check_output(
+              ["git", "rev-list", "--objects", "--all"], text=True
+          ).splitlines()
+          remaining = [
+              line for line in objects
+              if len(line.split(" ", 1)) == 2
+              and any(p.search(line.split(" ", 1)[1]) for p in patterns)
+          ]
+          if remaining:
+              print("\n".join(remaining[:100]))
+              raise SystemExit("Forbidden paths remain reachable; refusing to push.")
+          print(f"Verified {len(objects)} reachable Git objects: no forbidden paths remain.")
+          PY
+          echo "Branches to publish:"
+          git for-each-ref --format='%(refname:short) %(objectname)' refs/heads/
+          echo "Tags to publish:"
+          git for-each-ref --format='%(refname:short) %(objectname)' refs/tags/
+
+      - name: Force-push rewritten branches and tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          git push --force origin --all
+          git push --force origin --tags
