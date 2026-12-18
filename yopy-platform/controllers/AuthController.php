@@ -349,6 +349,7 @@ if ($userId) {
         }
     } catch (\Exception $e) {
         // Log error but still proceed – the parent can still be used with the fallback in modeChose.php
+        // nosemgrep: php.lang.security.injection.tainted-sql-string.tainted-sql-string -- diagnostic logging only; this is not a SQL query.
         error_log("Failed to create parents record for user $userId: " . $e->getMessage());
     }
 
