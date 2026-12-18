@@ -43,7 +43,10 @@ class BehaviorCollector {
 
         clearTimeout(this._idleTimer);
         this._idleTimer = setTimeout(() => {
-            const idleSec = (Date.now() - this._lastTs) / 1000;
+            // The timeout itself proves at least idleTimeout milliseconds elapsed.
+            // max() also preserves extra delay if the event loop was busy.
+            const elapsedMs = Date.now() - this._lastTs;
+            const idleSec = Math.max(this.idleTimeout, elapsedMs) / 1000;
             this._push('abandon', idleSec, Date.now());
         }, this.idleTimeout);
 
