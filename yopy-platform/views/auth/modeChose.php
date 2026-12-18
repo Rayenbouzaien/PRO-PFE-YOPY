@@ -371,8 +371,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['action'])) {
 
     $childId = (int)$pdo->lastInsertId();
 
-    echo json_encode([ // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
-      'success'  => true,
+    // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, consumed as JSON by the client
+
+    echo json_encode(['success'  => true,
       'child_id' => $childId,
       'name'     => $name,
       'age'      => $age,
