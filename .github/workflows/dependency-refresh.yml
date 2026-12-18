@@ -1,0 +1,75 @@
+name: Prepare dependency security updates
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/dependency-refresh.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, 'DEPENDENCY_REFRESH')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: yopy-platform/package-lock.json
+
+      - name: Apply non-breaking npm security updates
+        working-directory: yopy-platform
+        run: npm audit fix --no-fund
+
+      - name: Run JavaScript tests
+        working-directory: yopy-platform
+        run: |
+          npm ci
+          npm test -- --runInBand
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.2"
+          coverage: none
+          tools: composer:v2
+
+      - name: Refresh Composer lockfile within declared constraints
+        working-directory: yopy-platform
+        run: composer update --with-all-dependencies --no-interaction --prefer-dist --no-progress
+
+      - name: Run PHP unit tests
+        working-directory: yopy-platform
+        run: vendor/bin/phpunit --configuration tests/nawres/tests/phpunit.xml
+
+      - name: Record remaining dependency advisories
+        working-directory: yopy-platform
+        continue-on-error: true
+        run: |
+          npm audit --audit-level=high || true
+          composer audit --no-interaction || true
+
+      - name: Open dependency security update PR
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          branch: security/dependency-refresh
+          delete-branch: true
+          commit-message: "security(deps): refresh vulnerable dependency lockfiles"
+          title: "security(deps): refresh vulnerable dependencies"
+          body: |
+            ## Summary
+            - Apply non-breaking npm audit fixes.
+            - Refresh Composer packages within the declared version constraints.
+            - Run the JavaScript and PHP unit suites before opening this PR.
+
+            Review the CI dependency-audit jobs for any advisories that remain after the update.
+          labels: security, dependencies
