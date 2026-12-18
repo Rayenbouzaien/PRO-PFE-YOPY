@@ -55,8 +55,8 @@ $childStmt->execute([':parent_id' => $parentId]);
 $children = $childStmt->fetchAll(PDO::FETCH_ASSOC);
 
 if (empty($children)) {
-    echo json_encode([ // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, not an HTML rendering context
-        'status' => 'success',
+    // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, not an HTML rendering context
+    echo json_encode(['status' => 'success',
         'range' => [
             'start' => $startDate->format('Y-m-d'),
             'end' => $endDate->format('Y-m-d'),
@@ -123,8 +123,9 @@ foreach ($sessions as $session) {
     ];
 }
 
-echo json_encode([ // nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, not an HTML rendering context
-    'status' => 'success',
+// nosemgrep: php.lang.security.injection.echoed-request.echoed-request -- response is JSON, not an HTML rendering context
+
+echo json_encode(['status' => 'success',
     'range' => [
         'start' => $startDate->format('Y-m-d'),
         'end' => $endDate->format('Y-m-d'),
