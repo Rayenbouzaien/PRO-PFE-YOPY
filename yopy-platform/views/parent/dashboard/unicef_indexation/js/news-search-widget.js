@@ -155,7 +155,7 @@ class NewsSearchWidget {
         let html = `
             <div class="search-results">
                 <div class="results-header">
-                    <h3>Search Results for: "${data.query}"</h3>
+                    <h3>Search Results for: "${this.escapeHtml(data.query || '')}"</h3>
                     <p class="results-meta">
                         Found <strong>${data.total_matches}</strong> articles
                         (Indexed: <strong>${data.indexed_count}</strong> new)
@@ -165,7 +165,7 @@ class NewsSearchWidget {
 
         if (data.results && data.results.length > 0) {
             data.results.forEach(article => {
-                const excerpt = article.content.substring(0, 200) + '...';
+                const excerpt = String(article.content || '').substring(0, 200) + '...';
                 const indexedBadge = article.is_indexed 
                     ? '<span class="badge badge-indexed">✓ Indexed</span>' 
                     : '';
@@ -175,10 +175,10 @@ class NewsSearchWidget {
                         <h4>${this.escapeHtml(article.title)}</h4>
                         <p>${this.escapeHtml(excerpt)}</p>
                         <div class="result-meta">
-                            <span class="date">📅 ${article.publish_date || 'Unknown'}</span>
+                            <span class="date">📅 ${this.escapeHtml(article.publish_date || 'Unknown')}</span>
                             ${indexedBadge}
                         </div>
-                        ${article.url ? `<a href="${article.url}" target="_blank" class="read-more">Read More →</a>` : ''}
+                        ${this.safeHttpUrl(article.url) ? `<a href="${this.safeHttpUrl(article.url)}" target="_blank" rel="noopener noreferrer" class="read-more">Read More →</a>` : ''}
                     </div>
                 `;
             });
@@ -202,15 +202,15 @@ class NewsSearchWidget {
             <div class="stats-display">
                 <div class="stat-item">
                     <span class="stat-label">Total Articles</span>
-                    <span class="stat-value">${stats.total}</span>
+                    <span class="stat-value">${Number(stats.total) || 0}</span>
                 </div>
                 <div class="stat-item">
                     <span class="stat-label">Indexed</span>
-                    <span class="stat-value">${stats.indexed}</span>
+                    <span class="stat-value">${Number(stats.indexed) || 0}</span>
                 </div>
                 <div class="stat-item">
                     <span class="stat-label">Pending</span>
-                    <span class="stat-value">${stats.non_indexed}</span>
+                    <span class="stat-value">${Number(stats.non_indexed) || 0}</span>
                 </div>
             </div>
         `;
@@ -224,7 +224,7 @@ class NewsSearchWidget {
      */
     showError(message) {
         if (this.errorContainer) {
-            this.errorContainer.innerHTML = `<div class="alert alert-error">${message}</div>`;
+            this.errorContainer.innerHTML = `<div class="alert alert-error">${this.escapeHtml(message)}</div>`;
             this.errorContainer.style.display = 'block';
         } else {
             console.error(message);
@@ -237,7 +237,7 @@ class NewsSearchWidget {
      */
     showSuccess(message) {
         if (this.errorContainer) {
-            this.errorContainer.innerHTML = `<div class="alert alert-success">${message}</div>`;
+            this.errorContainer.innerHTML = `<div class="alert alert-success">${this.escapeHtml(message)}</div>`;
             this.errorContainer.style.display = 'block';
         } else {
             console.log(message);
@@ -281,7 +281,7 @@ class NewsSearchWidget {
             '"': '&quot;',
             "'": '&#039;'
         };
-        return text.replace(/[&<>"']/g, m => map[m]);
+        return String(text ?? '').replace(/[&<>"']/g, m => map[m]);
     }
 }
 
