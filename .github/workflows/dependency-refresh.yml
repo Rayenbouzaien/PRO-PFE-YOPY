@@ -1,11 +1,14 @@
 name: Prepare dependency security updates
-# Re-run from the latest main tree, including the first-event timestamp regression test.
+# Refresh dependency lockfiles on an isolated branch and publish tested updates.
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - fix/dependabot-npm-security
     paths:
       - ".github/workflows/dependency-refresh.yml"
+      - "yopy-platform/package.json"
   workflow_dispatch:
 
 permissions:
@@ -62,18 +65,16 @@ jobs:
           composer audit --no-interaction || true
 
       - name: Push dependency update branch
-        env:
-          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -C security/dependency-refresh
+          git switch -C "$GITHUB_REF_NAME"
           git add yopy-platform/package.json yopy-platform/package-lock.json yopy-platform/composer.lock
           if git diff --cached --quiet; then
             echo "No dependency lockfile changes to publish."
             exit 0
           fi
           git commit -m "security(deps): refresh vulnerable dependency lockfiles"
-          git push --force origin security/dependency-refresh
+          git push --force origin "HEAD:$GITHUB_REF_NAME"
