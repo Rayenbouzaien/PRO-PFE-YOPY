@@ -1,6 +1,7 @@
 {
   "name": "yopy-platform-tests",
   "version": "1.0.0",
+  "description": "Private test harness for YOPY JavaScript regression tests.",
   "private": true,
   "type": "commonjs",
   "scripts": {
