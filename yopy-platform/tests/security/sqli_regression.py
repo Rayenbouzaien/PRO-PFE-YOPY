@@ -150,7 +150,7 @@ def main() -> None:
     if [c.get("nickname") for c in children_b] != [parent_b["child_name"]]:
         fail("parent B could see unexpected child records")
 
-    literal_payload = "Rayen' OR '1'='1 -- "
+    literal_payload = "Rayen' OR '1'='1 --"
     response = session_a.post(
         f"{BASE_URL}/api/parent_children_api.php",
         data={"action": "update", "child_id": str(parent_a["child_id"]), "nickname": literal_payload},
