@@ -1,6 +1,7 @@
 {
   "name": "yopy-platform-tests",
   "version": "1.0.0",
+  "description": "Private test harness for YOPY JavaScript regression tests.",
   "private": true,
   "type": "commonjs",
   "scripts": {
@@ -10,5 +11,9 @@
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "jsdom": "^31.3.0"
+  },
+  "overrides": {
+    "glob": "14.0.6",
+    "minimatch": "11.0.10"
   }
 }
